@@ -57,12 +57,16 @@ The builder is pure Python and only needs `fpdf2`:
 ```bash
 python3 -m venv .venv-pdf
 .venv-pdf/bin/python -m pip install fpdf2
-.venv-pdf/bin/python tools/build_pdfs.py     # writes pdf/*.pdf
-.venv-pdf/bin/python tools/verify_pdfs.py    # confirms every item rendered
+.venv-pdf/bin/python tools/validate_content.py   # checks content against the PRD
+.venv-pdf/bin/python tools/build_pdfs.py         # writes pdf/*.pdf
+.venv-pdf/bin/python tools/verify_pdfs.py        # confirms every item rendered
 ```
 
 `tools/`:
 
+- `validate_content.py` — validates the question bank and the micro-lessons
+  (required fields, four options, twin references, blueprint counts, one
+  micro-lesson per skill, resolvable example questions); exits non-zero on error
 - `build_pdfs.py` — turns `content/*.json` into `pdf/*.pdf`
 - `verify_pdfs.py` — re-reads the PDFs and checks that every question, option,
   correct answer and explanation is present in the output
