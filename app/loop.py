@@ -19,7 +19,8 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from . import diagnostic as diagnostic_module
-from . import planner, practice, roadmap as roadmap_module
+from . import mocks, planner, practice
+from . import roadmap as roadmap_module
 from .content import ContentBank
 from .mastery import Attempt, Mastery, snapshot, topic_mastery, skill_mastery
 from .mistakes import Classification, classify, feedback
@@ -79,6 +80,7 @@ class Session:
     missed_days: int = 0
     session_ids: list[str] = field(default_factory=list)
     twin_checks: list[dict] = field(default_factory=list)
+    mock_attempts: list[dict] = field(default_factory=list)
     done_blocks: dict[str, list[str]] = field(default_factory=dict)
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
@@ -94,6 +96,7 @@ class Session:
         self.diagnostic_attempts = []
         self.session_ids = []
         self.twin_checks = []
+        self.mock_attempts = []
         self.done_blocks = {}
         self._touch()
         return {
@@ -294,6 +297,150 @@ class Session:
             "reasons": top.reasons if top else [],
         }
 
+    # -- mock tests (PRD §12) --------------------------------------------
+
+    def mock_papers(self) -> list[dict]:
+        """The mock library with this student's history per paper."""
+        library: list[dict] = []
+        for paper in mocks.papers(self.bank):
+            history = [item for item in self.mock_attempts if item.get("paperId") == paper.id]
+            library.append(
+                {
+                    **paper.public(),
+                    "attempts": len(history),
+                    "bestScore": mocks.best_score(self.mock_attempts, paper.id),
+                    "lastScore": history[-1].get("score") if history else None,
+                    "lastAttemptId": history[-1].get("id") if history else None,
+                    "lastTakenAt": history[-1].get("submittedAt") if history else None,
+                }
+            )
+        return library
+
+    def mocks_summary(self) -> dict:
+        return {
+            "available": len(self.bank.mocks),
+            "attempts": len(self.mock_attempts),
+            "bestScore": mocks.best_score(self.mock_attempts),
+            "lastScore": self.mock_attempts[-1].get("score") if self.mock_attempts else None,
+            "history": [
+                {
+                    "id": item.get("id"),
+                    "paperId": item.get("paperId"),
+                    "score": item.get("score"),
+                    "maxScore": item.get("maxScore"),
+                    "correct": item.get("correct"),
+                    "total": item.get("total"),
+                    "submittedAt": item.get("submittedAt"),
+                }
+                for item in self.mock_attempts
+            ],
+        }
+
+    def start_mock(self, paper_id: str) -> dict:
+        """The paper plus the student's history on it — the mock run screen."""
+        paper = mocks.find(self.bank, paper_id)
+        if paper is None:
+            raise ValueError(f"Unknown mock test: {paper_id}")
+        return {
+            **mocks.start(self.bank, paper),
+            "attempts": len([item for item in self.mock_attempts if item.get("paperId") == paper.id]),
+            "bestScore": mocks.best_score(self.mock_attempts, paper.id),
+        }
+
+    def submit_mock(self, paper_id: str, answers: list[dict], elapsed: float, at: float | None = None) -> dict:
+        """Grade a submitted mock (PRD §12) and fold it into mastery (PRD §17).
+
+        Mock answers are ordinary attempts: a wrong one is classified like any
+        other mistake (PRD §14), enters the mistake history and therefore shows up
+        in tomorrow's plan. A question left unanswered is a mistake too.
+        """
+        paper = mocks.find(self.bank, paper_id)
+        if paper is None:
+            raise ValueError(f"Unknown mock test: {paper_id}")
+        at = at or time.time()
+        given = {answer.get("questionId"): answer for answer in answers}
+        wrong_skills = [attempt.skill for attempt in self.attempts if not attempt.correct]
+        previous_best = mocks.best_score(self.mock_attempts, paper.id)
+
+        graded: list[mocks.GradedAnswer] = []
+        for index, question in enumerate(mocks.questions(self.bank, paper)):
+            raw = given.get(question.id) or {}
+            chosen = raw.get("chosen")
+            seconds = float(raw.get("elapsed") or 0)
+            correct = chosen is not None and chosen == question.correct_answer
+            classification = None
+            if not correct:
+                classification = classify(question, chosen, seconds, history=wrong_skills, bank=self.bank)
+                wrong_skills.append(question.skill)
+            graded.append(mocks.GradedAnswer(question.id, chosen, seconds, correct, classification))
+            self.attempts.append(
+                Attempt.of(
+                    question,
+                    chosen,
+                    seconds,
+                    at + index,
+                    mistake_type=classification.type if classification else "none",
+                )
+            )
+            if question.id not in self.session_ids:
+                self.session_ids.append(question.id)
+
+        result = mocks.grade(
+            self.bank,
+            paper,
+            graded,
+            elapsed,
+            target_score=self.profile.target_score if self.profile else None,
+            previous_best=previous_best,
+        )
+        record = {
+            "id": uuid.uuid4().hex[:12],
+            "paperId": paper.id,
+            "submittedAt": at,
+            "elapsed": round(float(elapsed), 1),
+            "score": result.score,
+            "maxScore": paper.total_score,
+            "correct": result.correct,
+            "total": result.total,
+            "perTopic": result.topic_breakdown(),
+            "answers": [answer.stored() for answer in graded],
+        }
+        self.mock_attempts.append(record)
+        self._touch()
+
+        payload = result.public()
+        payload["attemptId"] = record["id"]
+        payload["submittedAt"] = at
+        return {
+            "result": payload,
+            "mastery": self.mastery().public(),
+            "nextTask": self.next_task(),
+        }
+
+    def mock_review(self, attempt_id: str) -> dict:
+        """Rebuild the review of a saved attempt (PRD §12: review answers)."""
+        record = next((item for item in self.mock_attempts if item.get("id") == attempt_id), None)
+        if record is None:
+            raise ValueError(f"Unknown mock attempt: {attempt_id}")
+        paper = mocks.find(self.bank, str(record.get("paperId") or ""))
+        if paper is None:
+            raise ValueError(f"Unknown mock test: {record.get('paperId')}")
+        graded = mocks.rebuild(self.bank, paper, record.get("answers") or [])
+        result = mocks.grade(
+            self.bank,
+            paper,
+            graded,
+            float(record.get("elapsed") or 0),
+            target_score=self.profile.target_score if self.profile else None,
+        )
+        return {
+            "attemptId": attempt_id,
+            "submittedAt": record.get("submittedAt"),
+            "score": record.get("score"),
+            "maxScore": record.get("maxScore"),
+            **result.review(),
+        }
+
     def mastery(self):
         return snapshot(self.attempts)
 
@@ -325,6 +472,7 @@ class Session:
             "roadmap": self.roadmap.public() if self.roadmap else None,
             "mastery": self.mastery().public(),
             "progress": self.progress(),
+            "mocks": self.mocks_summary(),
             "nextTask": self.next_task(today=today),
         }
 
@@ -347,6 +495,7 @@ class Session:
             "missedDays": self.missed_days,
             "sessionIds": list(self.session_ids),
             "twinChecks": list(self.twin_checks),
+            "mockAttempts": list(self.mock_attempts),
             "doneBlocks": {key: list(value) for key, value in self.done_blocks.items()},
             "createdAt": self.created_at,
             "updatedAt": self.updated_at,
@@ -361,6 +510,7 @@ class Session:
             missed_days=int(raw.get("missedDays") or 0),
             session_ids=list(raw.get("sessionIds") or []),
             twin_checks=list(raw.get("twinChecks") or []),
+            mock_attempts=list(raw.get("mockAttempts") or []),
             done_blocks={key: list(value) for key, value in (raw.get("doneBlocks") or {}).items()},
             created_at=float(raw.get("createdAt") or time.time()),
             updated_at=float(raw.get("updatedAt") or time.time()),

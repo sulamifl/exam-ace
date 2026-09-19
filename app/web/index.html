@@ -73,12 +73,28 @@
   .block .meta { font-size: 13px; color: var(--muted); }
   .qtext { font-size: 18px; font-weight: 600; margin: 4px 0 14px; }
   .label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 12px; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 700; }
+  .timer.warn { color: var(--weak); }
+  .jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .jump .cell {
+    width: 34px; height: 34px; padding: 0; margin: 0; border-radius: 9px;
+    font-size: 13px; text-align: center; color: var(--muted);
+  }
+  .jump .cell.answered { border-color: var(--accent); color: var(--accent); background: #eef3ff; }
+  .jump .cell.current { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 700; }
   .footer-actions {
     position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg);
     border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   }
   .footer-actions > div { max-width: 560px; margin: 0 auto; }
   .hidden { display: none !important; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    width: auto; margin: 0; padding: 8px 12px; border-radius: 999px;
+    font-size: 13px; text-align: center; color: var(--muted);
+  }
+  .chip.on { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
+  td .chip { margin-bottom: 0; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   td { padding: 7px 0; border-bottom: 1px solid var(--line); }
   td:last-child { text-align: right; }
@@ -105,6 +121,10 @@ const state = {
   startedAt: 0,
   mode: 'practice',
   outcome: null,
+  mock: null,
+  mockTimer: null,
+  topics: [],
+  session: null,
 };
 
 async function api(path, options = {}) {
@@ -134,7 +154,17 @@ function setActions(buttons) {
     el.disabled = Boolean(button.disabled);
     actions.appendChild(el);
   });
+  syncFooterSpace();
 }
+
+/* The action bar is fixed, so reserve exactly as much room as it occupies:
+   otherwise it swallows the last row of a long page (the mock question grid). */
+function syncFooterSpace() {
+  const footer = document.querySelector('.footer-actions');
+  if (footer) document.body.style.paddingBottom = `${footer.offsetHeight + 16}px`;
+}
+
+window.addEventListener('resize', syncFooterSpace);
 
 /* ------------------------------------------------------------- onboarding */
 
@@ -342,6 +372,8 @@ async function loadHome() {
       <p class="muted">${data.nextTask.reason}</p>
       <button class="ghost" onclick="showRoadmap()">View roadmap</button>
       <button class="ghost" onclick="showProgress()">View progress</button>
+      <button class="ghost" onclick="showTopics()">Practise a topic</button>
+      <button class="ghost" onclick="showMocks()">Mock tests${data.mocks.attempts ? ` · best ${data.mocks.bestScore}%` : ''}</button>
       <button class="ghost" onclick="missedDay()">I missed a day</button>
     </div>`;
 
@@ -377,12 +409,16 @@ async function startNext() {
 function renderQuestion(question, context = {}) {
   state.startedAt = Date.now();
   state.currentChoice = null;
+  const progress = context.progress;
   app.innerHTML = html`
     <div class="card">
       <div class="row">
         <h2>${context.title || 'Practice'}</h2>
-        <span class="muted">${question.estimatedTime}s target</span>
+        <span class="muted">${progress
+          ? `Question ${progress.index + 1} / ${progress.total}`
+          : `${question.estimatedTime}s target`}</span>
       </div>
+      ${progress ? `<div class="bar"><i style="width:${Math.round((progress.index / progress.total) * 100)}%"></i></div>` : ''}
       ${context.reason ? `<p class="muted">${context.reason}</p>` : ''}
       <p class="qtext">${question.question}</p>
       <div id="options">
@@ -407,6 +443,7 @@ async function submitAnswer(question) {
     method: 'POST',
     body: JSON.stringify({ questionId: question.id, chosen: state.currentChoice ?? null, elapsed }),
   });
+  recordSessionAnswer(question, outcome);
   if (outcome.twinResult) return showTwinResult(outcome);
   if (outcome.correct) return showCorrect(outcome, question);
   showFeedback(outcome, question);
@@ -431,7 +468,7 @@ function showCorrect(outcome, question) {
       <div id="options">${optionStates(question, outcome)}</div>
       <div class="label">Why</div><p>${outcome.feedback.correctReasoning}</p>
     </div>`;
-  setActions([{ label: 'Next question', variant: 'primary', onClick: startNext }]);
+  setActions([{ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep }]);
 }
 
 function showFeedback(outcome, question) {
@@ -462,7 +499,7 @@ function showFeedback(outcome, question) {
     </div>`;
   const buttons = [];
   if (outcome.microLesson) buttons.push({ label: 'Open the micro-lesson', variant: 'primary', onClick: () => showLesson(outcome, question) });
-  else buttons.push({ label: 'Next question', variant: 'primary', onClick: startNext });
+  else buttons.push({ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep });
   setActions(buttons);
 }
 
@@ -492,7 +529,7 @@ function showLesson(outcome, question) {
       },
     });
   } else {
-    buttons.push({ label: 'Next question', variant: 'primary', onClick: startNext });
+    buttons.push({ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep });
   }
   setActions(buttons);
 }
@@ -508,7 +545,454 @@ function showTwinResult(outcome) {
       <p class="muted">${pct(delta.before.score)} → ${pct(delta.after.score)} · ${delta.after.statusLabel}</p>
       <div class="label">Why</div><p>${outcome.feedback.correctReasoning}</p>
     </div>`;
-  setActions([{ label: 'Next task', variant: 'primary', onClick: loadHome }]);
+  setActions([{
+    label: state.session ? 'Continue the drill' : 'Next task',
+    variant: 'primary',
+    onClick: nextPracticeStep,
+  }]);
+}
+
+/* ------------------------------------------------------------ topic drill */
+
+function nextPracticeStep() {
+  if (state.session) return advanceSession();
+  return startNext();
+}
+
+function nextStepLabel() {
+  const session = state.session;
+  if (!session) return 'Next question';
+  return session.index + 1 >= session.questions.length ? 'Finish the drill' : 'Next question';
+}
+
+const DRILL_SIZES = [5, 10, 15, 20];
+const DRILL_LEVELS = [
+  { key: 'any', label: 'Any' },
+  { key: 'easy', label: 'Easy' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'hard', label: 'Hard' },
+];
+
+async function showTopics() {
+  const mastery = await api('/api/mastery');
+  if (!state.topics.length) {
+    state.topics = (await api('/api/practice?count=0')).topics;
+  }
+  const byKey = Object.fromEntries(Object.values(mastery.topics || {}).map((topic) => [topic.key, topic]));
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Practise a topic</h2>
+      <p class="muted">Drill one topic end to end. Every answer still lands in the mistake loop and tomorrow's plan.</p>
+      ${state.topics.map((name) => {
+        const stats = byKey[name];
+        const score = stats && stats.attempts
+          ? `${pct(stats.score)} ${statusPill(stats.status, stats.statusLabel)}`
+          : '<span class="muted">not started</span>';
+        const meta = stats && stats.attempts
+          ? `${stats.attempts} answered · ${stats.correct} correct`
+          : 'no questions answered yet';
+        return html`
+          <div class="block">
+            <div class="row"><b>${name}</b><span class="muted">${score}</span></div>
+            <div class="meta muted">${meta}</div>
+            <button class="ghost" style="margin-top:8px" data-topic="${name}">Drill this topic</button>
+          </div>`;
+      }).join('')}
+    </div>`;
+  app.querySelectorAll('[data-topic]').forEach((button) => {
+    button.onclick = () => showTopicSetup(button.dataset.topic);
+  });
+  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+}
+
+function showTopicSetup(topic, size = 5, difficulty = 'any') {
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row"><h2>${topic}</h2><span class="muted">topic drill</span></div>
+      <p class="muted">Questions come weak-skill-first, so the drill starts where you actually lose points.</p>
+      <div class="label">How many questions</div>
+      <div class="chips" id="drill-size">
+        ${DRILL_SIZES.map((value) => `<button class="chip ${value === size ? 'on' : ''}" data-size="${value}">${value}</button>`).join('')}
+      </div>
+      <div class="label">Difficulty</div>
+      <div class="chips" id="drill-level">
+        ${DRILL_LEVELS.map((level) => `<button class="chip ${level.key === difficulty ? 'on' : ''}" data-level="${level.key}">${level.label}</button>`).join('')}
+      </div>
+    </div>`;
+  document.querySelectorAll('#drill-size .chip').forEach((chip) => {
+    chip.onclick = () => showTopicSetup(topic, Number(chip.dataset.size), difficulty);
+  });
+  document.querySelectorAll('#drill-level .chip').forEach((chip) => {
+    chip.onclick = () => showTopicSetup(topic, size, chip.dataset.level);
+  });
+  setActions([
+    { label: `Start · ${size} questions`, variant: 'primary', onClick: () => startDrill(topic, size, difficulty) },
+    { label: 'Pick another topic', onClick: showTopics },
+  ]);
+}
+
+async function startDrill(topic, size, difficulty) {
+  const query = new URLSearchParams({ topic, count: String(size) });
+  if (difficulty !== 'any') query.set('difficulty', difficulty);
+  const data = await api(`/api/practice?${query.toString()}`);
+  if (!data.questions.length) {
+    app.innerHTML = html`
+      <div class="card">
+        <h2>Nothing to drill here</h2>
+        <p class="muted">No ${difficulty === 'any' ? '' : `${difficulty} `}questions available for ${topic} right now.</p>
+      </div>`;
+    return setActions([{ label: 'Back to topics', variant: 'primary', onClick: showTopics }]);
+  }
+  state.session = {
+    topic,
+    difficulty,
+    questions: data.questions,
+    index: 0,
+    correct: 0,
+    results: [],
+  };
+  headerMeta.textContent = 'Topic drill';
+  renderSessionQuestion();
+}
+
+function renderSessionQuestion() {
+  const session = state.session;
+  const question = session.questions[session.index];
+  const note = `${session.correct} correct so far`;
+  renderQuestion(question, {
+    title: session.topic,
+    reason: `Topic drill · ${note}${session.difficulty === 'any' ? '' : ` · ${session.difficulty} only`}`,
+    progress: { index: session.index, total: session.questions.length },
+  });
+}
+
+function recordSessionAnswer(question, outcome) {
+  const session = state.session;
+  if (!session) return;
+  const current = session.questions[session.index];
+  /* Twin questions answered from the micro-lesson are not part of the drill. */
+  if (!current || current.id !== question.id) return;
+  session.results.push({
+    question: question.question,
+    skill: question.skill,
+    correct: Boolean(outcome.correct),
+    chosen: outcome.chosen ?? null,
+    correctAnswer: outcome.correctAnswer,
+  });
+  if (outcome.correct) session.correct += 1;
+}
+
+function advanceSession() {
+  const session = state.session;
+  session.index += 1;
+  if (session.index >= session.questions.length) return showDrillSummary();
+  renderSessionQuestion();
+}
+
+function showDrillSummary() {
+  const session = state.session;
+  const answered = session.results.length;
+  const total = session.questions.length;
+  const skipped = total - answered;
+  headerMeta.textContent = `${session.correct} / ${answered} correct`;
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row">
+        <div><div class="label">Drill score</div><div class="big">${session.correct}/${answered}</div></div>
+        <div style="text-align:right"><div class="label">Accuracy</div><div class="big">${pct(answered ? session.correct / answered : 0)}</div></div>
+      </div>
+      <p class="muted">${session.topic}${session.difficulty === 'any' ? '' : ` · ${session.difficulty}`} ·
+        ${answered} of ${total} answered${skipped ? ` · ${skipped} skipped` : ''}</p>
+      <p class="muted">Mistakes from this drill are already classified and waiting in today's plan.</p>
+    </div>
+    <div class="card">
+      <h2>Question by question</h2>
+      ${session.results.length === 0
+        ? '<p class="muted">Nothing answered.</p>'
+        : session.results.map((entry, index) => html`
+          <div class="block">
+            <div class="row">
+              <b>${index + 1}. ${entry.correct ? 'Correct' : 'Mistake'}</b>
+              <span class="muted">${entry.skill.replace(/_/g, ' ')}</span>
+            </div>
+            <div class="meta muted">${entry.question.length > 96 ? `${entry.question.slice(0, 96)}…` : entry.question}</div>
+            ${entry.correct ? '' : `<div class="meta muted">You chose ${entry.chosen ?? 'nothing'} · correct: ${entry.correctAnswer}</div>`}
+          </div>`).join('')}
+    </div>`;
+  state.session = null;
+  setActions([
+    { label: 'Drill again', variant: 'primary', onClick: () => startDrill(session.topic, total, session.difficulty) },
+    { label: 'Back to plan', onClick: loadHome },
+  ]);
+}
+
+/* ------------------------------------------------------------- mock tests */
+
+const clockLabel = (seconds) => {
+  const safe = Math.max(0, Math.round(seconds));
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+};
+
+function stopMockTimer() {
+  if (state.mockTimer) {
+    clearInterval(state.mockTimer);
+    state.mockTimer = null;
+  }
+}
+
+function renderMockClock() {
+  const clock = document.getElementById('clock');
+  if (!clock || !state.mock) return stopMockTimer();
+  clock.textContent = clockLabel(state.mock.left);
+  clock.className = state.mock.left <= 300 ? 'timer warn' : 'timer';
+}
+
+async function showMocks() {
+  stopMockTimer();
+  const data = await api('/api/mocks');
+  const history = (data.mocks.history || []).slice().reverse();
+  headerMeta.textContent = 'Mock tests';
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Mock tests</h2>
+      <p class="muted">Full exam simulation: a timer, no hints, a score and a full review afterwards.
+        ${data.mocks.attempts ? `Best score so far: ${data.mocks.bestScore}%.` : 'Your mistakes from a mock go straight into the next daily plan.'}</p>
+      ${data.papers.map((paper) => html`
+        <div class="block">
+          <div class="row">
+            <b>${paper.title}</b>
+            <span class="muted">${paper.questionCount} q · ${paper.durationMinutes} min</span>
+          </div>
+          <div class="meta muted">${paper.description}</div>
+          <div class="meta muted">${paper.attempts
+            ? `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`
+            : 'Not taken yet'}</div>
+          <button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
+            ${paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
+          </button>
+        </div>`).join('')}
+    </div>
+    ${history.length ? html`
+      <div class="card">
+        <h2>Your mock scores</h2>
+        ${history.map((item) => html`
+          <div class="block">
+            <div class="row">
+              <b>${item.score} / ${item.maxScore}</b>
+              <span class="muted">${new Date(item.submittedAt * 1000).toLocaleDateString()}</span>
+            </div>
+            <div class="meta muted">${item.correct} of ${item.total} correct</div>
+            <button class="ghost" style="margin-top:8px" onclick="showMockReview('${item.id}')">Review answers</button>
+          </div>`).join('')}
+      </div>` : ''}`;
+  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+}
+
+async function startMock(paperId) {
+  const data = await api(`/api/mocks/${paperId}`);
+  if (!data.questions.length) return showMocks();
+  state.mock = {
+    paper: data.paper,
+    questions: data.questions,
+    choice: {},
+    spent: {},
+    cursor: 0,
+    left: data.paper.durationMinutes * 60,
+    startedAt: Date.now(),
+    questionStartedAt: Date.now(),
+  };
+  renderMockQuestion();
+  stopMockTimer();
+  state.mockTimer = setInterval(() => {
+    state.mock.left -= 1;
+    renderMockClock();
+    if (state.mock.left <= 0) submitMock(true);
+  }, 1000);
+  renderMockClock();
+}
+
+function mockProgressLabel() {
+  const mock = state.mock;
+  const answered = Object.keys(mock.choice).length;
+  return `${mock.paper.title} · ${answered} of ${mock.questions.length} answered`;
+}
+
+function renderMockQuestion() {
+  const mock = state.mock;
+  const question = mock.questions[mock.cursor];
+  const chosen = mock.choice[question.id];
+  mock.questionStartedAt = Date.now();
+  headerMeta.textContent = mock.paper.title;
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row">
+        <h2>Question ${mock.cursor + 1} / ${mock.questions.length}</h2>
+        <span class="timer" id="clock">${clockLabel(mock.left)}</span>
+      </div>
+      <div class="bar"><i style="width:${((mock.cursor + 1) / mock.questions.length) * 100}%"></i></div>
+      <p class="qtext">${question.question}</p>
+      <div id="options">
+        ${question.options.map((option, index) => `
+          <button data-value="${option}" class="${chosen === option ? 'selected' : ''}">${String.fromCharCode(65 + index)}. ${option}</button>
+        `).join('')}
+      </div>
+      <p class="muted" id="mockMeta">${mockProgressLabel()}</p>
+      <div class="label">Jump to a question</div>
+      <div class="jump">
+        ${mock.questions.map((item, index) => `<button
+          class="cell ${index === mock.cursor ? 'current' : ''} ${mock.choice[item.id] ? 'answered' : ''}"
+          onclick="mockGoTo(${index})">${index + 1}</button>`).join('')}
+      </div>
+      <p class="muted">Exam conditions: the timer keeps running while you navigate${chosen ? ' · tap another option to change your answer' : ''}.</p>
+    </div>`;
+  const container = document.getElementById('options');
+  container.querySelectorAll('button').forEach((button) => {
+    button.onclick = () => {
+      mock.choice[question.id] = button.dataset.value;
+      container.querySelectorAll('button').forEach((other) => other.classList.remove('selected'));
+      button.classList.add('selected');
+      const cell = document.querySelectorAll('.jump .cell')[mock.cursor];
+      if (cell) cell.classList.add('answered');
+      document.getElementById('mockMeta').textContent = mockProgressLabel();
+    };
+  });
+  const buttons = [
+    { label: 'Previous', onClick: () => mockGoTo(mock.cursor - 1), disabled: mock.cursor === 0 },
+  ];
+  if (mock.cursor + 1 < mock.questions.length) {
+    buttons.push({ label: 'Next', variant: 'primary', onClick: () => mockGoTo(mock.cursor + 1) });
+  }
+  buttons.push({
+    label: 'Submit test',
+    variant: mock.cursor + 1 === mock.questions.length ? 'primary' : undefined,
+    onClick: () => submitMock(false),
+  });
+  setActions(buttons);
+}
+
+function mockGoTo(index) {
+  const mock = state.mock;
+  if (!mock || index < 0 || index >= mock.questions.length) return;
+  const question = mock.questions[mock.cursor];
+  mock.spent[question.id] = (mock.spent[question.id] || 0) + (Date.now() - mock.questionStartedAt) / 1000;
+  mock.cursor = index;
+  renderMockQuestion();
+}
+
+async function submitMock(auto) {
+  const mock = state.mock;
+  if (!mock) return;
+  const unanswered = mock.questions.length - Object.keys(mock.choice).length;
+  if (!auto) {
+    const prompt = unanswered
+      ? `Submit with ${unanswered} question${unanswered === 1 ? '' : 's'} unanswered? They count as mistakes.`
+      : 'Submit the test?';
+    if (!window.confirm(prompt)) return;
+  }
+  stopMockTimer();
+  const current = mock.questions[mock.cursor];
+  mock.spent[current.id] = (mock.spent[current.id] || 0) + (Date.now() - mock.questionStartedAt) / 1000;
+  const elapsed = Math.max(1, Math.round((Date.now() - mock.startedAt) / 1000));
+  const answers = mock.questions.map((question) => ({
+    questionId: question.id,
+    chosen: mock.choice[question.id] ?? null,
+    elapsed: Math.max(0, Math.round(mock.spent[question.id] || 0)),
+  }));
+  app.innerHTML = '<p class="muted">Scoring your mock…</p>';
+  setActions([]);
+  const data = await api(`/api/mocks/${mock.paper.id}/submit`, {
+    method: 'POST',
+    body: JSON.stringify({ answers, elapsed }),
+  });
+  state.mock = null;
+  showMockResult(data);
+}
+
+function showMockResult(data) {
+  stopMockTimer();
+  const result = data.result;
+  const target = result.vsTarget;
+  const gap = target ? Math.abs(target.difference) : 0;
+  headerMeta.textContent = `${result.score} / ${result.maxScore}`;
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row">
+        <div><div class="label">Mock score</div><div class="big">${result.score}</div></div>
+        <div style="text-align:right"><div class="label">Out of</div><div class="big">${result.maxScore}</div></div>
+      </div>
+      <p class="muted">${result.correct} of ${result.total} correct (${pct(result.percentage)}) ·
+        ${Math.round(result.elapsed / 60)} of ${result.durationMinutes} min used${result.timedOut ? ' · time ran out' : ''}</p>
+      ${target ? `<p class="muted">${target.onTarget
+        ? `On target — your target is ${target.target}.`
+        : `${gap} point${gap === 1 ? '' : 's'} below your target of ${target.target}.`}</p>` : ''}
+      ${result.improvement === undefined ? '' : `<p class="muted">${result.improvement > 0
+        ? `Up ${result.improvement} point${result.improvement === 1 ? '' : 's'} from your best mock (${result.previousBest}).`
+        : result.improvement === 0
+          ? `Same as your best mock (${result.previousBest}).`
+          : `${Math.abs(result.improvement)} below your best mock (${result.previousBest}).`}</p>`}
+      ${result.unanswered ? `<p class="muted">${result.unanswered} unanswered — those are counted as mistakes.</p>` : ''}
+    </div>
+    <div class="card">
+      <h2>Topic breakdown</h2>
+      ${result.perTopic.map((topic) => html`
+        <div class="block">
+          <div class="row"><b>${topic.topic}</b>${statusPill(topic.status, topic.statusLabel)}</div>
+          <div class="meta muted">${topic.correct} / ${topic.total} correct · ${pct(topic.accuracy)}</div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <h2>What now</h2>
+      <p>${data.nextTask.title}</p>
+      <p class="muted">${data.nextTask.reason}</p>
+      <p class="muted">Every mock mistake is already classified and waiting in today's plan.</p>
+    </div>`;
+  setActions([
+    { label: 'Review answers', variant: 'primary', onClick: () => showMockReview(result.attemptId) },
+    { label: 'Back to plan', onClick: loadHome },
+  ]);
+}
+
+async function showMockReview(attemptId, onlyMistakes = true) {
+  stopMockTimer();
+  const data = await api(`/api/mocks/attempts/${attemptId}`);
+  const entries = onlyMistakes ? data.mistakes : data.questions;
+  headerMeta.textContent = `${data.score} / ${data.maxScore}`;
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Review · ${data.title}</h2>
+      <p class="muted">${data.correct} of ${data.total} correct · ${pct(data.correct / data.total)}</p>
+      ${data.perTopic.map((topic) => html`
+        <div class="meta muted">${topic.topic}: ${topic.correct} / ${topic.total} · ${topic.statusLabel}</div>`).join('')}
+    </div>
+    ${entries.length === 0 ? '<div class="card"><p class="muted">No mistakes in this mock.</p></div>' : ''}
+    ${entries.map((entry) => html`
+      <div class="card">
+        <div class="row">
+          <h2>${entry.correct ? 'Correct' : 'Mistake'} · ${entry.topic}</h2>
+          <span class="muted">${entry.difficulty} · ${entry.elapsed}s</span>
+        </div>
+        <p class="qtext">${entry.question}</p>
+        <div>
+          ${entry.options.map((option, index) => {
+            const classes = option === entry.correctAnswer ? 'correct' : (option === entry.chosen ? 'wrong' : '');
+            return `<button class="${classes}" disabled>${String.fromCharCode(65 + index)}. ${option}</button>`;
+          }).join('')}
+        </div>
+        <p class="muted">${entry.chosen ? `You chose: ${entry.chosen}` : 'You left this unanswered'} ·
+          correct answer: ${entry.correctAnswer}</p>
+        <div class="label">Why</div><p>${entry.explanation}</p>
+        ${entry.feedback ? html`
+          <div class="label">Why your answer was wrong</div><p>${entry.feedback.whyYourAnswerIsWrong}</p>
+          <div class="label">Mistake type</div>
+          <p>${statusPill('developing', entry.mistakeType.label)}
+            <span class="muted">${entry.mistakeType.reason}</span></p>
+          ${entry.mistakeType.designedTrap ? `<div class="label">Common trap</div><p>${entry.mistakeType.designedTrap}</p>` : ''}
+          <div class="label">How to avoid it</div><p>${entry.feedback.howToAvoid}</p>` : ''}
+      </div>`).join('')}`;
+  setActions([
+    { label: onlyMistakes ? 'Show all questions' : 'Show only mistakes', variant: 'primary', onClick: () => showMockReview(attemptId, !onlyMistakes) },
+    { label: 'Back to plan', onClick: loadHome },
+  ]);
 }
 
 /* ------------------------------------------------------------- progress */
@@ -523,11 +1007,13 @@ async function showProgress() {
       <h2>Progress</h2>
       <p class="muted">${data.progress.answered} answered · ${pct(data.progress.accuracy)} accuracy ·
         ${data.progress.mistakes} mistakes</p>
-      <table>
+      <table id="progress-topics">
         ${topics.map((topic) => html`
           <tr><td>${topic.key}</td>
-            <td>${pct(topic.score)} ${statusPill(topic.status, topic.statusLabel)}</td></tr>`).join('')}
+            <td>${pct(topic.score)} ${statusPill(topic.status, topic.statusLabel)}</td>
+            <td><button class="chip" data-topic="${topic.key}">Drill</button></td></tr>`).join('')}
       </table>
+      <p class="muted">Drill a topic to attack it directly — answers still feed mastery, mistakes and the daily plan.</p>
     </div>
     <div class="card">
       <h2>Weakest skills</h2>
@@ -540,6 +1026,9 @@ async function showProgress() {
         <div class="label">Repeated mistakes</div>
         <ul>${data.repeatedConcepts.map((concept) => `<li>${concept}</li>`).join('')}</ul>` : ''}
     </div>`;
+  document.querySelectorAll('#progress-topics [data-topic]').forEach((button) => {
+    button.onclick = () => showTopicSetup(button.dataset.topic);
+  });
   setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 

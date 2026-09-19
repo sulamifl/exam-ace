@@ -64,6 +64,17 @@ class MissedDayPayload(BaseModel):
     days: int = Field(1, ge=0, le=30)
 
 
+class MockAnswer(BaseModel):
+    questionId: str
+    chosen: str | None = None
+    elapsed: float = 0.0
+
+
+class MockSubmission(BaseModel):
+    answers: list[MockAnswer] = []
+    elapsed: float = 0.0
+
+
 class CompleteBlockPayload(BaseModel):
     kind: str
 
@@ -187,6 +198,41 @@ def answer(payload: AnswerPayload, session: Session = Depends(get_session)) -> d
         raise HTTPException(status_code=404, detail=str(error)) from error
     _save(session)
     return outcome.public()
+
+
+@app.get("/api/mocks")
+def mock_library(session: Session = Depends(get_session)) -> dict:
+    return {"papers": session.mock_papers(), "mocks": session.mocks_summary()}
+
+
+@app.get("/api/mocks/attempts/{attempt_id}")
+def mock_review(attempt_id: str, session: Session = Depends(get_session)) -> dict:
+    try:
+        return session.mock_review(attempt_id)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@app.get("/api/mocks/{paper_id}")
+def mock_paper(paper_id: str, session: Session = Depends(get_session)) -> dict:
+    try:
+        return session.start_mock(paper_id)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@app.post("/api/mocks/{paper_id}/submit")
+def submit_mock(paper_id: str, payload: MockSubmission, session: Session = Depends(get_session)) -> dict:
+    try:
+        result = session.submit_mock(
+            paper_id,
+            [answer.model_dump() for answer in payload.answers],
+            payload.elapsed,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    _save(session)
+    return result
 
 
 @app.get("/api/mastery")
