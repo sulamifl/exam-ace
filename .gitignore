@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-pdf/
+venv/
+
+# OS
+.DS_Store
+
+# Preview artefacts produced by tools/
+pdf/_preview/
