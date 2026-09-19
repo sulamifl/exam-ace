@@ -1,0 +1,273 @@
+"""Content bank loader.
+
+The app never hard-codes questions: it reads the JSON files in ``content/``
+(see ``content/README.md`` for the data model) and exposes a small indexed,
+read-only view of them.
+
+Everything here is deterministic and side-effect free, so tests can build a bank
+from a temporary directory without touching the real content.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONTENT_DIR = ROOT / "content"
+
+# Difficulty is used for weighting mastery and for picking "appropriate difficulty".
+DIFFICULTY_RANK = {"easy": 0, "medium": 1, "hard": 2}
+DIFFICULTY_WEIGHT = {"easy": 1.0, "medium": 1.25, "hard": 1.5}
+
+TOPIC_ORDER = [
+    "Sets and Inequalities",
+    "Functions",
+    "Geometry and Algebra",
+    "Probability and Statistics",
+]
+
+
+@dataclass(frozen=True)
+class Question:
+    id: str
+    subject: str
+    topic: str
+    subtopic: str
+    difficulty: str
+    skill: str
+    concept: str
+    question_pattern: str
+    text: str
+    options: tuple[str, ...]
+    correct_answer: str
+    explanation: str
+    common_mistake: str
+    mistake_type: str
+    estimated_time: int
+    tags: tuple[str, ...]
+    related_ids: tuple[str, ...]
+
+    @property
+    def difficulty_rank(self) -> int:
+        return DIFFICULTY_RANK.get(self.difficulty, 1)
+
+    def public(self) -> dict:
+        """The question as the student sees it: no answer, no explanation."""
+        return {
+            "id": self.id,
+            "topic": self.topic,
+            "subtopic": self.subtopic,
+            "difficulty": self.difficulty,
+            "skill": self.skill,
+            "question": self.text,
+            "options": list(self.options),
+            "estimatedTime": self.estimated_time,
+        }
+
+
+@dataclass(frozen=True)
+class MicroLesson:
+    id: str
+    skill: str
+    topic: str
+    concept: str
+    title: str
+    key_idea: str
+    formula: str
+    example: str
+    trap: str
+    remember_this: str
+    duration_seconds: int
+    example_question_ids: tuple[str, ...]
+
+    def public(self) -> dict:
+        return {
+            "id": self.id,
+            "skill": self.skill,
+            "topic": self.topic,
+            "concept": self.concept,
+            "title": self.title,
+            "keyIdea": self.key_idea,
+            "formula": self.formula,
+            "example": self.example,
+            "trap": self.trap,
+            "rememberThis": self.remember_this,
+            "durationSeconds": self.duration_seconds,
+        }
+
+
+def _question(raw: dict) -> Question:
+    return Question(
+        id=raw["id"],
+        subject=raw.get("subject", "mathematics"),
+        topic=raw["topic"],
+        subtopic=raw.get("subtopic", ""),
+        difficulty=raw.get("difficulty", "medium"),
+        skill=raw["skill"],
+        concept=raw.get("concept", ""),
+        question_pattern=raw.get("questionPattern", ""),
+        text=raw["question"],
+        options=tuple(raw.get("options", ())),
+        correct_answer=raw["correctAnswer"],
+        explanation=raw.get("explanation", ""),
+        common_mistake=raw.get("commonMistake", ""),
+        mistake_type=raw.get("mistakeType", "unknown"),
+        estimated_time=int(raw.get("estimatedTime") or 60),
+        tags=tuple(raw.get("tags", ())),
+        related_ids=tuple(raw.get("relatedQuestionIds", ())),
+    )
+
+
+def _lesson(raw: dict) -> MicroLesson:
+    return MicroLesson(
+        id=raw["id"],
+        skill=raw["skill"],
+        topic=raw.get("topic", ""),
+        concept=raw.get("concept", ""),
+        title=raw.get("title", ""),
+        key_idea=raw.get("keyIdea", ""),
+        formula=raw.get("formula", "") or "",
+        example=raw.get("example", ""),
+        trap=raw.get("trap", ""),
+        remember_this=raw.get("rememberThis", ""),
+        duration_seconds=int(raw.get("durationSeconds") or 60),
+        example_question_ids=tuple(raw.get("exampleQuestionIds", ())),
+    )
+
+
+class ContentBank:
+    """Read-only index over ``content/*.json``."""
+
+    def __init__(self, payloads: dict[str, dict]):
+        self._payloads = payloads
+        files = {name: data for name, data in payloads.items() if name != "micro-lessons.json"}
+
+        self.questions: dict[str, Question] = {}
+        self._owner: dict[str, str] = {}
+        self._by_file: dict[str, list[Question]] = {}
+        for name, data in sorted(files.items()):
+            questions = [_question(raw) for raw in data.get("questions", [])]
+            self._by_file[name] = questions
+            for question in questions:
+                self.questions[question.id] = question
+                self._owner[question.id] = name
+
+        lessons_payload = payloads.get("micro-lessons.json") or {}
+        self.lessons: dict[str, MicroLesson] = {}
+        self.lessons_by_skill: dict[str, MicroLesson] = {}
+        for raw in lessons_payload.get("lessons", []):
+            lesson = _lesson(raw)
+            self.lessons[lesson.id] = lesson
+            self.lessons_by_skill.setdefault(lesson.skill, lesson)
+
+        self.diagnostic = files.get("diagnostic.json") or {}
+        self.practice = files.get("practice.json") or {}
+        self.mocks: dict[str, dict] = {
+            name: data for name, data in files.items() if name.startswith("mock-test")
+        }
+
+        self._by_skill: dict[str, list[Question]] = {}
+        self._by_topic: dict[str, list[Question]] = {}
+        for question in self.questions.values():
+            self._by_skill.setdefault(question.skill, []).append(question)
+            self._by_topic.setdefault(question.topic, []).append(question)
+        for bucket in list(self._by_skill.values()) + list(self._by_topic.values()):
+            bucket.sort(key=lambda q: (q.difficulty_rank, q.id))
+
+    # -- construction ----------------------------------------------------
+
+    @classmethod
+    def load(cls, content_dir: Path | str = CONTENT_DIR) -> "ContentBank":
+        directory = Path(content_dir)
+        payloads: dict[str, dict] = {}
+        for path in sorted(directory.glob("*.json")):
+            payloads[path.name] = json.loads(path.read_text(encoding="utf-8"))
+        return cls(payloads)
+
+    # -- lookups ---------------------------------------------------------
+
+    def get(self, question_id: str) -> Question | None:
+        return self.questions.get(question_id)
+
+    def file_of(self, question_id: str) -> str:
+        return self._owner.get(question_id, "")
+
+    def questions_of(self, file_name: str) -> list[Question]:
+        return list(self._by_file.get(file_name, ()))
+
+    def by_topic(self, topic: str) -> list[Question]:
+        return list(self._by_topic.get(topic, ()))
+
+    def by_skill(self, skill: str) -> list[Question]:
+        return list(self._by_skill.get(skill, ()))
+
+    def topics(self) -> list[str]:
+        present = set(self._by_topic)
+        ordered = [topic for topic in TOPIC_ORDER if topic in present]
+        return ordered + sorted(present - set(ordered))
+
+    def skills(self) -> list[str]:
+        return sorted(self._by_skill)
+
+    def diagnostic_questions(self) -> list[Question]:
+        return [self.questions[q["id"]] for q in self.diagnostic.get("questions", []) if q["id"] in self.questions]
+
+    def practice_questions(self) -> list[Question]:
+        return [self.questions[q["id"]] for q in self.practice.get("questions", []) if q["id"] in self.questions]
+
+    def lesson_for_skill(self, skill: str) -> MicroLesson | None:
+        return self.lessons_by_skill.get(skill)
+
+    def lesson_for(self, question: Question) -> MicroLesson | None:
+        """The micro-lesson the mistake loop shows after this question."""
+        return self.lesson_for_skill(question.skill)
+
+    def twins(self, question: Question, limit: int = 3) -> list[Question]:
+        """Questions testing the same skill as ``question`` (PRD §16).
+
+        A twin must stay inside the same skill: that is the unit the mistake loop
+        updates mastery on, so a cross-skill question would measure something else.
+        Explicit twin links come first, then the remaining questions of the skill.
+        """
+        result: list[Question] = []
+        seen = {question.id}
+        same_skill = self._by_skill.get(question.skill, [])
+        linked = [self.questions[qid] for qid in question.related_ids if qid in self.questions]
+        for candidate in linked + list(same_skill):
+            if candidate.skill != question.skill or candidate.id in seen:
+                continue
+            seen.add(candidate.id)
+            result.append(candidate)
+            if len(result) >= limit:
+                break
+        return result
+
+    def high_value_skills(self, limit: int = 20) -> list[str]:
+        """Skills weighted by how often the exam (and the bank) leans on them.
+
+        The mock blueprint decides which modules matter most, so a skill is
+        "high value" when it appears in the mock papers.
+        """
+        counts: dict[str, int] = {}
+        for mock in self.mocks.values():
+            for raw in mock.get("questions", []):
+                question = self.questions.get(raw["id"])
+                if question:
+                    counts[question.skill] = counts.get(question.skill, 0) + 1
+        ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+        return [skill for skill, _ in ranked[:limit]]
+
+
+def _self_check() -> None:
+    bank = ContentBank.load()
+    print(f"questions: {len(bank.questions)} | lessons: {len(bank.lessons)} | mocks: {len(bank.mocks)}")
+    print(f"topics: {bank.topics()}")
+    print(f"skills: {len(bank.skills())} | high value: {bank.high_value_skills(5)}")
+    missing = [skill for skill in bank.skills() if bank.lesson_for_skill(skill) is None]
+    print(f"skills without a lesson: {missing}")
+
+
+if __name__ == "__main__":
+    _self_check()

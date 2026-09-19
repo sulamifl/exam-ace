@@ -15,7 +15,31 @@ Diagnostic → Roadmap → Daily Plan → Practice → Mistake → Micro-lesson 
 - `PRD.md` — product requirements and MVP specification
 - `AGENTS.md` — instructions for AI coding agents
 - `content/README.md` — content model for the question bank
+- `app/README.md` — application core: modules, rules, API
 - `pdf/README.md` — the generated paper set
+
+## Application
+
+The working vertical slice lives in `app/`: a deterministic Python engine plus a
+mobile-first web UI that runs the whole core loop from the section above.
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 -m app.server            # http://127.0.0.1:8000
+python3 -m pytest tests -q       # engine + API tests
+```
+
+What makes it tick:
+
+- every decision is a readable rule — mastery weighting, mistake classification,
+  question selection, roadmap allocation and missed-day recalculation are plain
+  `if` statements, never machine learning
+- the same wrong answer always yields the same explanation, mistake type,
+  micro-lesson and twin question, so recommendations can be argued with
+- sessions persist as JSON in `data/sessions/`, so a student can close the tab and
+  come back to a plan rebuilt from the fresh state
+
+Module map, rule details and the API reference: [`app/README.md`](app/README.md).
 
 ## Content
 
@@ -79,4 +103,7 @@ notation using only the bundled `Arial Unicode` system font.
 
 ## Status
 
-MVP — in development.
+MVP — in development. Phase 1 (the personalised practice vertical slice) works end
+to end: onboarding, diagnostic, roadmap, daily plan, practice, the mistake loop
+with micro-lessons and twin questions, and mastery tracking. Phase 2 (accounts,
+mock exams, spaced repetition) is next.

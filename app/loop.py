@@ -1,0 +1,399 @@
+"""The mistake loop (PRD §13, §38).
+
+The vertical slice in one class:
+
+    Diagnostic → Results → Roadmap → Today's Plan → Practice → Wrong answer
+    → Explanation → Mistake type → Micro-lesson → Twin question
+    → Updated mastery → Next recommended task
+
+A ``Session`` owns the student's attempts and derived state (roadmap, plan,
+mastery). It is pure logic — persistence lives in ``app/store.py`` and the HTTP
+layer in ``app/server.py``.
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+
+from . import diagnostic as diagnostic_module
+from . import planner, practice, roadmap as roadmap_module
+from .content import ContentBank
+from .mastery import Attempt, Mastery, snapshot, topic_mastery, skill_mastery
+from .mistakes import Classification, classify, feedback
+from .profile import Profile
+
+MISTAKE_STEPS = ("explanation", "mistake_type", "micro_lesson", "twin_question", "mastery_update")
+
+
+@dataclass
+class AnswerOutcome:
+    question_id: str
+    correct: bool
+    chosen: str | None
+    elapsed: float
+    correct_answer: str
+    feedback: dict | None = None
+    classification: Classification | None = None
+    lesson: dict | None = None
+    twin: dict | None = None
+    mastery_delta: dict = field(default_factory=dict)
+    steps: list[str] = field(default_factory=list)
+    next_step: str = "next_task"
+    twin_result: dict | None = None
+
+    def public(self) -> dict:
+        payload = {
+            "questionId": self.question_id,
+            "correct": self.correct,
+            "chosen": self.chosen,
+            "elapsed": round(self.elapsed, 1),
+            "correctAnswer": self.correct_answer,
+            "steps": list(self.steps),
+            "nextStep": self.next_step,
+            "masteryDelta": self.mastery_delta,
+        }
+        if self.feedback is not None:
+            payload["feedback"] = self.feedback
+        if self.classification is not None:
+            payload["mistakeType"] = self.classification.public()
+        if self.lesson is not None:
+            payload["microLesson"] = self.lesson
+        if self.twin is not None:
+            payload["twinQuestion"] = self.twin
+        if self.twin_result is not None:
+            payload["twinResult"] = self.twin_result
+        return payload
+
+
+@dataclass
+class Session:
+    bank: ContentBank
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    profile: Profile | None = None
+    attempts: list[Attempt] = field(default_factory=list)
+    diagnostic_attempts: list[Attempt] = field(default_factory=list)
+    diagnostic_done: bool = False
+    missed_days: int = 0
+    session_ids: list[str] = field(default_factory=list)
+    twin_checks: list[dict] = field(default_factory=list)
+    done_blocks: dict[str, list[str]] = field(default_factory=dict)
+    created_at: float = field(default_factory=time.time)
+    updated_at: float = field(default_factory=time.time)
+    roadmap: roadmap_module.Roadmap | None = None
+    plan: planner.DailyPlan | None = None
+
+    # -- onboarding & diagnostic -----------------------------------------
+
+    def onboard(self, payload: dict, today: date | None = None) -> dict:
+        self.profile = Profile.from_dict(payload, today=today)
+        self.diagnostic_done = False
+        self.attempts = []
+        self.diagnostic_attempts = []
+        self.session_ids = []
+        self.twin_checks = []
+        self.done_blocks = {}
+        self._touch()
+        return {
+            "profile": self.profile.public(),
+            "diagnostic": self.diagnostic_payload(),
+        }
+
+    def diagnostic_payload(self) -> dict:
+        questions = self.bank.diagnostic_questions()
+        return {
+            "title": self.bank.diagnostic.get("title", "Diagnostic"),
+            "instructions": self.bank.diagnostic.get("instructions", ""),
+            "totalQuestions": len(questions),
+            "questions": [question.public() for question in questions],
+        }
+
+    def submit_diagnostic(self, answers: list[dict], today: date | None = None) -> dict:
+        if self.profile is None:
+            raise ValueError("Onboarding is not complete: no exam date, target score or study time yet.")
+        today = today or date.today()
+        self.diagnostic_attempts = self._attempts_from(answers)
+        self.attempts = list(self.diagnostic_attempts)
+        self.diagnostic_done = True
+        self.session_ids = []
+        result = diagnostic_module.evaluate(self.bank, self.profile, self.diagnostic_attempts)
+        self.roadmap = roadmap_module.build(self.bank, self.profile, self.attempts, today=today)
+        self.plan = planner.build(self.bank, self.profile, self.attempts, today=today)
+        self._touch()
+        return {
+            "result": {**result.public(), "roadmapPreview": self.roadmap.preview()},
+            "roadmap": self.roadmap.public(),
+            "plan": self.plan.public(),
+            "mastery": self.mastery().public(),
+            "nextTask": self.next_task(today=today),
+        }
+
+    def _attempts_from(self, answers: list[dict]) -> list[Attempt]:
+        now = time.time()
+        attempts: list[Attempt] = []
+        for index, answer in enumerate(answers):
+            question = self.bank.get(answer.get("questionId", ""))
+            if question is None:
+                continue
+            chosen = answer.get("chosen")
+            elapsed = float(answer.get("elapsed") or 0)
+            attempts.append(Attempt.of(question, chosen, elapsed, now + index))
+        return attempts
+
+    # -- daily plan ------------------------------------------------------
+
+    def today_plan(self, today: date | None = None) -> planner.DailyPlan:
+        if self.profile is None:
+            raise ValueError("Onboarding is not complete.")
+        today = today or date.today()
+        self.plan = planner.recalculate(
+            self.bank, self.profile, self.attempts, self.missed_days, today=today
+        )
+        done = self.done_blocks.get(today.isoformat(), [])
+        for block in self.plan.blocks:
+            block.done = block.kind in done
+        self._touch()
+        return self.plan
+
+    def register_missed_day(self, days: int, today: date | None = None) -> dict:
+        self.missed_days = max(0, int(days))
+        plan = self.today_plan(today=today)
+        return {"plan": plan.public(), "note": plan.note}
+
+    def complete_block(self, kind: str, today: date | None = None) -> dict:
+        if self.plan is None:
+            self.today_plan(today=today)
+        today = today or date.today()
+        done = self.done_blocks.setdefault(today.isoformat(), [])
+        if kind not in done:
+            done.append(kind)
+        for block in (self.plan.blocks if self.plan else []):
+            block.done = block.kind in done
+        self._touch()
+        return {"plan": self.plan.public() if self.plan else {}, "nextTask": self.next_task(today=today)}
+
+    # -- practice & the mistake loop -------------------------------------
+
+    def answer(self, question_id: str, chosen: str | None, elapsed: float, at: float | None = None) -> AnswerOutcome:
+        question = self.bank.get(question_id)
+        if question is None:
+            raise ValueError(f"Unknown question: {question_id}")
+        at = at or time.time()
+        wrong_skills = [attempt.skill for attempt in self.attempts if not attempt.correct]
+        correct = chosen is not None and chosen == question.correct_answer
+        classification = None
+        if not correct:
+            classification = classify(question, chosen, elapsed, history=wrong_skills, bank=self.bank)
+
+        before_topic = self._mastery_of(topic_mastery, question.topic)
+        before_skill = self._mastery_of(skill_mastery, question.skill)
+
+        attempt = Attempt.of(
+            question, chosen, elapsed, at, mistake_type=classification.type if classification else "none"
+        )
+        self.attempts.append(attempt)
+        if question_id not in self.session_ids:
+            self.session_ids.append(question_id)
+
+        after_topic = self._mastery_of(topic_mastery, question.topic)
+        after_skill = self._mastery_of(skill_mastery, question.skill)
+
+        outcome = AnswerOutcome(
+            question_id=question_id,
+            correct=correct,
+            chosen=chosen,
+            elapsed=elapsed,
+            correct_answer=question.correct_answer,
+            mastery_delta={
+                "topic": {"key": question.topic, "before": before_topic, "after": after_topic},
+                "skill": {"key": question.skill, "before": before_skill, "after": after_skill},
+            },
+        )
+
+        if correct:
+            outcome.feedback = {
+                "correctReasoning": question.explanation,
+                "concept": question.concept,
+            }
+        else:
+            lesson = self.bank.lesson_for(question)
+            outcome.classification = classification
+            outcome.feedback = feedback(question, chosen, classification, lesson)
+            if lesson is not None:
+                outcome.lesson = lesson.public()
+            twin = practice.twin_question(self.bank, question, self.attempts[:-1], exclude=set(self.session_ids))
+            if twin is not None:
+                outcome.twin = twin.public()
+                self.session_ids.append(twin.id)
+            outcome.steps = list(MISTAKE_STEPS)
+            outcome.next_step = "twin_question" if twin is not None else "next_task"
+
+        twin_check = self._pending_twin_check()
+        if twin_check and twin_check["questionId"] == question_id:
+            outcome.twin_result = {
+                "skill": twin_check["skill"],
+                "questionId": question_id,
+                "correct": correct,
+                "message": (
+                    f"Similar question solved — mastery on '{question.skill}' updated."
+                    if correct
+                    else "Still shaky — this skill stays in your plan."
+                ),
+            }
+            self.twin_checks.append({"skill": question.skill, "questionId": question_id, "correct": correct})
+
+        self._touch()
+        return outcome
+
+    def _pending_twin_check(self) -> dict | None:
+        """The last wrong answer that has not been re-tested yet (PRD §16)."""
+        if not self.attempts:
+            return None
+        wrong = [attempt for attempt in self.attempts if not attempt.correct]
+        if not wrong:
+            return None
+        last = wrong[-1]
+        if any(check["questionId"] == last.question_id for check in self.twin_checks):
+            return None
+        question = self.bank.get(last.question_id)
+        if question is None:
+            return None
+        twin = practice.twin_question(self.bank, question, self.attempts[:-1])
+        if twin is None:
+            return None
+        return {"questionId": twin.id, "skill": question.skill, "sourceQuestionId": last.question_id}
+
+    def next_task(self, today: date | None = None) -> dict:
+        """What the student should do right now (PRD §4.4, §20)."""
+        plan = self.plan or self.today_plan(today=today)
+        block = planner.next_block(plan)
+        if self.profile is None:
+            raise ValueError("Onboarding is not complete.")
+        pending_twin = self._pending_twin_check()
+        if pending_twin:
+            question = self.bank.get(pending_twin["questionId"])
+            if question is not None:
+                return {
+                    "kind": "twin_question",
+                    "title": "Finish the mistake loop",
+                    "reason": f"Confirm you fixed '{pending_twin['skill']}'.",
+                    "minutes": 2,
+                    "question": question.public(),
+                }
+        top = practice.ranked(self.bank, self.attempts)[0] if self.bank.questions else None
+        question = top.question if top else None
+        return {
+            "kind": block.kind if block else "practice",
+            "title": block.title if block else "Practice",
+            "reason": block.reason if block else "No plan block left today.",
+            "minutes": block.minutes if block else 5,
+            "blockTopic": block.topic if block else None,
+            "question": question.public() if question else None,
+            "reasons": top.reasons if top else [],
+        }
+
+    def mastery(self):
+        return snapshot(self.attempts)
+
+    def progress(self) -> dict:
+        total = len(self.attempts)
+        correct = sum(1 for attempt in self.attempts if attempt.correct)
+        return {
+            "answered": total,
+            "correct": correct,
+            "accuracy": round(correct / total, 3) if total else 0.0,
+            "mistakes": total - correct,
+            "twinChecks": list(self.twin_checks),
+        }
+
+    # -- state & persistence ---------------------------------------------
+
+    def state(self, today: date | None = None) -> dict:
+        today = today or date.today()
+        if self.profile is None:
+            return {"id": self.id, "stage": "onboarding", "profile": None, "content": self.content_summary()}
+        plan = self.plan or self.today_plan(today=today)
+        return {
+            "id": self.id,
+            "stage": "diagnostic" if not self.diagnostic_done else "studying",
+            "profile": self.profile.public(),
+            "daysLeft": self.profile.days_left(today),
+            "content": self.content_summary(),
+            "plan": plan.public(),
+            "roadmap": self.roadmap.public() if self.roadmap else None,
+            "mastery": self.mastery().public(),
+            "progress": self.progress(),
+            "nextTask": self.next_task(today=today),
+        }
+
+    def content_summary(self) -> dict:
+        return {
+            "questions": len(self.bank.questions),
+            "lessons": len(self.bank.lessons),
+            "topics": self.bank.topics(),
+            "mocks": sorted(self.bank.mocks),
+            "diagnosticQuestions": len(self.bank.diagnostic_questions()),
+        }
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "profile": self.profile.public() if self.profile else None,
+            "attempts": [attempt.public() for attempt in self.attempts],
+            "diagnosticAttempts": [attempt.public() for attempt in self.diagnostic_attempts],
+            "diagnosticDone": self.diagnostic_done,
+            "missedDays": self.missed_days,
+            "sessionIds": list(self.session_ids),
+            "twinChecks": list(self.twin_checks),
+            "doneBlocks": {key: list(value) for key, value in self.done_blocks.items()},
+            "createdAt": self.created_at,
+            "updatedAt": self.updated_at,
+        }
+
+    @classmethod
+    def from_dict(cls, raw: dict, bank: ContentBank, today: date | None = None) -> "Session":
+        session = cls(
+            bank=bank,
+            id=raw.get("id") or uuid.uuid4().hex[:12],
+            diagnostic_done=bool(raw.get("diagnosticDone")),
+            missed_days=int(raw.get("missedDays") or 0),
+            session_ids=list(raw.get("sessionIds") or []),
+            twin_checks=list(raw.get("twinChecks") or []),
+            done_blocks={key: list(value) for key, value in (raw.get("doneBlocks") or {}).items()},
+            created_at=float(raw.get("createdAt") or time.time()),
+            updated_at=float(raw.get("updatedAt") or time.time()),
+        )
+        profile = raw.get("profile")
+        if profile:
+            session.profile = Profile.from_dict(
+                {
+                    "subject": profile.get("subject"),
+                    "examDate": profile.get("examDate"),
+                    "targetScore": profile.get("targetScore"),
+                    "dailyMinutes": profile.get("dailyMinutes"),
+                },
+                today=today,
+            )
+        session.attempts = [Attempt.from_dict(item) for item in raw.get("attempts") or []]
+        session.diagnostic_attempts = [Attempt.from_dict(item) for item in raw.get("diagnosticAttempts") or []]
+        session.rebuild_derived(today=today)
+        return session
+
+    def rebuild_derived(self, today: date | None = None) -> None:
+        """Roadmap and plan are derived state: always recomputed, never stored."""
+        if self.profile is None:
+            return
+        self.roadmap = roadmap_module.build(self.bank, self.profile, self.attempts, today=today)
+        self.plan = planner.recalculate(self.bank, self.profile, self.attempts, self.missed_days, today=today)
+        done = self.done_blocks.get((today or date.today()).isoformat(), [])
+        for block in self.plan.blocks:
+            block.done = block.kind in done
+
+    def _mastery_of(self, collector, key: str) -> dict:
+        item: Mastery | None = collector(self.attempts).get(key)
+        return item.public() if item else {"key": key, "attempts": 0, "score": 0.0, "status": "unknown"}
+
+    def _touch(self) -> None:
+        self.updated_at = time.time()

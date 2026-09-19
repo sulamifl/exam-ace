@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#2f6df6" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6df6'/%3E%3Cpath d='M23 11a8 8 0 1 0 0 10' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+<title>CSCA Prep</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #16181d;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #2f6df6;
+    --weak: #d64545;
+    --developing: #d98600;
+    --strong: #2e9e5b;
+    --unknown: #8b8f98;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    padding-bottom: 96px;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg); border-bottom: 1px solid var(--line);
+    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { font-size: 17px; margin: 0; }
+  header .days { font-size: 13px; color: var(--muted); }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 8px; }
+  .card p { margin: 6px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .big { font-size: 30px; font-weight: 700; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; color: #fff; background: var(--unknown);
+  }
+  .pill.weak { background: var(--weak); }
+  .pill.developing { background: var(--developing); }
+  .pill.strong { background: var(--strong); }
+  button {
+    font: inherit; border: 1px solid var(--line); background: var(--card);
+    color: var(--ink); border-radius: 12px; padding: 12px 14px; width: 100%;
+    text-align: left; margin-bottom: 8px; cursor: pointer;
+  }
+  button.selected { border-color: var(--accent); background: #eef3ff; }
+  button.correct { border-color: var(--strong); background: #eaf7ef; }
+  button.wrong { border-color: var(--weak); background: #fdeeee; }
+  button.primary {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    text-align: center; font-weight: 600;
+  }
+  button.ghost { text-align: center; color: var(--muted); }
+  button:disabled { opacity: .55; }
+  .bar { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0 14px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+  .block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  .block:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+  .block.done { opacity: .55; }
+  .block .meta { font-size: 13px; color: var(--muted); }
+  .qtext { font-size: 18px; font-weight: 600; margin: 4px 0 14px; }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 12px; }
+  .footer-actions {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg);
+    border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .footer-actions > div { max-width: 560px; margin: 0 auto; }
+  .hidden { display: none !important; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 7px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; }
+  ul { padding-left: 18px; margin: 6px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CSCA Prep</h1>
+  <span class="days" id="headerMeta"></span>
+</header>
+<main id="app"><p class="muted">Loading…</p></main>
+<div class="footer-actions"><div id="actions"></div></div>
+
+<script>
+const app = document.getElementById('app');
+const actions = document.getElementById('actions');
+const headerMeta = document.getElementById('headerMeta');
+
+const state = {
+  diagnostic: null,
+  answers: [],
+  cursor: 0,
+  startedAt: 0,
+  mode: 'practice',
+  outcome: null,
+};
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  });
+  if (!response.ok) {
+    let detail = response.statusText;
+    try { detail = (await response.json()).detail || detail; } catch (e) {}
+    throw new Error(detail);
+  }
+  return response.json();
+}
+
+const pct = (value) => `${Math.round((value || 0) * 100)}%`;
+const html = (strings, ...values) => strings.map((s, i) => s + (values[i] ?? '')).join('');
+const statusPill = (status, label) => `<span class="pill ${status}">${label}</span>`;
+
+function setActions(buttons) {
+  actions.innerHTML = '';
+  buttons.forEach((button) => {
+    const el = document.createElement('button');
+    el.className = button.variant === 'primary' ? 'primary' : 'ghost';
+    el.textContent = button.label;
+    el.onclick = button.onClick;
+    el.disabled = Boolean(button.disabled);
+    actions.appendChild(el);
+  });
+}
+
+/* ------------------------------------------------------------- onboarding */
+
+function showOnboarding(error) {
+  headerMeta.textContent = '';
+  const today = new Date();
+  const suggested = new Date(today.getTime() + 1000 * 60 * 60 * 24 * 90);
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Set up your preparation</h2>
+      <p class="muted">Four inputs, then a short diagnostic. Nothing else.</p>
+      ${error ? `<p class="muted" style="color:var(--weak)">${error}</p>` : ''}
+      <div class="label">Subject</div>
+      <select id="f-subject" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
+        <option value="mathematics">Mathematics</option>
+      </select>
+      <div class="label">Exam date</div>
+      <input id="f-date" type="date" value="${suggested.toISOString().slice(0, 10)}"
+        style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+      <div class="label">Target score (out of 100)</div>
+      <input id="f-target" type="number" min="1" max="100" value="75"
+        style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+      <div class="label">Study time per day</div>
+      <select id="f-minutes" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
+        <option value="15">15 min</option>
+        <option value="30" selected>30 min</option>
+        <option value="45">45 min</option>
+        <option value="60">60 min</option>
+        <option value="90">90+ min</option>
+      </select>
+    </div>`;
+  setActions([{
+    label: 'Continue to diagnostic',
+    variant: 'primary',
+    onClick: async () => {
+      try {
+        await api('/api/onboarding', {
+          method: 'POST',
+          body: JSON.stringify({
+            subject: document.getElementById('f-subject').value,
+            examDate: document.getElementById('f-date').value,
+            targetScore: Number(document.getElementById('f-target').value),
+            dailyMinutes: Number(document.getElementById('f-minutes').value),
+          }),
+        });
+        startDiagnostic();
+      } catch (e) { showOnboarding(e.message); }
+    },
+  }]);
+}
+
+/* ------------------------------------------------------------- diagnostic */
+
+async function startDiagnostic() {
+  state.diagnostic = await api('/api/diagnostic');
+  state.answers = [];
+  state.cursor = 0;
+  renderDiagnosticQuestion();
+}
+
+function renderDiagnosticQuestion() {
+  const questions = state.diagnostic.questions;
+  const question = questions[state.cursor];
+  state.startedAt = Date.now();
+  const progress = (state.cursor / questions.length) * 100;
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row"><h2>Diagnostic</h2><span class="muted">${state.cursor + 1} / ${questions.length}</span></div>
+      <div class="bar"><i style="width:${progress}%"></i></div>
+      <p class="qtext">${question.question}</p>
+      <div id="options">
+        ${question.options.map((option, index) => `
+          <button data-value="${option}">${String.fromCharCode(65 + index)}. ${option}</button>
+        `).join('')}
+      </div>
+      <p class="muted">${question.topic} · ${question.skill.replace(/_/g, ' ')} · ${question.difficulty}</p>
+    </div>`;
+  bindOptions(null);
+  setActions([{ label: state.cursor + 1 === questions.length ? 'Finish diagnostic' : 'Next', variant: 'primary', disabled: true, onClick: nextDiagnosticQuestion }]);
+}
+
+function bindOptions(onPick) {
+  const container = document.getElementById('options');
+  if (!container) return;
+  container.querySelectorAll('button').forEach((button) => {
+    button.onclick = () => {
+      container.querySelectorAll('button').forEach((other) => other.classList.remove('selected'));
+      button.classList.add('selected');
+      state.currentChoice = button.dataset.value;
+      if (onPick) onPick(button.dataset.value);
+      else {
+        const [primary] = actions.querySelectorAll('button');
+        if (primary) primary.disabled = false;
+      }
+    };
+  });
+}
+
+function nextDiagnosticQuestion() {
+  const question = state.diagnostic.questions[state.cursor];
+  state.answers.push({
+    questionId: question.id,
+    chosen: state.currentChoice ?? null,
+    elapsed: Math.max(1, Math.round((Date.now() - state.startedAt) / 1000)),
+  });
+  state.currentChoice = null;
+  state.cursor += 1;
+  if (state.cursor < state.diagnostic.questions.length) renderDiagnosticQuestion();
+  else submitDiagnostic();
+}
+
+async function submitDiagnostic() {
+  app.innerHTML = '<p class="muted">Scoring your diagnostic…</p>';
+  setActions([]);
+  const data = await api('/api/diagnostic/submit', {
+    method: 'POST',
+    body: JSON.stringify({ answers: state.answers }),
+  });
+  showResults(data);
+}
+
+/* ------------------------------------------------------------- results */
+
+function showResults(data) {
+  const result = data.result;
+  headerMeta.textContent = `${result.daysLeft} days to exam`;
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row">
+        <div><div class="label">Estimated score</div><div class="big">${result.estimatedScore}</div></div>
+        <div style="text-align:right"><div class="label">Target</div><div class="big">${result.targetScore}</div></div>
+      </div>
+      <p class="muted">Gap to target: <b>${result.gap > 0 ? result.gap : 'on target'}</b> ·
+        ${result.levelDescription}</p>
+    </div>
+    <div class="card">
+      <h2>Study intensity</h2>
+      <p>${result.recommendedIntensity}</p>
+      <p class="muted">${result.recommendedMinutes} min per day keeps you on track.</p>
+    </div>
+    <div class="card">
+      <h2>What to fix first</h2>
+      ${result.weakTopics.map((topic) => html`
+        <div class="block">
+          <div class="row"><b>${topic.topic}</b>${statusPill(topic.status, topic.statusLabel)}</div>
+          <div class="meta muted">${pct(topic.score)} weighted accuracy · ${topic.attempts} questions in the diagnostic</div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <h2>Roadmap preview</h2>
+      ${(result.roadmapPreview || []).map((week) => html`
+        <div class="block">
+          <div class="row"><b>${week.label}</b><span class="muted">${week.start} → ${week.end}</span></div>
+          <div class="meta muted">Focus: ${week.focus} · Target: ${week.target}</div>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <h2>Today's plan — ${data.plan.totalMinutes} min</h2>
+      ${data.plan.blocks.map((block) => html`
+        <div class="block">
+          <div class="row"><b>${block.title}</b><span class="muted">${block.minutes} min</span></div>
+          <div class="meta muted">${block.reason}</div>
+        </div>`).join('')}
+    </div>`;
+  setActions([{ label: 'Start today’s plan', variant: 'primary', onClick: loadHome }]);
+}
+
+/* ------------------------------------------------------------- home */
+
+async function loadHome() {
+  const data = await api('/api/state');
+  if (data.stage === 'onboarding') return showOnboarding();
+  const plan = data.plan;
+  const mastery = data.mastery;
+  const topics = Object.values(mastery.topics || {});
+  const weakest = topics.filter((topic) => topic.attempts).sort((a, b) => a.score - b.score)[0];
+  headerMeta.textContent = `${data.daysLeft} days to exam`;
+
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Today — ${plan.remainingMinutes} min left</h2>
+      <p class="muted">${plan.note}</p>
+      ${plan.blocks.map((block) => html`
+        <div class="block ${block.done ? 'done' : ''}">
+          <div class="row">
+            <b>${block.title}</b>
+            <span class="muted">${block.minutes} min${block.done ? ' · done' : ''}</span>
+          </div>
+          <div class="meta muted">${block.reason}</div>
+          ${block.done ? '' : `<button class="ghost" style="margin-top:8px" onclick="completeBlock('${block.kind}')">Mark done</button>`}
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><div class="label">Current</div><div class="big">${pct(mastery.overall.score)}</div></div>
+        <div style="text-align:right"><div class="label">Target</div><div class="big">${data.profile.targetScore}</div></div>
+      </div>
+      <p class="muted">${data.progress.answered} questions answered · ${data.progress.correct} correct ·
+        accuracy ${pct(data.progress.accuracy)}</p>
+      ${weakest ? `<p class="muted">Weakest topic: <b>${weakest.key}</b> (${pct(weakest.score)})</p>` : ''}
+    </div>
+    <div class="card">
+      <h2>Next up</h2>
+      <p>${data.nextTask.title}</p>
+      <p class="muted">${data.nextTask.reason}</p>
+      <button class="ghost" onclick="showRoadmap()">View roadmap</button>
+      <button class="ghost" onclick="showProgress()">View progress</button>
+      <button class="ghost" onclick="missedDay()">I missed a day</button>
+    </div>`;
+
+  const primary = data.stage === 'diagnostic'
+    ? { label: 'Take the diagnostic', onClick: startDiagnostic }
+    : { label: `Start · ${data.nextTask.title}`, onClick: startNext };
+  setActions([{ ...primary, variant: 'primary' }]);
+}
+
+async function completeBlock(kind) {
+  await api('/api/plan/complete', { method: 'POST', body: JSON.stringify({ kind }) });
+  loadHome();
+}
+
+async function missedDay() {
+  const days = Number(window.prompt('How many days did you miss?', '1') || 0);
+  if (days > 0) await api('/api/plan/missed-day', { method: 'POST', body: JSON.stringify({ days }) });
+  loadHome();
+}
+
+/* ------------------------------------------------------------- practice */
+
+async function startNext() {
+  const task = await api('/api/next');
+  if (!task.question) {
+    app.innerHTML = '<div class="card"><h2>Nothing left to practise</h2><p class="muted">You have covered the bank for today.</p></div>';
+    return setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  }
+  state.mode = task.kind === 'twin_question' ? 'twin' : 'practice';
+  renderQuestion(task.question, task);
+}
+
+function renderQuestion(question, context = {}) {
+  state.startedAt = Date.now();
+  state.currentChoice = null;
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row">
+        <h2>${context.title || 'Practice'}</h2>
+        <span class="muted">${question.estimatedTime}s target</span>
+      </div>
+      ${context.reason ? `<p class="muted">${context.reason}</p>` : ''}
+      <p class="qtext">${question.question}</p>
+      <div id="options">
+        ${question.options.map((option, index) => `
+          <button data-value="${option}">${String.fromCharCode(65 + index)}. ${option}</button>
+        `).join('')}
+      </div>
+      <p class="muted">${question.topic} · ${question.skill.replace(/_/g, ' ')} · ${question.difficulty}</p>
+    </div>`;
+  bindOptions(null);
+  setActions([{
+    label: 'Check answer',
+    variant: 'primary',
+    disabled: true,
+    onClick: () => submitAnswer(question),
+  }]);
+}
+
+async function submitAnswer(question) {
+  const elapsed = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
+  const outcome = await api('/api/answer', {
+    method: 'POST',
+    body: JSON.stringify({ questionId: question.id, chosen: state.currentChoice ?? null, elapsed }),
+  });
+  if (outcome.twinResult) return showTwinResult(outcome);
+  if (outcome.correct) return showCorrect(outcome, question);
+  showFeedback(outcome, question);
+}
+
+/* ------------------------------------------------------------- feedback */
+
+function optionStates(question, outcome) {
+  return question.options.map((option, index) => {
+    const classes = [];
+    if (option === outcome.correctAnswer) classes.push('correct');
+    else if (option === outcome.chosen) classes.push('wrong');
+    return `<button class="${classes.join(' ')}" disabled>${String.fromCharCode(65 + index)}. ${option}</button>`;
+  }).join('');
+}
+
+function showCorrect(outcome, question) {
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Correct</h2>
+      <p class="muted">${pct(outcome.masteryDelta.skill.after.score)} on “${outcome.masteryDelta.skill.key.replace(/_/g, ' ')}”.</p>
+      <div id="options">${optionStates(question, outcome)}</div>
+      <div class="label">Why</div><p>${outcome.feedback.correctReasoning}</p>
+    </div>`;
+  setActions([{ label: 'Next question', variant: 'primary', onClick: startNext }]);
+}
+
+function showFeedback(outcome, question) {
+  const pattern = outcome.feedback.likelyMistakePattern;
+  const delta = outcome.masteryDelta.skill;
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Not quite</h2>
+      <div id="options">${optionStates(question, outcome)}</div>
+    </div>
+    <div class="card">
+      <h2>Explanation</h2>
+      <div class="label">Correct reasoning</div><p>${outcome.feedback.correctReasoning}</p>
+      <div class="label">Why your answer was wrong</div><p>${outcome.feedback.whyYourAnswerIsWrong}</p>
+      <div class="label">Concept</div><p>${outcome.feedback.concept}</p>
+    </div>
+    <div class="card">
+      <h2>Mistake type</h2>
+      <p>${statusPill('developing', pattern.label)}</p>
+      <p class="muted">${pattern.reason}</p>
+      ${pattern.designedTrap ? `<div class="label">Common trap</div><p>${pattern.designedTrap}</p>` : ''}
+      <div class="label">How to avoid it</div><p>${outcome.feedback.howToAvoid}</p>
+    </div>
+    <div class="card">
+      <h2>Mastery: ${delta.key.replace(/_/g, ' ')}</h2>
+      <p class="muted">${pct(delta.before.score)} → ${pct(delta.after.score)} ·
+        ${delta.after.statusLabel} · ${delta.after.attempts} attempts</p>
+    </div>`;
+  const buttons = [];
+  if (outcome.microLesson) buttons.push({ label: 'Open the micro-lesson', variant: 'primary', onClick: () => showLesson(outcome, question) });
+  else buttons.push({ label: 'Next question', variant: 'primary', onClick: startNext });
+  setActions(buttons);
+}
+
+function showLesson(outcome, question) {
+  const lesson = outcome.microLesson;
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row"><h2>${lesson.title}</h2><span class="muted">${lesson.durationSeconds}s</span></div>
+      <p class="muted">${lesson.topic} · ${lesson.skill.replace(/_/g, ' ')}</p>
+      <div class="label">Key idea</div><p>${lesson.keyIdea}</p>
+      ${lesson.formula ? `<div class="label">Formula</div><p><code>${lesson.formula}</code></p>` : ''}
+      <div class="label">Worked example</div><p>${lesson.example}</p>
+      <div class="label">Common trap</div><p>${lesson.trap}</p>
+      <div class="label">Remember this</div><p>${lesson.rememberThis}</p>
+    </div>`;
+  const buttons = [];
+  if (outcome.twinQuestion) {
+    buttons.push({
+      label: 'Try a similar question',
+      variant: 'primary',
+      onClick: () => {
+        state.mode = 'twin';
+        renderQuestion(outcome.twinQuestion, {
+          title: 'Similar question',
+          reason: `Same skill: ${lesson.skill.replace(/_/g, ' ')}.`,
+        });
+      },
+    });
+  } else {
+    buttons.push({ label: 'Next question', variant: 'primary', onClick: startNext });
+  }
+  setActions(buttons);
+}
+
+function showTwinResult(outcome) {
+  const result = outcome.twinResult;
+  const delta = outcome.masteryDelta.skill;
+  app.innerHTML = html`
+    <div class="card">
+      <h2>${result.correct ? 'Fixed' : 'Still shaky'}</h2>
+      <p>${result.message}</p>
+      <div class="label">Mastery: ${delta.key.replace(/_/g, ' ')}</div>
+      <p class="muted">${pct(delta.before.score)} → ${pct(delta.after.score)} · ${delta.after.statusLabel}</p>
+      <div class="label">Why</div><p>${outcome.feedback.correctReasoning}</p>
+    </div>`;
+  setActions([{ label: 'Next task', variant: 'primary', onClick: loadHome }]);
+}
+
+/* ------------------------------------------------------------- progress */
+
+async function showProgress() {
+  const data = await api('/api/mastery');
+  const topics = Object.values(data.topics || {});
+  const skills = Object.values(data.skills || {}).filter((skill) => skill.attempts)
+    .sort((a, b) => a.score - b.score).slice(0, 6);
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Progress</h2>
+      <p class="muted">${data.progress.answered} answered · ${pct(data.progress.accuracy)} accuracy ·
+        ${data.progress.mistakes} mistakes</p>
+      <table>
+        ${topics.map((topic) => html`
+          <tr><td>${topic.key}</td>
+            <td>${pct(topic.score)} ${statusPill(topic.status, topic.statusLabel)}</td></tr>`).join('')}
+      </table>
+    </div>
+    <div class="card">
+      <h2>Weakest skills</h2>
+      <table>
+        ${skills.map((skill) => html`
+          <tr><td>${skill.key.replace(/_/g, ' ')}</td>
+            <td>${pct(skill.score)} ${statusPill(skill.status, skill.statusLabel)}</td></tr>`).join('')}
+      </table>
+      ${data.repeatedConcepts?.length ? html`
+        <div class="label">Repeated mistakes</div>
+        <ul>${data.repeatedConcepts.map((concept) => `<li>${concept}</li>`).join('')}</ul>` : ''}
+    </div>`;
+  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+}
+
+async function showRoadmap() {
+  const data = await api('/api/roadmap');
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Roadmap</h2>
+      <p class="muted">${data.rationale}</p>
+      ${(data.weeks || []).map((week) => html`
+        <div class="block">
+          <div class="row"><b>${week.label}</b><span class="muted">${week.start} → ${week.end}</span></div>
+          <div class="meta muted">Focus: ${week.focus}
+            ${week.support?.length ? ` · Support: ${week.support.join(', ')}` : ''}</div>
+          <div class="meta muted">Target: ${week.target} · ${week.minutesPerDay} min/day</div>
+        </div>`).join('')}
+    </div>`;
+  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+}
+
+/* ------------------------------------------------------------- boot */
+
+(async function boot() {
+  try {
+    const data = await api('/api/state');
+    if (data.stage === 'onboarding') showOnboarding();
+    else loadHome();
+  } catch (error) {
+    app.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="muted">${error.message}</p></div>`;
+  }
+})();
+</script>
+</body>
+</html>

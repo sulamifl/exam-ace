@@ -1,0 +1,201 @@
+"""End-to-end tests of the HTTP layer, following the exact path the UI walks."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import server
+from app.mistakes import MISTAKE_TYPES
+from app.store import SessionStore
+
+JOURNEY_STEPS = ["explanation", "mistake_type", "micro_lesson", "twin_question", "mastery_update"]
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "store", SessionStore(server.bank, tmp_path))
+    with TestClient(server.app) as test_client:
+        yield test_client
+
+
+def wrong_answer_for(question_id: str) -> str:
+    question = server.bank.get(question_id)
+    return next(option for option in question.options if option != question.correct_answer)
+
+
+def onboarding_payload(minutes: int = 30, target: int = 75, days: int = 90) -> dict:
+    return {
+        "subject": "mathematics",
+        "examDate": (date.today() + timedelta(days=days)).isoformat(),
+        "targetScore": target,
+        "dailyMinutes": minutes,
+    }
+
+
+def diagnostic_answers(half_correct: bool = True) -> list[dict]:
+    questions = server.bank.diagnostic_questions()
+    answers = []
+    for index, question in enumerate(questions):
+        correct = question.correct_answer
+        chosen = correct if (half_correct and index >= len(questions) // 2) else next(
+            option for option in question.options if option != correct
+        )
+        answers.append({"questionId": question.id, "chosen": chosen, "elapsed": 45})
+    return answers
+
+
+def test_health_and_ui_are_served(client):
+    health = client.get("/api/health").json()
+    assert health["status"] == "ok"
+    assert health["questions"] >= 200
+    assert len(health["topics"]) == 4
+
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "CSCA Prep" in page.text
+
+
+def test_state_starts_at_onboarding(client):
+    state = client.get("/api/state").json()
+    assert state["stage"] == "onboarding"
+    assert state["profile"] is None
+    assert state["content"]["diagnosticQuestions"] == 28
+    assert state["content"]["lessons"] == 60
+
+
+def test_onboarding_rejects_invalid_input(client):
+    base = onboarding_payload()
+    assert client.post("/api/onboarding", json={**base, "dailyMinutes": 22}).status_code == 400
+    past = {**base, "examDate": (date.today() - timedelta(days=1)).isoformat()}
+    assert client.post("/api/onboarding", json=past).status_code == 400
+    assert client.post("/api/onboarding", json={**base, "targetScore": 150}).status_code == 422
+
+
+def test_answering_an_unknown_question_is_a_404(client):
+    response = client.post("/api/answer", json={"questionId": "does-not-exist", "chosen": "1", "elapsed": 10})
+    assert response.status_code == 404
+
+
+def test_practice_endpoint_never_leaks_answers(client):
+    payload = client.get("/api/practice", params={"topic": "Functions", "count": 3}).json()
+    assert len(payload["questions"]) == 3
+    assert payload["selection"][0]["reasons"]
+    for question in payload["questions"]:
+        assert question["topic"] == "Functions"
+        assert "correctAnswer" not in question
+        assert "explanation" not in question
+        assert "commonMistake" not in question
+
+
+def test_full_student_journey(client):
+    # 1. Onboarding
+    onboarded = client.post("/api/onboarding", json=onboarding_payload()).json()
+    assert onboarded["profile"]["targetScore"] == 75
+    assert onboarded["diagnostic"]["totalQuestions"] == 28
+
+    # 2. Diagnostic
+    diagnostic = client.get("/api/diagnostic").json()
+    assert len(diagnostic["questions"]) == 28
+    assert "correctAnswer" not in diagnostic["questions"][0]
+    submitted = client.post("/api/diagnostic/submit", json={"answers": diagnostic_answers()}).json()
+    assert submitted["result"]["estimatedScore"] == 50
+    assert submitted["result"]["gap"] == 25
+    assert submitted["result"]["weakTopics"]
+    assert submitted["result"]["recommendedMinutes"] <= 30
+    assert submitted["result"]["roadmapPreview"]
+    assert submitted["plan"]["blocks"]
+    assert submitted["roadmap"]["weeks"]
+
+    # 3. Home state
+    state = client.get("/api/state").json()
+    assert state["stage"] == "studying"
+    assert state["daysLeft"] == 90
+    assert state["plan"]["totalMinutes"] == 30
+    assert state["nextTask"]["question"] is not None
+
+    # 4. Practice: a wrong answer starts the mistake loop
+    task = client.get("/api/next").json()
+    question_id = task["question"]["id"]
+    outcome = client.post(
+        "/api/answer",
+        json={"questionId": question_id, "chosen": wrong_answer_for(question_id), "elapsed": 60},
+    ).json()
+    assert outcome["correct"] is False
+    assert outcome["steps"] == JOURNEY_STEPS
+    assert outcome["nextStep"] == "twin_question"
+    assert outcome["mistakeType"]["type"] in MISTAKE_TYPES
+    assert outcome["feedback"]["correctReasoning"]
+    assert outcome["feedback"]["whyYourAnswerIsWrong"]
+    assert outcome["feedback"]["concept"]
+    assert outcome["feedback"]["howToAvoid"]
+    assert outcome["microLesson"]["rememberThis"] == outcome["feedback"]["howToAvoid"]
+    assert outcome["twinQuestion"]["id"] != question_id
+    assert outcome["twinQuestion"]["skill"] == outcome["masteryDelta"]["skill"]["key"]
+
+    # 5. The twin question closes the loop
+    twin_id = outcome["twinQuestion"]["id"]
+    twin = server.bank.get(twin_id)
+    twin_outcome = client.post(
+        "/api/answer",
+        json={"questionId": twin_id, "chosen": twin.correct_answer, "elapsed": 60},
+    ).json()
+    assert twin_outcome["correct"] is True
+    assert twin_outcome["twinResult"]["correct"] is True
+    assert twin_outcome["twinResult"]["skill"] == twin.skill
+    assert twin_outcome["masteryDelta"]["skill"]["after"]["score"] >= 0
+
+    # 6. Mastery and plan progress
+    mastery = client.get("/api/mastery").json()
+    assert mastery["progress"]["answered"] == 30
+    assert mastery["progress"]["mistakes"] >= 15
+    assert mastery["topics"]
+
+    plan = client.get("/api/plan").json()
+    kind = plan["blocks"][0]["kind"]
+    completed = client.post("/api/plan/complete", json={"kind": kind}).json()
+    assert [block["kind"] for block in completed["plan"]["blocks"] if block["done"]] == [kind]
+    assert completed["nextTask"]["question"] is not None
+
+    # 7. A missed day rebuilds the plan instead of piling it up
+    missed = client.post("/api/plan/missed-day", json={"days": 2}).json()
+    kinds = [block["kind"] for block in missed["plan"]["blocks"]]
+    assert "quick_check" not in kinds
+    assert "fix_mistakes" in kinds
+    assert "missed" in missed["note"]
+    assert missed["plan"]["totalMinutes"] == 30
+
+    # 8. Roadmap stays consistent with the exam date
+    roadmap = client.get("/api/roadmap").json()
+    assert roadmap["daysLeft"] == 90
+    assert len(roadmap["weeks"]) == 13  # ceil(90 / 7)
+
+
+def test_session_resumes_with_the_same_cookie(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "store", SessionStore(server.bank, tmp_path))
+    with TestClient(server.app) as first:
+        first.post("/api/onboarding", json=onboarding_payload(target=80))
+        session_id = first.cookies.get("csca_session")
+    assert session_id
+
+    with TestClient(server.app) as second:
+        state = second.get("/api/state", cookies={"csca_session": session_id}).json()
+        assert state["stage"] == "diagnostic"
+        assert state["profile"]["targetScore"] == 80
+        assert state["id"] == session_id
+
+
+def test_missed_days_survive_a_reload(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "store", SessionStore(server.bank, tmp_path))
+    with TestClient(server.app) as client:
+        client.post("/api/onboarding", json=onboarding_payload())
+        client.post("/api/diagnostic/submit", json={"answers": diagnostic_answers()})
+        client.post("/api/plan/missed-day", json={"days": 4})
+        session_id = client.cookies.get("csca_session")
+
+    with TestClient(server.app) as reloaded:
+        state = reloaded.get("/api/state", cookies={"csca_session": session_id}).json()
+        assert state["plan"]["missedDays"] == 4
+        assert "missed" in state["plan"]["note"]

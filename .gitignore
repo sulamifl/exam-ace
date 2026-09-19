@@ -14,3 +14,6 @@ pdf/_preview/
 # Third-party reference material (official syllabus and past papers).
 # Used locally as a structural reference only; never redistributed.
 CSCA*.pdf
+
+# Local student sessions written by app/store.py
+data/

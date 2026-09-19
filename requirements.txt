@@ -1,0 +1,9 @@
+# Application
+fastapi>=0.115
+uvicorn>=0.30
+
+# Tests
+pytest>=8.0
+
+# PDF tooling (tools/build_pdfs.py, tools/verify_pdfs.py, tools/check_fonts.py)
+fpdf2>=2.8
