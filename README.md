@@ -24,14 +24,17 @@ Diagnostic → Roadmap → Daily Plan → Practice → Mistake → Micro-lesson 
 | File | Questions | Purpose |
 | --- | --- | --- |
 | `content/diagnostic.json` | 28 | Adaptive diagnostic that builds the initial study plan |
-| `content/practice.json` | 46 | Topic-based practice bank, grouped into sections |
+| `content/practice.json` | 60 | Topic-based practice bank, grouped into sections |
 | `content/mock-test-1.json` | 48 | Full-length exam simulation |
 | `content/mock-test-2.json` | 48 | Full-length exam simulation |
 | `content/mock-test-3.json` | 48 | Full-length exam simulation |
+| `content/micro-lessons.json` | 60 lessons | One 30-90 s remedial lesson per skill, closing the mistake loop |
 
 Each question carries `question`, four `options`, `correctAnswer`, `explanation`,
 `commonMistake`, `topic` and `difficulty`, so the same source data drives the app,
-the PDF papers and any future analytics.
+the PDF papers and any future analytics. Every question also carries a `skill`, and
+each skill maps to exactly one micro-lesson, so a wrong answer always resolves to
+remediation material.
 
 ## Generated papers
 
@@ -42,7 +45,7 @@ explanations afterwards:
 | PDF | Pages |
 | --- | --- |
 | `pdf/diagnostic.pdf` | 9 |
-| `pdf/practice.pdf` | 13 |
+| `pdf/practice.pdf` | 17 |
 | `pdf/mock-test-1.pdf` | 14 |
 | `pdf/mock-test-2.pdf` | 14 |
 | `pdf/mock-test-3.pdf` | 14 |

@@ -155,10 +155,11 @@ Aligned with `PRD.md` §14:
 | File                    | Contents | Count |
 |-------------------------|----------|-------|
 | `diagnostic.json`       | Adaptive diagnostic (target level + weak/strong topics) | 28 |
-| `practice.json`         | Targeted practice bank, tagged by topic & skill | 46 |
+| `practice.json`         | Targeted practice bank, tagged by topic & skill | 60 |
 | `mock-test-1.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-2.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-3.json`      | Full mock, exam-realistic structure | 48 |
+| `micro-lessons.json`    | 30-90 s remedial lessons, one per skill | 60 lessons |
 
 ### Exam blueprint used by mocks
 
@@ -191,3 +192,55 @@ modules so the first session can profile a new student:
 Each item is tagged with `skill`, so the diagnostic engine can compute a
 per-topic and per-skill mastery baseline with the rule-based model in
 `PRD.md` §17.
+
+---
+
+## 8. Micro-lessons
+
+`micro-lessons.json` holds **one remedial lesson per skill** in the bank. It is
+the last step of the mistake loop (`PRD.md` §13, §15): the student answers a
+question incorrectly, the engine classifies the mistake (§14), and it then looks
+up the lesson whose `skill` equals the `skill` of the failed question.
+
+```json
+{
+  "id": "ml-solve_quadratic_inequality",
+  "skill": "solve_quadratic_inequality",
+  "topic": "Sets and Inequalities",
+  "concept": "Quadratic inequality solved by factoring",
+  "title": "Quadratic inequalities",
+  "keyIdea": "Factor the quadratic and read the sign from the parabola.",
+  "formula": "a > 0: ax² + bx + c ≤ 0 on the interval between the roots",
+  "example": "x² − 7x + 10 ≤ 0 gives (x − 2)(x − 5) ≤ 0, so 2 ≤ x ≤ 5.",
+  "trap": "Reporting the solution outside the roots instead of between them.",
+  "rememberThis": "For a > 0: ≤ 0 between the roots, ≥ 0 outside them.",
+  "durationSeconds": 60,
+  "exampleQuestionIds": ["pr-sets-003", "pr-sets-008"]
+}
+```
+
+| Field                | Type     | Notes |
+|----------------------|----------|-------|
+| `id`                 | string   | `ml-<skill>`, unique across the file. |
+| `skill`              | string   | The key of the mapping: exactly one lesson per skill of the bank. |
+| `topic`              | string   | One of the four syllabus modules. |
+| `concept`            | string   | Concept label shown next to the lesson. When a skill spans several question concepts, the lesson carries the broader umbrella label. |
+| `title`              | string   | Human-readable lesson name. |
+| `keyIdea`            | string   | The single idea the lesson teaches. |
+| `formula`            | string   | Formula or rule to remember (may be empty). |
+| `example`            | string   | Worked mini-example with numbers. |
+| `trap`               | string   | The failure mode this lesson is meant to fix. |
+| `rememberThis`       | string   | One-line takeaway for the student. |
+| `durationSeconds`    | number   | Target duration, kept inside the 30-90 s range of `PRD.md` §15. |
+| `exampleQuestionIds` | string[] | Questions from the bank that drill this lesson; every reference resolves. |
+
+Coverage rule enforced by `tools/validate_content.py`:
+
+- every skill that appears in the question bank has **exactly one** lesson;
+- every `exampleQuestionIds` entry points at a real question;
+- `lessonCount` equals the real number of lessons;
+- the JSON validates in CI together with the rest of the content.
+
+Current split: 8 lessons for Sets and Inequalities, 23 for Functions, 25 for
+Geometry and Algebra, 4 for Probability and Statistics — 60 in total, matching
+the 60 distinct skills of the bank.
