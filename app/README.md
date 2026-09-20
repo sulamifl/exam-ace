@@ -41,6 +41,7 @@ There is still no database and no third-party identity provider.
 | [`planner.py`](planner.py) | Daily plan blocks and missed-day recalculation | §19, §28 |
 | [`plans.py`](plans.py) | Free vs Premium: mock library, mistake history, deep analytics | §12, §22, §23 |
 | [`accounts.py`](accounts.py) | Accounts: signup, login, plan, salted PBKDF2 passwords | §6, §7 |
+| [`billing.py`](billing.py) | Stripe Checkout, signed webhooks, applied-event store, plan from the environment | §23 |
 | [`metrics.py`](metrics.py) | Product metrics: the four groups of §31, read from the local store | §31 |
 | [`loop.py`](loop.py) | Session state machine tying it all together | §13, §38 |
 | [`store.py`](store.py) | JSON persistence of sessions | §37 |
@@ -87,8 +88,9 @@ library, the full mistake history (free keeps the last 8) and the deeper analyti
 what *kind* of mistakes are being made and how accuracy splits across difficulty.
 Two rules keep the paywall honest: a locked item always says why (the analytics block
 explains itself instead of returning empty tables), and a locked paper answers `402`,
-not `404` — the thing exists, it is simply not on this plan. Payments are Phase 3
-(PRD §35), so upgrading is one `POST /api/account/plan` away.
+not `404` — the thing exists, it is simply not on this plan. Upgrading is
+`POST /api/account/plan` when the server has no payment provider, and Stripe Checkout
+when it has one ([§23](#payments)) — the same `plan` field either way.
 
 **Missed days** ([`planner.py`](planner.py)) never shift work forward silently:
 the quick check is dropped, the targeted set is halved after three missed days,
@@ -108,6 +110,48 @@ lists stay small. If the autosave cannot reach the server (the tab went offline 
 run), the answers stay in the tab and the run says so — *"not saved on the server
 yet"* with a **Save now** action — and the pending draft is flushed as soon as the
 browser is back online.
+
+## Payments
+
+[`billing.py`](billing.py) is PRD §23 in the shape this MVP can honestly carry: one
+Premium plan at `MONTHLY_PRICE` a month, one price id, and the account's `plan` field
+as the single source of truth. Stripe only says *who paid*; every access rule stays in
+[`plans.py`](plans.py), and `/api/state` reports what the provider is configured to do
+rather than a second copy of the rules.
+
+```bash
+STRIPE_SECRET_KEY=sk_test_… STRIPE_WEBHOOK_SECRET=whsec_… STRIPE_PRICE_ID=price_… \
+  PUBLIC_BASE_URL=https://your-host python3 -m app.server
+# STRIPE_CURRENCY=usd unless the price is in another currency
+```
+
+* **No keys means the paywall is off, not fake.** `POST /api/billing/checkout`
+  answers `503` with the reason, `/api/state` carries `billing.checkout: false` and
+  the note, and the Account screen says *"Card payments are not configured on this
+  server"* while keeping the plan switch the product already had. A paywall that
+  cannot charge anyone would be a lie.
+* **The browser never decides the plan.** Checkout returns a Stripe URL; the plan
+  changes when the *webhook* is applied, and the Account screen asks
+  `GET /api/account` until the server says Premium. Coming back with
+  `?billing=success` says "paid", never "Premium", and the query string is cleaned so
+  a reload is not a second event.
+* **Signatures are checked, not trusted.** `verify_signature` recomputes Stripe's
+  HMAC-SHA256 over `timestamp.payload` with a five-minute tolerance, and anything
+  else is a `400`.
+* **Three events change a plan.** `checkout.session.completed` upgrades the account
+  and remembers the customer and subscription ids; `customer.subscription.updated`
+  follows a renewal (`current_period_end`) or a lapsed status;
+  `customer.subscription.deleted` downgrades. `past_due` keeps access — the period is
+  paid for while Stripe retries the card.
+* **Retries cannot upgrade twice.** Every applied event id goes to
+  `data/billing_events.json`, so Stripe's at-least-once delivery is idempotent and a
+  duplicate answers `{"duplicate": true}` instead of writing the plan again.
+* **Cancelling keeps what was paid for.** `POST /api/billing/cancel` asks Stripe to
+  stop at the period end and reports `cancelAtPeriodEnd` with `endsAt`; the plan
+  falls to free only when the period does. A local Premium that never went through
+  Stripe just switches off. With Stripe wired up the manual switch is closed for
+  both directions (`POST /api/account/plan` refuses), so the button cannot leave the
+  plan and the subscription disagreeing.
 
 ## Metrics
 
@@ -145,6 +189,12 @@ python3 -m pytest tests -q
 * [`tests/test_metrics.py`](../tests/test_metrics.py) — the §31 report: the
   activation funnel, engagement per day and per week, the learning deltas, the
   conversion maths at the launch price, and the CLI.
+* [`tests/test_billing.py`](../tests/test_billing.py) — §23 end to end against a
+  recording provider: signature verification (tampered body, stale timestamp, no
+  secret), a paid checkout upgrading the account, a replayed event applying once,
+  renewal, cancellation and `past_due`, the account lookup by email and by Stripe id,
+  the `503` when no keys are set, and the manual switch closing as soon as Stripe is
+  wired up.
 * [`tests/test_api.py`](../tests/test_api.py) — the HTTP path the UI walks,
   including validation, cookie-based resume and missed-day persistence.
 
@@ -158,7 +208,10 @@ python3 -m pytest tests -q
 | POST | `/api/auth/login` | Log in and continue on the account's own session |
 | POST | `/api/auth/logout` | Forget the cookie (the session file stays) |
 | GET | `/api/account` | Identity, plan, entitlements and this student's numbers |
-| POST | `/api/account/plan` | Switch between `free` and `premium` |
+| POST | `/api/account/plan` | Switch between `free` and `premium` — only while no payment provider is configured |
+| POST | `/api/billing/checkout` | Stripe Checkout link for this account (`503` without keys, `409` when already active) |
+| POST | `/api/billing/cancel` | Stop at the period end (or switch a local Premium off) |
+| POST | `/api/billing/webhook` | Stripe's own call: signature-checked, applied once |
 | POST | `/api/onboarding` | Four profile inputs |
 | GET | `/api/diagnostic` | Diagnostic questions (answers stripped) |
 | POST | `/api/diagnostic/submit` | Score, results, roadmap, first plan |
@@ -192,7 +245,7 @@ of pretending the work is still there: the note turns into a banner with a
 
 ## Not built yet
 
-Phase 3 of PRD §35: payments and subscription billing, spaced-repetition
-scheduling, and the AI mentor hooks. The plan switch is already in place — and the
-metrics of §31 count its upgrades as conversions — so a real payment provider only
-has to set the same field.
+The rest of Phase 3 of PRD §35: spaced-repetition scheduling and the AI mentor hooks.
+Payments (§23) are in — Checkout, signed webhooks and the plan switch they drive — but
+they are a single plan and a single price id, and the invoice history, dunning emails
+and refunds stay in the Stripe dashboard rather than in this app.

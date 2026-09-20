@@ -7,19 +7,21 @@ Run it:
 
 The HTTP layer is intentionally thin: every rule lives in the engine modules, so
 the API only validates input, calls a ``Session`` method and stores the result.
-Accounts and the free/premium split (PRD §6, §22) follow the same shape.
+Accounts and the free/premium split (PRD §6, §22) follow the same shape, and the
+Stripe endpoints of PRD §23 only translate an event into one account write.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from . import plans
+from . import billing, plans
 from .accounts import AccountError, UserStore
 from .content import ContentBank
 from .loop import Session
@@ -36,6 +38,12 @@ app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA
 bank = ContentBank.load()
 store = SessionStore(bank)
 users = UserStore()
+# Payment wiring (PRD §23). With no keys in the environment ``billing_config``
+# stays unconfigured, the checkout answers 503, and the plan switch in the Account
+# screen keeps working as the local, no-card path.
+billing_config = billing.BillingConfig.from_env()
+billing_provider = billing.StripeProvider(billing_config)
+billing_events = billing.EventStore()
 
 
 # --------------------------------------------------------------- schemas
@@ -132,8 +140,16 @@ def _save(session: Session) -> None:
 
 
 def _account(session: Session):
-    """The account behind this session, if the student has one."""
-    return users.get(session.account_id)
+    """The account behind this session, if the student has one.
+
+    The plan is read from the account, not remembered from the login: a Stripe
+    webhook can upgrade the account between two requests (PRD §23), so a session
+    that still says "free" adopts what the account says now.
+    """
+    record = users.get(session.account_id)
+    if record is not None and plans.normalise(record.plan) != plans.normalise(session.subscription):
+        session.attach_account(record.id, record.plan)
+    return record
 
 
 def _premium_required(error: plans.PremiumRequired) -> HTTPException:
@@ -166,6 +182,7 @@ def state(session: Session = Depends(get_session)) -> dict:
     payload = session.state()
     account = _account(session)
     payload["account"] = account.public() if account else None
+    payload["billing"] = billing_config.public()
     _save(session)
     return payload
 
@@ -227,21 +244,151 @@ def logout(response: Response) -> dict:
 def account(session: Session = Depends(get_session)) -> dict:
     """The Account screen: identity, plan, plan limits and this student's numbers."""
     record = _account(session)
-    return session.account_payload(record.public() if record else None)
+    payload = session.account_payload(record.public() if record else None)
+    payload["billing"] = billing_config.public()
+    _save(session)
+    return payload
 
 
 @app.post("/api/account/plan")
 def set_plan(payload: PlanPayload, session: Session = Depends(get_session)) -> dict:
-    """Switch plan. Payments are Phase 3 (PRD §35), so this is the whole upgrade."""
+    """Switch plan by hand — the path for a server without Stripe keys.
+
+    When Stripe is wired up (PRD §23) a plan cannot be flipped here any more: money
+    has to move through Stripe, and a paid subscription has to be cancelled there,
+    or the student keeps being charged for a plan the app no longer shows.
+    """
     record = _account(session)
     if record is None:
         raise HTTPException(status_code=401, detail="Create an account to change your plan.")
     if payload.plan not in plans.PLANS:
         raise HTTPException(status_code=400, detail=f"Unknown plan: {payload.plan}")
+    if billing_config.configured:
+        if payload.plan == plans.PREMIUM:
+            raise HTTPException(
+                status_code=400,
+                detail="This server bills through Stripe — start the subscription from the Upgrade button.",
+            )
+        if record.stripe_subscription_id:
+            raise HTTPException(
+                status_code=400,
+                detail="This account pays through Stripe — cancel the subscription so you are not charged again.",
+            )
     record = users.set_plan(record, payload.plan)
     session.attach_account(record.id, record.plan)
     _save(session)
     return session.account_payload(record.public())
+
+
+# ------------------------------------------------------- payments (PRD §23, §35)
+
+
+@app.post("/api/billing/checkout")
+def billing_checkout(session: Session = Depends(get_session)) -> dict:
+    """Hand back a Stripe Checkout link for this account (PRD §23)."""
+    record = _account(session)
+    if record is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Create an account before upgrading — the subscription belongs to it.",
+        )
+    if record.stripe_subscription_id and record.subscription_status in billing.ACTIVE_STATUSES:
+        raise HTTPException(status_code=409, detail="Premium is already active on this account.")
+    if not billing_config.checkout_ready:
+        raise HTTPException(
+            status_code=503,
+            detail="Card payments are not configured on this server yet.",
+        )
+    try:
+        created = billing_provider.create_checkout(record, record.email)
+    except billing.BillingNotConfigured as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except billing.BillingError as error:
+        raise HTTPException(status_code=502, detail=f"Stripe refused the checkout: {error}") from error
+    return {
+        "url": created.get("url"),
+        "sessionId": created.get("id"),
+        "price": plans.MONTHLY_PRICE,
+        "currency": billing_config.currency,
+    }
+
+
+@app.post("/api/billing/cancel")
+def billing_cancel(session: Session = Depends(get_session)) -> dict:
+    """Stop the renewal at Stripe and say exactly what happens to the plan.
+
+    The student keeps what the current period paid for: the plan stays Premium until
+    the period ends, with ``cancelAtPeriodEnd`` set, and nothing renews after that.
+    """
+    record = _account(session)
+    if record is None:
+        raise HTTPException(status_code=401, detail="Create an account to manage a subscription.")
+    if not record.stripe_subscription_id:
+        # A local (or already cancelled) Premium: there is nothing at Stripe to stop.
+        if plans.normalise(record.plan) == plans.PREMIUM:
+            record = users.set_plan(record, plans.FREE)
+        session.attach_account(record.id, record.plan)
+        _save(session)
+        return {
+            "plan": record.plan,
+            "endsAt": None,
+            "cancelAtPeriodEnd": False,
+            "entitlements": session.entitlements(),
+        }
+    if not billing_config.configured:
+        raise HTTPException(status_code=503, detail="Card payments are not configured on this server yet.")
+    try:
+        updated = billing_provider.cancel_subscription(record.stripe_subscription_id)
+    except billing.BillingNotConfigured as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except billing.BillingError as error:
+        raise HTTPException(status_code=502, detail=f"Stripe refused the cancellation: {error}") from error
+    status = updated.get("status") or record.subscription_status or "active"
+    record = users.apply_subscription(
+        record,
+        plan=plans.PREMIUM if status in billing.ACTIVE_STATUSES else plans.FREE,
+        status=status,
+        customer=updated.get("customer"),
+        subscription=updated.get("id") or record.stripe_subscription_id,
+        period_end=updated.get("current_period_end", record.current_period_end),
+        cancel_at_period_end=bool(updated.get("cancel_at_period_end", True)),
+    )
+    session.attach_account(record.id, record.plan)
+    _save(session)
+    return {
+        "plan": record.plan,
+        "endsAt": record.current_period_end,
+        "cancelAtPeriodEnd": record.cancel_at_period_end,
+        "entitlements": session.entitlements(),
+    }
+
+
+@app.post("/api/billing/webhook")
+async def billing_webhook(request: Request) -> dict:
+    """Stripe's own call: check the signature, then apply the event once.
+
+    A duplicate is answered with 200 as well: Stripe retries until it gets one, and a
+    plan that is already right must not be written twice (PRD §23, §30).
+    """
+    payload = await request.body()
+    if not billing_config.configured:
+        raise HTTPException(status_code=503, detail="Card payments are not configured on this server yet.")
+    try:
+        billing.verify_signature(payload, request.headers.get("stripe-signature"), billing_config.webhook_secret)
+    except billing.BillingNotConfigured as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    except billing.SignatureError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    try:
+        event = json.loads(payload.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as error:
+        raise HTTPException(status_code=400, detail="The webhook body is not JSON.") from error
+    event_id = event.get("id")
+    if billing_events.seen(event_id):
+        return {"received": True, "duplicate": True, "handled": False, "action": event.get("type")}
+    result = billing.apply_event(event, users)
+    billing_events.mark(event_id, event.get("type"), result.get("email") or result.get("reason") or "")
+    return {"received": True, "duplicate": False, **result}
 
 
 @app.post("/api/onboarding")
@@ -321,6 +468,8 @@ def answer(payload: AnswerPayload, session: Session = Depends(get_session)) -> d
 @app.get("/api/mocks")
 def mock_library(session: Session = Depends(get_session)) -> dict:
     """The library, each paper marked with whether this plan unlocks it (PRD §12, §22)."""
+    _account(session)  # an upgrade that landed meanwhile unlocks the paper now
+    _save(session)
     return {
         "papers": session.mock_papers(),
         "mocks": session.mocks_summary(),

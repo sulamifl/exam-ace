@@ -160,6 +160,7 @@ const state = {
   accountId: null,
   account: null,
   entitlements: null,
+  billing: null,
   notice: '',
 };
 
@@ -235,6 +236,9 @@ function remember(data) {
   if ('accountId' in data) state.accountId = data.accountId ?? null;
   if (data.entitlements) state.entitlements = data.entitlements;
   if ('account' in data) state.account = data.account;
+  // Whether this server can take a card at all (PRD §23): the paywall asks the
+  // server, it never guesses.
+  if (data.billing) state.billing = data.billing;
 }
 
 function setActions(buttons) {
@@ -421,17 +425,43 @@ async function doLogout() {
   showLanding();
 }
 
-/* The Account screen: who you are, what your plan unlocks, and the switch
-   between the two plans (PRD §22 — payments are Phase 3). */
+/* What Stripe will do next, in one sentence: nobody should have to guess whether
+   the card is charged again (PRD §23). */
+function subscriptionLine(subscription, ent) {
+  const end = subscription.currentPeriodEnd
+    ? new Date(subscription.currentPeriodEnd * 1000).toLocaleDateString()
+    : null;
+  if (subscription.cancelAtPeriodEnd) {
+    return end
+      ? `Stopped: Premium stays open until ${end}, and nothing is charged after that.`
+      : 'Stopped: nothing will be charged again.';
+  }
+  if (subscription.status === 'past_due') {
+    return `The last payment did not go through. Premium stays open while Stripe retries${end ? ` until ${end}` : ''}.`;
+  }
+  return end ? `Renews on ${end} at $${ent.price} / month.` : `Subscription status: ${subscription.status}.`;
+}
+
+/* The Account screen: who you are, what your plan unlocks, and how the plan is paid
+   for (PRD §22, §23). */
 async function showAccount() {
   const data = await api('/api/account');
   const ent = data.entitlements;
   const account = data.account;
-  remember({ guest: data.guest, entitlements: ent, account });
+  remember({ guest: data.guest, entitlements: ent, account, billing: data.billing });
   headerMeta.textContent = 'Account';
   const since = account && account.memberSince
     ? new Date(account.memberSince * 1000).toLocaleDateString()
     : null;
+  const subscription = account ? account.subscription : null;
+  const ending = Boolean(subscription && subscription.cancelAtPeriodEnd);
+  const planAction = !account
+    ? '<p class="muted">A subscription belongs to an account — create one below to upgrade.</p>'
+    : !ent.premium
+      ? `<button class="primary" id="plan-upgrade">Upgrade — $${ent.price}/month</button>`
+      : ending
+        ? ''
+        : `<button class="ghost" id="plan-downgrade">${subscription ? 'Stop the subscription' : 'Switch back to Free'}</button>`;
 
   app.innerHTML = html`
     <div class="card">
@@ -441,6 +471,7 @@ async function showAccount() {
           ? 'Premium is active: the whole library and the full mistake history are open.'
           : `Free plan: ${ent.mockPapers} mock papers and the last ${ent.mistakeHistory} mistakes.`}`
         : 'No account yet. Everything you do works, but it lives in this browser only — a cleared cache is a lost plan.'}</p>
+      ${subscription ? `<p class="muted">${subscriptionLine(subscription, ent)}</p>` : ''}
       ${state.notice ? `<p class="muted note-ok">${state.notice}</p>` : ''}
     </div>
 
@@ -455,14 +486,14 @@ async function showAccount() {
     </div>
 
     <div class="card">
-      <div class="row"><h2>Plan</h2><span class="muted">${ent.premium ? 'active' : `$${ent.price} / month`}</span></div>
+      <div class="row"><h2>Plan</h2><span class="muted">${ent.premium ? (ending ? 'ending' : 'active') : `$${ent.price} / month`}</span></div>
       <div class="label">${ent.premium ? 'Premium includes' : 'Premium adds'}</div>
       <ul class="muted">${(ent.benefits || []).map((benefit) => `<li>${benefit}</li>`).join('')}</ul>
-      ${ent.premium
-        ? '<button class="ghost" id="plan-downgrade">Switch back to Free</button>'
-        : `<button class="primary" id="plan-upgrade">Upgrade — $${ent.price}/month</button>`}
+      ${planAction}
       <p class="muted">The free plan keeps the diagnostic, the daily plan, the mistake loop and the first
         ${ent.mockPapers || 2} mock papers. Nothing here is a trial.</p>
+      ${state.billing && !state.billing.checkout
+        ? `<p class="muted">${state.billing.note}</p>` : ''}
     </div>
 
     ${account
@@ -474,9 +505,11 @@ async function showAccount() {
         </div>`}`;
 
   const upgrade = document.getElementById('plan-upgrade');
-  if (upgrade) upgrade.onclick = () => changePlan('premium', showAccount);
+  if (upgrade) upgrade.onclick = () => upgradePlan(showAccount);
   const downgrade = document.getElementById('plan-downgrade');
-  if (downgrade) downgrade.onclick = () => changePlan('free', showAccount);
+  if (downgrade) {
+    downgrade.onclick = () => (subscription ? cancelSubscription(showAccount) : changePlan('free', showAccount));
+  }
   const logoutButton = document.getElementById('logout');
   if (logoutButton) logoutButton.onclick = () => doLogout();
   const toAuth = document.getElementById('to-auth');
@@ -491,6 +524,7 @@ async function showAccount() {
   setActions(buttons);
 }
 
+/* The local plan switch. It only runs on a server without Stripe keys (PRD §23). */
 async function changePlan(plan, then) {
   state.notice = '';
   try {
@@ -503,6 +537,54 @@ async function changePlan(plan, then) {
     state.notice = '';
     app.insertAdjacentHTML('afterbegin', `<div class="card"><p class="muted note-error">${e.message}</p></div>`);
   }
+}
+
+/* Upgrading (PRD §23): with Stripe keys the student pays on Stripe's own page; without
+   them the plan is switched locally and the screen says exactly that. A failed
+   checkout leaves them where they were, with the reason on screen. */
+async function upgradePlan(then) {
+  if (!state.accountId) {
+    state.notice = 'A subscription belongs to an account. Create one here — it takes a moment.';
+    return showAccount();
+  }
+  if (state.billing && state.billing.checkout) return startCheckout(then);
+  state.notice = 'This server has no Stripe keys, so the plan is switched locally.';
+  return changePlan('premium', then);
+}
+
+async function startCheckout(then) {
+  state.notice = '';
+  try {
+    const data = await api('/api/billing/checkout', { method: 'POST', body: '{}' });
+    state.notice = 'Taking you to Stripe…';
+    window.location.href = data.url;
+  } catch (e) {
+    showBanner(e.message, () => startCheckout(then), 'Try again');
+  }
+}
+
+async function cancelSubscription(then) {
+  state.notice = '';
+  try {
+    const data = await api('/api/billing/cancel', { method: 'POST', body: '{}' });
+    state.notice = data.plan === 'premium' && data.endsAt
+      ? `Subscription stopped. Premium stays open until ${new Date(data.endsAt * 1000).toLocaleDateString()}, and nothing is charged after that.`
+      : 'Back on the free plan.';
+    await then();
+  } catch (e) {
+    showBanner(e.message, () => cancelSubscription(then), 'Try again');
+  }
+}
+
+/* The webhook can land a moment after the browser comes back from Stripe: wait for
+   the plan instead of guessing, but never wait forever (PRD §23). */
+async function settledPremium(attempts = 5) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const data = await api('/api/account');
+    if (data.entitlements.premium) return data;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+  }
+  return null;
 }
 
 /* ------------------------------------------------------------- diagnostic */
@@ -1090,7 +1172,7 @@ async function showMocks() {
             ${paper.draft.answered} of ${paper.draft.total} answered ·
             ${paper.draft.expired ? 'time ran out' : `${clockLabel(paper.draft.secondsLeft)} left`}</div>` : ''}
           ${paper.locked
-            ? '<button class="ghost" style="margin-top:8px" onclick="showAccount()">Unlock with Premium</button>'
+            ? '<button class="ghost" style="margin-top:8px" onclick="upgradePlan(showMocks)">Unlock with Premium</button>'
             : `<button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
                  ${paper.draft ? 'Resume' : paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
                </button>${paper.draft ? `
@@ -1116,7 +1198,7 @@ async function showMocks() {
     buttons.push({
       label: `Unlock all ${data.mocks.available} papers · Premium`,
       variant: 'primary',
-      onClick: () => changePlan('premium', showMocks),
+      onClick: () => upgradePlan(showMocks),
     });
     buttons.push({ label: 'Back to plan', onClick: loadHome });
   } else {
@@ -1553,7 +1635,7 @@ async function showProgress() {
   const openMocks = document.getElementById('open-mocks');
   if (openMocks) openMocks.onclick = showMocks;
   const unlockDepth = document.getElementById('unlock-depth');
-  if (unlockDepth) unlockDepth.onclick = () => changePlan('premium', showProgress);
+  if (unlockDepth) unlockDepth.onclick = () => upgradePlan(showProgress);
 
   const buttons = [];
   if (weak) buttons.push({ label: `Drill ${weak.key}`, variant: 'primary', onClick: () => showTopicSetup(weak.key) });
@@ -1563,7 +1645,7 @@ async function showProgress() {
     : { label: 'Take a mock test', onClick: showMocks });
   const lockedPapers = (data.mocks && data.mocks.lockedPapers) || [];
   if (lockedPapers.length || depth.locked) {
-    buttons.push({ label: 'Unlock Premium', onClick: () => changePlan('premium', showProgress) });
+    buttons.push({ label: 'Unlock Premium', onClick: () => upgradePlan(showProgress) });
   }
   setActions(buttons);
 }
@@ -1587,10 +1669,31 @@ async function showRoadmap() {
 
 /* ------------------------------------------------------------- boot */
 
+/* Coming back from Stripe (PRD §23): say what happened, and only trust the plan the
+   server reports. The query string is cleaned so a reload is not a second event. */
+async function afterCheckout(outcome, data) {
+  const paid = outcome === 'success';
+  state.notice = 'Checkout cancelled — nothing was charged.';
+  if (data.stage !== 'studying' && !data.accountId) return false;
+  if (paid) {
+    // Stripe told the browser "paid"; the plan is what the server says. Wait for the
+    // webhook instead of promising Premium a moment before it is switched on.
+    const confirmed = await settledPremium();
+    state.notice = confirmed
+      ? 'Payment received — Premium is on. The whole mock library is open.'
+      : 'Payment received. Premium switches on as soon as Stripe confirms it — reload in a moment.';
+  }
+  await showAccount();
+  return true;
+}
+
 (async function boot() {
   try {
+    const outcome = new URLSearchParams(window.location.search).get('billing');
+    if (outcome) history.replaceState(null, '', window.location.pathname);
     const data = await api('/api/state');
     remember(data);
+    if (outcome && await afterCheckout(outcome, data)) return;
     if (data.stage === 'landing') showLanding();
     else if (data.stage === 'onboarding') showOnboarding();
     else loadHome();

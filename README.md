@@ -41,6 +41,10 @@ python3 -m pip install -r requirements.txt
 python3 -m app.server            # http://127.0.0.1:8000
 python3 -m app.metrics           # product metrics of PRD §31, from the local store
 python3 -m pytest tests -q       # engine + API tests
+
+# Optional: take card payments instead of switching the plan by hand (PRD §23)
+STRIPE_SECRET_KEY=sk_test_… STRIPE_WEBHOOK_SECRET=whsec_… STRIPE_PRICE_ID=price_… \
+  PUBLIC_BASE_URL=https://your-host python3 -m app.server
 ```
 
 What makes it tick:
@@ -56,6 +60,10 @@ What makes it tick:
 - the paywall follows the same logic as everything else: `plans.py` is a readable
   rule table, a locked paper answers `402` with its reason, and a locked analytics
   block explains itself instead of showing empty tables
+- payments keep that honesty: with Stripe keys the upgrade goes through Checkout and
+  a *signature-checked* webhook moves the plan, and without keys the server says
+  "card payments are not configured" and leaves the plan switch it already had —
+  never a paywall that cannot charge anyone
 - the product metrics of PRD §31 are a read-only CLI over those two files, and every
   number carries the sample it came from, so a rate is never read without its `n`
 
@@ -135,7 +143,10 @@ basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes), t
 account layer — guest start, signup/login, and the free/Premium split of PRD §22 with
 its UI (landing screen, Account screen, locked papers, Premium blocks in Progress) —
 the session recovery of PRD §30 (mock autosave, Resume/Discard, the offline banner
-and the "session expired" note), and the product metrics of PRD §31 — activation,
+and the "session expired" note), the product metrics of PRD §31 — activation,
 engagement, learning and monetization, reported by `python3 -m app.metrics` from the
-stored accounts and sessions — are in. Payments (§23), spaced repetition and the AI
-mentor hooks are next.
+stored accounts and sessions — and the payments of PRD §23 are in: Stripe Checkout for
+the one Premium plan, HMAC-checked webhooks applied exactly once, cancellation that
+runs to the end of the paid period, and a server without keys that says so and keeps
+the local switch instead of pretending to charge. Spaced repetition and the AI mentor
+hooks are next.

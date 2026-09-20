@@ -11,7 +11,8 @@ from the standard library), so nothing depends on a third-party package and the
 stored file never contains the password itself.
 
 The plan (free/premium) lives on the account too, but the *rules* about what a
-plan unlocks live in :mod:`app.plans` — accounts only remember the choice.
+plan unlocks live in :mod:`app.plans` — accounts only remember the choice, and
+:mod:`app.billing` is the only module that changes it because Stripe said so.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .content import ROOT
+from .plans import FREE, PREMIUM
 
 DEFAULT_PATH = ROOT / "data" / "users.json"
 ITERATIONS = 120_000
@@ -63,6 +65,13 @@ class Account:
     session_id: str | None = None
     created_at: float = field(default_factory=time.time)
     subscribed_at: float | None = None
+    # What Stripe said about this account (PRD §23). Only :mod:`app.billing` writes
+    # these; the API never returns the Stripe ids themselves, only their meaning.
+    stripe_customer_id: str | None = None
+    stripe_subscription_id: str | None = None
+    subscription_status: str | None = None
+    current_period_end: float | None = None
+    cancel_at_period_end: bool = False
 
     def public(self) -> dict:
         """The account as the API returns it: never the password material."""
@@ -71,6 +80,13 @@ class Account:
             "plan": self.plan,
             "memberSince": self.created_at,
             "subscribedAt": self.subscribed_at,
+            "subscription": {
+                "status": self.subscription_status,
+                "currentPeriodEnd": self.current_period_end,
+                "cancelAtPeriodEnd": self.cancel_at_period_end,
+            }
+            if (self.subscription_status or self.stripe_subscription_id)
+            else None,
         }
 
     def to_dict(self) -> dict:
@@ -79,6 +95,11 @@ class Account:
             "email": self.email,
             "password": self.password,
             "sessionId": self.session_id,
+            "stripeCustomerId": self.stripe_customer_id,
+            "stripeSubscriptionId": self.stripe_subscription_id,
+            "subscriptionStatus": self.subscription_status,
+            "currentPeriodEnd": self.current_period_end,
+            "cancelAtPeriodEnd": self.cancel_at_period_end,
             **self.public(),
         }
 
@@ -92,6 +113,11 @@ class Account:
             session_id=raw.get("sessionId"),
             created_at=float(raw.get("memberSince") or time.time()),
             subscribed_at=raw.get("subscribedAt"),
+            stripe_customer_id=raw.get("stripeCustomerId"),
+            stripe_subscription_id=raw.get("stripeSubscriptionId"),
+            subscription_status=raw.get("subscriptionStatus"),
+            current_period_end=raw.get("currentPeriodEnd"),
+            cancel_at_period_end=bool(raw.get("cancelAtPeriodEnd")),
         )
 
 
@@ -136,6 +162,23 @@ class UserStore:
                 return Account.from_dict(row)
         return None
 
+    def by_stripe_customer(self, customer_id: str | None) -> Account | None:
+        """Who pays from this Stripe customer (PRD §23)."""
+        if not customer_id:
+            return None
+        for row in self._load().values():
+            if row.get("stripeCustomerId") == customer_id:
+                return Account.from_dict(row)
+        return None
+
+    def by_subscription(self, subscription_id: str | None) -> Account | None:
+        if not subscription_id:
+            return None
+        for row in self._load().values():
+            if row.get("stripeSubscriptionId") == subscription_id:
+                return Account.from_dict(row)
+        return None
+
     def count(self) -> int:
         return len(self._load())
 
@@ -167,6 +210,43 @@ class UserStore:
         return self._save_account(account)
 
     def set_plan(self, account: Account, plan: str) -> Account:
+        """Switch the plan by hand — the local path without Stripe keys (PRD §23)."""
         account.plan = plan
         account.subscribed_at = time.time() if plan == "premium" else None
+        return self._save_account(account)
+
+    def apply_subscription(
+        self,
+        account: Account,
+        *,
+        plan: str,
+        status: str | None = None,
+        customer: str | None = None,
+        subscription: str | None = None,
+        period_end: float | None = None,
+        cancel_at_period_end: bool | None = None,
+    ) -> Account:
+        """Record what Stripe says about this subscription.
+
+        The plan is the only field the access rules read; the rest exists so the
+        Account screen can explain the state honestly — when it renews, when it
+        ends, and that nobody will be charged again after a cancellation.
+        """
+        plan = plan if plan in (FREE, PREMIUM) else FREE
+        account.plan = plan
+        if customer:
+            account.stripe_customer_id = customer
+        account.subscription_status = status
+        account.current_period_end = period_end
+        if cancel_at_period_end is not None:
+            account.cancel_at_period_end = cancel_at_period_end
+        if plan == PREMIUM:
+            account.stripe_subscription_id = subscription or account.stripe_subscription_id
+            account.subscribed_at = account.subscribed_at or time.time()
+        else:
+            # The subscription is over: nothing left to cancel, and the plan pill
+            # must say Free. The customer record stays, so a re-subscribe reuses it.
+            account.stripe_subscription_id = None
+            account.subscribed_at = None
+            account.cancel_at_period_end = False
         return self._save_account(account)
