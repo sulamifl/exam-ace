@@ -206,6 +206,18 @@ status Stripe calls paid — never the mere presence of a subscription id.
 python3 -m pytest tests -q
 ```
 
+The same command runs on the way out: [`../.githooks/pre-push`](../.githooks/pre-push)
+refuses a push whose tests are red. Enable it once per clone with
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The suite is the only thing standing between a change and a broken student loop, and
+it depends on no clock, no network and no Stripe — which is what makes running it
+unattended honest rather than decorative. In an emergency, `git push --no-verify`
+skips it; a server-side job would say the same thing a minute later.
+
 * [`tests/test_engine.py`](../tests/test_engine.py) — mastery, classification,
   selection, diagnostic, roadmap, plan, the whole loop, store round-trip.
 * [`tests/test_mocks.py`](../tests/test_mocks.py) — paper assembly, timer

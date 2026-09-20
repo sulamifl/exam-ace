@@ -40,7 +40,8 @@ mobile-first web UI that runs the whole core loop from the section above.
 python3 -m pip install -r requirements.txt
 python3 -m app.server            # http://127.0.0.1:8000
 python3 -m app.metrics           # product metrics of PRD §31, from the local store
-python3 -m pytest tests -q       # engine + API tests
+python3 -m pytest tests -q       # engine + API tests — the same command the hook runs
+git config core.hooksPath .githooks   # once per clone: no push without green tests
 
 # Optional: take card payments instead of switching the plan by hand (PRD §23)
 STRIPE_SECRET_KEY=sk_test_… STRIPE_WEBHOOK_SECRET=whsec_… STRIPE_PRICE_ID=price_… \
