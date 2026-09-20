@@ -125,6 +125,27 @@ STRIPE_SECRET_KEY=sk_test_… STRIPE_WEBHOOK_SECRET=whsec_… STRIPE_PRICE_ID=pr
 # STRIPE_CURRENCY=usd unless the price is in another currency
 ```
 
+To watch the whole loop on a laptop the Stripe CLI is enough: it hands out a
+`whsec_…` for the local server and forwards the test-mode events to it.
+
+```bash
+stripe login
+stripe listen --forward-to 127.0.0.1:8123/api/billing/webhook   # prints whsec_…
+STRIPE_SECRET_KEY=sk_test_… STRIPE_WEBHOOK_SECRET=whsec_… STRIPE_PRICE_ID=price_… \
+  PUBLIC_BASE_URL=http://127.0.0.1:8123 python3 -m app.server
+```
+
+Then Upgrade and pay with the test card `4242 4242 4242 4242`: the terminal shows
+the forwarded `checkout.session.completed`, the Account screen flips to Premium, and
+`GET /api/account` starts carrying `subscription.status: active`. **Stop the
+subscription** looks like nothing happened, on purpose — the event is
+`customer.subscription.updated` with `cancelAtPeriodEnd`, so the screen says
+*"Stopped: stays open until …"* while the plan stays Premium until the period ends.
+`stripe subscriptions cancel sub_…` (the id is on the account) ends it at once and
+downgrades. Running `python3 -m app.metrics` after each step shows the same account
+moving between `payingSubscriptions`, `cancellingAtPeriodEnd` and out — the report
+reads exactly the fields the webhook wrote.
+
 * **No keys means the paywall is off, not fake.** `POST /api/billing/checkout`
   answers `503` with the reason, `/api/state` carries `billing.checkout: false` and
   the note, and the Account screen says *"Card payments are not configured on this

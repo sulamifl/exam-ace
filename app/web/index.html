@@ -439,7 +439,15 @@ function subscriptionLine(subscription, ent) {
   if (subscription.status === 'past_due') {
     return `The last payment did not go through. Premium stays open while Stripe retries${end ? ` until ${end}` : ''}.`;
   }
-  return end ? `Renews on ${end} at $${ent.price} / month.` : `Subscription status: ${subscription.status}.`;
+  if (end) {
+    return `Renews on ${end} at $${ent.price} / month.`;
+  }
+  /* A finished checkout arrives before the first subscription update, so a paid and
+     active subscription can briefly have no end date. Say that instead of a status
+     word nobody asked for: what the student wants to know is whether the card is
+     charged again, and when. */
+  const word = (subscription.status || 'active').replace(/_/g, ' ');
+  return `Paid by card at $${ent.price} / month. Stripe reports it as ${word} and the next renewal date has not arrived yet.`;
 }
 
 /* The Account screen: who you are, what your plan unlocks, and how the plan is paid
