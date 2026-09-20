@@ -102,7 +102,10 @@ away, and `expired` says the hour is already gone. Only one paper can be in flig
 starting another replaces the draft, submitting clears it, and Discard asks first
 because the answers really do go. The run payload carries the saved answers
 (`include_answers=True`); the home card and the library only get the summary, so the
-lists stay small.
+lists stay small. If the autosave cannot reach the server (the tab went offline mid
+run), the answers stay in the tab and the run says so — *"not saved on the server
+yet"* with a **Save now** action — and the pending draft is flushed as soon as the
+browser is back online.
 
 ## Tests
 
@@ -163,7 +166,8 @@ The run screen is the only place that also gets the saved answers back.
 
 Any response may carry `X-Session-Note: expired` when the cookie pointed at a
 session file that no longer exists, so the page can offer to start over instead
-of pretending the work is still there.
+of pretending the work is still there: the note turns into a banner with a
+**Start over** action that reopens onboarding, rather than a silently empty screen.
 
 ## Not built yet
 
