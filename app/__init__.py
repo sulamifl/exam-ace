@@ -10,7 +10,12 @@ Modules:
 * ``diagnostic`` — diagnostic results (PRD §9)
 * ``roadmap``    — personal roadmap (PRD §18)
 * ``planner``    — daily plan and missed-day logic (PRD §19, §28)
+* ``mocks``      — mock papers, grading and review (PRD §12)
+* ``analytics``  — progress analytics (PRD §21)
 * ``loop``       — the mistake-loop session state machine (PRD §13, §38)
+* ``accounts``   — accounts kept in one JSON file, passwords hashed (PRD §6, §26)
+* ``plans``      — the free/Premium rules (PRD §12, §22, §23)
+* ``metrics``    — the product metrics report of PRD §31 (CLI: ``python3 -m app.metrics``)
 * ``store``      — JSON session persistence
 * ``server``     — FastAPI app + mobile-first UI
 """

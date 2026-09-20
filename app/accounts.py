@@ -139,6 +139,10 @@ class UserStore:
     def count(self) -> int:
         return len(self._load())
 
+    def all(self) -> list[Account]:
+        """Every account, for the product metrics of PRD §31 (never the passwords)."""
+        return [Account.from_dict(row) for row in self._load().values()]
+
     # -- actions ----------------------------------------------------------
 
     def signup(self, email: str | None, password: str | None, session_id: str | None) -> Account:

@@ -39,6 +39,7 @@ mobile-first web UI that runs the whole core loop from the section above.
 ```bash
 python3 -m pip install -r requirements.txt
 python3 -m app.server            # http://127.0.0.1:8000
+python3 -m app.metrics           # product metrics of PRD §31, from the local store
 python3 -m pytest tests -q       # engine + API tests
 ```
 
@@ -55,6 +56,8 @@ What makes it tick:
 - the paywall follows the same logic as everything else: `plans.py` is a readable
   rule table, a locked paper answers `402` with its reason, and a locked analytics
   block explains itself instead of showing empty tables
+- the product metrics of PRD §31 are a read-only CLI over those two files, and every
+  number carries the sample it came from, so a rate is never read without its `n`
 
 Module map, rule details and the API reference: [`app/README.md`](app/README.md).
 
@@ -131,6 +134,8 @@ Phase 2 is in progress: timed mock exams with per-question review, topic drills,
 basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes), the
 account layer — guest start, signup/login, and the free/Premium split of PRD §22 with
 its UI (landing screen, Account screen, locked papers, Premium blocks in Progress) —
-and the session recovery of PRD §30 (mock autosave, Resume/Discard, the offline
-banner and the "session expired" note) are in. Payments (§23), the metrics of §31,
-spaced repetition and the AI mentor hooks are next.
+the session recovery of PRD §30 (mock autosave, Resume/Discard, the offline banner
+and the "session expired" note), and the product metrics of PRD §31 — activation,
+engagement, learning and monetization, reported by `python3 -m app.metrics` from the
+stored accounts and sessions — are in. Payments (§23), spaced repetition and the AI
+mentor hooks are next.

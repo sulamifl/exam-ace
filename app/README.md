@@ -4,7 +4,8 @@ The vertical slice from PRD §38 — the engine behind the mistake loop plus a
 mobile-first web UI. It is Phase 1 of PRD §35 (personalised practice and mock
 exams) plus the account and plan layer of PRD §6, §7 and §22: a visitor lands on
 the promise, can start as a guest, create an account at any point, and switch
-between the free and the Premium plan.
+between the free and the Premium plan. The metrics of PRD §31 are reported by a
+CLI over the same two files, with no analytics service behind them.
 
 ```
 Onboarding → Diagnostic → Results → Roadmap → Today's Plan → Practice
@@ -33,13 +34,14 @@ There is still no database and no third-party identity provider.
 | [`mastery.py`](mastery.py) | Topic/skill mastery, weak · developing · strong | §17 |
 | [`mistakes.py`](mistakes.py) | Mistake classification rules and answer feedback | §13, §14 |
 | [`practice.py`](practice.py) | Deterministic question selection by priority | §11, §27 |
-| [`mocks.py`](mocks.py) | Full-length papers: assembly, scoring, per-question review | §15 |
+| [`mocks.py`](mocks.py) | Full-length papers: assembly, scoring, per-question review | §12 |
 | [`diagnostic.py`](diagnostic.py) | Diagnostic scoring, gap to target, intensity | §9 |
 | [`roadmap.py`](roadmap.py) | Week-by-week roadmap weighted by weakness and exam weight | §18 |
 | [`analytics.py`](analytics.py) | "Am I improving?" trend, weak spots, mock history, recent mistakes | §21 |
 | [`planner.py`](planner.py) | Daily plan blocks and missed-day recalculation | §19, §28 |
 | [`plans.py`](plans.py) | Free vs Premium: mock library, mistake history, deep analytics | §12, §22, §23 |
 | [`accounts.py`](accounts.py) | Accounts: signup, login, plan, salted PBKDF2 passwords | §6, §7 |
+| [`metrics.py`](metrics.py) | Product metrics: the four groups of §31, read from the local store | §31 |
 | [`loop.py`](loop.py) | Session state machine tying it all together | §13, §38 |
 | [`store.py`](store.py) | JSON persistence of sessions | §37 |
 | [`server.py`](server.py) | FastAPI routes + serving the UI | §25 |
@@ -107,6 +109,22 @@ run), the answers stay in the tab and the run says so — *"not saved on the ser
 yet"* with a **Save now** action — and the pending draft is flushed as soon as the
 browser is back online.
 
+## Metrics
+
+[`metrics.py`](metrics.py) answers PRD §31 by reading what the product already
+stores — `data/users.json` and `data/sessions/*.json` — and nothing else:
+
+```bash
+python3 -m app.metrics            # activation · engagement · learning · monetization
+python3 -m app.metrics --json     # the same payload, for a script
+```
+
+Every number carries the sample it was computed from (`n`) and a note when the
+definition is an approximation — a session counts in the week of its first answer,
+daily-plan completion counts days off against it — so a rate can never be read
+without its denominator. It stays a CLI on purpose: an HTTP route over every
+account's data would need an admin identity this MVP does not have.
+
 ## Tests
 
 ```bash
@@ -124,6 +142,9 @@ python3 -m pytest tests -q
 * [`tests/test_accounts.py`](../tests/test_accounts.py) — password hashing, login,
   the free/premium gates (mock library, mistake history, deep analytics) and the
   whole account API, including `402` for a locked paper.
+* [`tests/test_metrics.py`](../tests/test_metrics.py) — the §31 report: the
+  activation funnel, engagement per day and per week, the learning deltas, the
+  conversion maths at the launch price, and the CLI.
 * [`tests/test_api.py`](../tests/test_api.py) — the HTTP path the UI walks,
   including validation, cookie-based resume and missed-day persistence.
 
@@ -172,5 +193,6 @@ of pretending the work is still there: the note turns into a banner with a
 ## Not built yet
 
 Phase 3 of PRD §35: payments and subscription billing, spaced-repetition
-scheduling, and the AI mentor hooks. The plan switch is already in place, so a real
-payment provider only has to set the same field.
+scheduling, and the AI mentor hooks. The plan switch is already in place — and the
+metrics of §31 count its upgrades as conversions — so a real payment provider only
+has to set the same field.
