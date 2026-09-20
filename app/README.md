@@ -93,6 +93,17 @@ the quick check is dropped, the targeted set is halved after three missed days,
 and the freed minutes go to the weakest topic. The plan is rebuilt from the
 current state each time, exactly as PRD §28 requires.
 
+**An interrupted mock** ([`loop.py`](loop.py)) is kept, not lost (PRD §30). The run
+autosaves after every answer (debounced, and flushed when the tab is hidden or
+closed), and the draft stores the answers *and* the cursor, so resuming brings the
+choices and the position back — never a fresh hour. The clock is wall-clock:
+`startedAt` decides `elapsed`, `secondsLeft` keeps counting down while the student is
+away, and `expired` says the hour is already gone. Only one paper can be in flight —
+starting another replaces the draft, submitting clears it, and Discard asks first
+because the answers really do go. The run payload carries the saved answers
+(`include_answers=True`); the home card and the library only get the summary, so the
+lists stay small.
+
 ## Tests
 
 ```bash
@@ -102,7 +113,9 @@ python3 -m pytest tests -q
 * [`tests/test_engine.py`](../tests/test_engine.py) — mastery, classification,
   selection, diagnostic, roadmap, plan, the whole loop, store round-trip.
 * [`tests/test_mocks.py`](../tests/test_mocks.py) — paper assembly, timer
-  scoring, review, and the mock endpoints.
+  scoring, review, the mock endpoints, and §30: a draft is saved, resumed with its
+  answers and cursor, replaced by a new paper, dropped by submit or by Discard, and
+  reported as expired once the hour is gone.
 * [`tests/test_analytics.py`](../tests/test_analytics.py) — the trend windows,
   weak-spot ordering, mistake feed and the analytics endpoint.
 * [`tests/test_accounts.py`](../tests/test_accounts.py) — password hashing, login,
@@ -131,6 +144,8 @@ python3 -m pytest tests -q
 | GET | `/api/mocks` | Mock library: the papers (each flagged `locked`), the plan's entitlements, what has been attempted |
 | GET | `/api/mocks/{paper_id}` | One paper, answers stripped |
 | POST | `/api/mocks/{paper_id}/submit` | Score a mock; every answer becomes an attempt |
+| POST | `/api/mocks/{paper_id}/draft` | Autosave an interrupted mock (answers, elapsed, cursor) |
+| POST | `/api/mocks/draft/discard` | Drop the unfinished mock — the other half of the §30 choice |
 | GET | `/api/mocks/attempts/{attempt_id}` | Per-question review of a finished mock |
 | GET | `/api/plan` | Today's plan |
 | POST | `/api/plan/complete` | Mark a block done |
@@ -141,6 +156,14 @@ python3 -m pytest tests -q
 
 A paper this plan does not unlock answers `402` with the reason in `detail`; the UI
 turns that into a label and a way to upgrade rather than an error.
+
+`/api/state` and `/api/mocks` carry a `draft` summary (`answered`,
+`secondsLeft`, `expired`) so the home card and the library can offer Resume.
+The run screen is the only place that also gets the saved answers back.
+
+Any response may carry `X-Session-Note: expired` when the cookie pointed at a
+session file that no longer exists, so the page can offer to start over instead
+of pretending the work is still there.
 
 ## Not built yet
 

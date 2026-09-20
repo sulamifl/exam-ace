@@ -13,7 +13,9 @@ Diagnostic → Roadmap → Daily Plan → Practice → Mistake → Micro-lesson 
 Alongside the loop: full-length timed mock exams from `content/mock-test-*.json`, a
 topic drill for attacking one weak area on demand, and a Progress screen that
 answers "am I improving?" — accuracy trend, mock scores, weakest topics, the
-recent mistakes and the countdown to exam day.
+recent mistakes and the countdown to exam day. An interrupted mock is a saved
+draft, not lost work: the next visit offers Resume — the same answers, the same
+position and the clock still running — or Discard.
 
 Around it, a plan layer: a visitor sees the promise first, can start as a guest, and
 can create an account at any moment without losing the work already done. The free
@@ -123,7 +125,9 @@ to end: onboarding, diagnostic, roadmap, daily plan, practice, the mistake loop
 with micro-lessons and twin questions, and mastery tracking.
 
 Phase 2 is in progress: timed mock exams with per-question review, topic drills, the
-basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes), and the
+basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes), the
 account layer — guest start, signup/login, and the free/Premium split of PRD §22 with
 its UI (landing screen, Account screen, locked papers, Premium blocks in Progress) —
-are in. Payments, spaced repetition and the AI mentor hooks are next.
+and the session recovery of PRD §30 (mock autosave, Resume/Discard, the offline
+banner and the "session expired" note) are in. Payments (§23), the metrics of §31,
+spaced repetition and the AI mentor hooks are next.

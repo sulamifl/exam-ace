@@ -56,6 +56,18 @@
   .block.locked { opacity: .6; }
   .note-error { color: var(--weak); }
   .note-ok { color: var(--strong); }
+  /* PRD §30: a dropped connection or an expired session says so, and offers a way back. */
+  #net-banner {
+    display: none; position: sticky; top: 49px; z-index: 4;
+    background: #fff6e6; border-bottom: 1px solid #f2ddb8;
+    padding: 10px 16px; font-size: 13px; color: #8a5a00;
+  }
+  #net-banner.show { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #net-banner span { flex: 1; }
+  #net-banner button {
+    width: auto; margin: 0; padding: 6px 12px; font-size: 13px;
+    background: #fff; border-color: #f2ddb8; color: #8a5a00; text-align: center;
+  }
   button {
     font: inherit; border: 1px solid var(--line); background: var(--card);
     color: var(--ink); border-radius: 12px; padding: 12px 14px; width: 100%;
@@ -116,6 +128,10 @@
   <h1>CSCA Prep</h1>
   <span class="days" id="headerMeta"></span>
 </header>
+<div id="net-banner">
+  <span id="net-text"></span>
+  <button type="button" id="net-retry">Try again</button>
+</div>
 <main id="app"><p class="muted">Loading…</p></main>
 <div class="footer-actions"><div id="actions"></div></div>
 
@@ -123,6 +139,9 @@
 const app = document.getElementById('app');
 const actions = document.getElementById('actions');
 const headerMeta = document.getElementById('headerMeta');
+const netBanner = document.getElementById('net-banner');
+const netText = document.getElementById('net-text');
+const netRetry = document.getElementById('net-retry');
 
 const state = {
   diagnostic: null,
@@ -133,6 +152,8 @@ const state = {
   outcome: null,
   mock: null,
   mockTimer: null,
+  mockSave: null,
+  retry: null,
   topics: [],
   session: null,
   guest: false,
@@ -142,11 +163,45 @@ const state = {
   notice: '',
 };
 
+/* One visible place for "the network went away" and "your session is gone",
+   each with the action that recovers it (PRD §30). */
+function showBanner(message, retry, label) {
+  if (retry) state.retry = retry;
+  netText.textContent = message;
+  netRetry.textContent = label || 'Try again';
+  netBanner.classList.add('show');
+}
+
+function hideBanner() {
+  netBanner.classList.remove('show');
+}
+
+netRetry.onclick = () => {
+  const retry = state.retry || loadHome;
+  hideBanner();
+  retry();
+};
+
 async function api(path, options = {}) {
-  const response = await fetch(path, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  let response;
+  try {
+    response = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...options,
+    });
+  } catch (networkError) {
+    showBanner('No connection — nothing you typed is lost. Answering keeps working in this tab.',
+      state.retry || loadHome);
+    throw new Error('No connection. Check your network and try again.');
+  }
+  // The cookie pointed at a session the server no longer has: not a silent restart.
+  if (response.headers.get('X-Session-Note') === 'expired') {
+    showBanner(
+      'This browser lost its session, so a fresh one was started. Log in to get your progress back.',
+      showAccount,
+      'Log in',
+    );
+  }
   if (!response.ok) {
     let detail = response.statusText;
     try { detail = (await response.json()).detail || detail; } catch (e) {}
@@ -154,6 +209,16 @@ async function api(path, options = {}) {
   }
   return response.json();
 }
+
+window.addEventListener('offline', () => {
+  showBanner('You are offline. Writing keeps working, and everything syncs when you are back.',
+    state.retry || loadHome);
+});
+
+window.addEventListener('online', () => {
+  hideBanner();
+  if (state.mock) scheduleMockDraftSave(0);  // flush whatever the drop swallowed
+});
 
 const pct = (value) => `${Math.round((value || 0) * 100)}%`;
 const html = (strings, ...values) => strings.map((s, i) => s + (values[i] ?? '')).join('');
@@ -559,6 +624,7 @@ function showResults(data) {
 /* ------------------------------------------------------------- home */
 
 async function loadHome() {
+  state.retry = loadHome;
   const data = await api('/api/state');
   remember(data);
   if (data.stage === 'landing') return showLanding();
@@ -569,7 +635,25 @@ async function loadHome() {
   const weakest = topics.filter((topic) => topic.attempts).sort((a, b) => a.score - b.score)[0];
   headerMeta.textContent = `${data.entitlements.label} · ${data.daysLeft} days to exam`;
 
+  const draft = data.mockDraft;
+
   app.innerHTML = html`
+    ${draft ? html`
+      <div class="card">
+        <div class="row">
+          <b>Mock in progress · ${draft.title}</b>
+          <span class="${draft.expired ? 'note-error' : 'muted'}">${draft.expired
+            ? 'time ran out'
+            : `${clockLabel(draft.secondsLeft)} left`}</span>
+        </div>
+        <div class="meta muted">${draft.answered} of ${draft.total} answered · ${draft.expired
+          ? 'the hour is over — submit what you have or drop it'
+          : 'the clock kept running while you were away'}</div>
+        <button class="ghost" style="margin-top:8px" onclick="startMock('${draft.paperId}')">
+          ${draft.expired ? 'Finish it now' : 'Resume'}
+        </button>
+        <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${draft.paperId}', loadHome)">Discard</button>
+      </div>` : ''}
     <div class="card">
       <h2>Today — ${plan.remainingMinutes} min left</h2>
       <p class="muted">${plan.note}</p>
@@ -976,6 +1060,7 @@ function renderMockClock() {
 }
 
 async function showMocks() {
+  state.retry = showMocks;
   stopMockTimer();
   const data = await api('/api/mocks');
   remember(data);
@@ -1001,11 +1086,16 @@ async function showMocks() {
             : (paper.attempts
               ? `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`
               : 'Not taken yet')}</div>
+          ${paper.draft ? `<div class="meta note-${paper.draft.expired ? 'error' : 'ok'}">Unfinished run ·
+            ${paper.draft.answered} of ${paper.draft.total} answered ·
+            ${paper.draft.expired ? 'time ran out' : `${clockLabel(paper.draft.secondsLeft)} left`}</div>` : ''}
           ${paper.locked
             ? '<button class="ghost" style="margin-top:8px" onclick="showAccount()">Unlock with Premium</button>'
             : `<button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
-                 ${paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
-               </button>`}
+                 ${paper.draft ? 'Resume' : paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
+               </button>${paper.draft ? `
+                 <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${paper.id}', showMocks)">Discard draft</button>
+                 <button class="ghost" style="margin-top:8px" onclick="restartMock('${paper.id}')">Start over</button>` : ''}`}
         </div>`).join('')}
     </div>
     ${history.length ? html`
@@ -1035,27 +1125,99 @@ async function showMocks() {
   setActions(buttons);
 }
 
+/* An interrupted mock lives on the server (PRD §30), so the run screen restores
+   exactly what was answered and the clock keeps running where it stopped. */
 async function startMock(paperId) {
+  state.retry = () => startMock(paperId);
   const data = await api(`/api/mocks/${paperId}`);
   if (!data.questions.length) return showMocks();
+  const draft = data.draft;
   state.mock = {
     paper: data.paper,
     questions: data.questions,
     choice: {},
     spent: {},
-    cursor: 0,
-    left: data.paper.durationMinutes * 60,
-    startedAt: Date.now(),
+    cursor: draft ? Math.min(draft.cursor, data.questions.length - 1) : 0,
+    left: draft ? draft.secondsLeft : data.paper.durationMinutes * 60,
+    // the resumed clock is the server's wall clock, never a fresh hour
+    startedAt: draft ? draft.startedAt * 1000 : Date.now(),
     questionStartedAt: Date.now(),
   };
+  ((draft && draft.answers) || []).forEach((answer) => {
+    if (answer.chosen !== null && answer.chosen !== undefined) state.mock.choice[answer.questionId] = answer.chosen;
+    state.mock.spent[answer.questionId] = answer.elapsed || 0;
+  });
+  state.mock.resumed = Boolean(draft);
   renderMockQuestion();
   stopMockTimer();
   state.mockTimer = setInterval(() => {
     state.mock.left -= 1;
     renderMockClock();
     if (state.mock.left <= 0) submitMock(true);
+    else if (state.mock.left % 30 === 0) scheduleMockDraftSave(0);
   }, 1000);
   renderMockClock();
+  if (!draft) scheduleMockDraftSave(0);  // record the start, so a closed tab is not a lost paper
+}
+
+async function restartMock(paperId) {
+  if (!window.confirm('Start this paper over? The saved answers are dropped.')) return;
+  await api('/api/mocks/draft/discard', { method: 'POST', body: JSON.stringify({ paperId }) });
+  return startMock(paperId);
+}
+
+async function discardMockDraft(paperId, then) {
+  if (!window.confirm('Discard the unfinished mock? Everything answered in it is dropped.')) return;
+  await api('/api/mocks/draft/discard', { method: 'POST', body: JSON.stringify({ paperId: paperId || null }) });
+  return (then || showMocks)();
+}
+
+/* Count the seconds spent on the current question before anything is serialised. */
+function flushCurrentQuestion() {
+  const mock = state.mock;
+  const question = mock && mock.questions[mock.cursor];
+  if (!question) return;
+  mock.spent[question.id] = (mock.spent[question.id] || 0) + (Date.now() - mock.questionStartedAt) / 1000;
+  mock.questionStartedAt = Date.now();
+}
+
+function scheduleMockDraftSave(delay = 700) {
+  if (!state.mock) return;
+  if (state.mockSave) clearTimeout(state.mockSave);
+  state.mockSave = setTimeout(() => {
+    state.mockSave = null;
+    saveMockDraft().catch(() => { /* the next answer tries again */ });
+  }, delay);
+}
+
+async function saveMockDraft() {
+  const mock = state.mock;
+  if (!mock) return null;
+  flushCurrentQuestion();
+  const answers = mock.questions.map((question) => ({
+    questionId: question.id,
+    chosen: mock.choice[question.id] ?? null,
+    elapsed: Math.max(0, Math.round(mock.spent[question.id] || 0)),
+  }));
+  let data;
+  try {
+    data = await api(`/api/mocks/${mock.paper.id}/draft`, {
+      method: 'POST',
+      body: JSON.stringify({
+        answers,
+        elapsed: Math.max(1, Math.round((Date.now() - mock.startedAt) / 1000)),
+        cursor: mock.cursor,
+      }),
+    });
+  } catch (error) {
+    // A mock in progress is the one thing that must never vanish silently.
+    showBanner(`This mock is not saved on the server yet (${error.message}). It stays in this tab.`,
+      () => saveMockDraft(), 'Save now');
+    throw error;
+  }
+  hideBanner();
+  if (state.mock === mock) mock.left = data.draft.secondsLeft;  // the server owns the clock
+  return data.draft;
 }
 
 function mockProgressLabel() {
@@ -1068,6 +1230,8 @@ function renderMockQuestion() {
   const mock = state.mock;
   const question = mock.questions[mock.cursor];
   const chosen = mock.choice[question.id];
+  const resumed = Boolean(mock.resumed);
+  mock.resumed = false;
   mock.questionStartedAt = Date.now();
   headerMeta.textContent = mock.paper.title;
   app.innerHTML = html`
@@ -1090,7 +1254,7 @@ function renderMockQuestion() {
           class="cell ${index === mock.cursor ? 'current' : ''} ${mock.choice[item.id] ? 'answered' : ''}"
           onclick="mockGoTo(${index})">${index + 1}</button>`).join('')}
       </div>
-      <p class="muted">Exam conditions: the timer keeps running while you navigate${chosen ? ' · tap another option to change your answer' : ''}.</p>
+      <p class="muted">${resumed ? 'Resumed from your saved answers — the clock kept running. ' : ''}Exam conditions: the timer keeps running while you navigate${chosen ? ' · tap another option to change your answer' : ''}.</p>
     </div>`;
   const container = document.getElementById('options');
   container.querySelectorAll('button').forEach((button) => {
@@ -1101,6 +1265,7 @@ function renderMockQuestion() {
       const cell = document.querySelectorAll('.jump .cell')[mock.cursor];
       if (cell) cell.classList.add('answered');
       document.getElementById('mockMeta').textContent = mockProgressLabel();
+      scheduleMockDraftSave(300);  // PRD §30: an interrupted mock is never lost
     };
   });
   const buttons = [
@@ -1120,10 +1285,10 @@ function renderMockQuestion() {
 function mockGoTo(index) {
   const mock = state.mock;
   if (!mock || index < 0 || index >= mock.questions.length) return;
-  const question = mock.questions[mock.cursor];
-  mock.spent[question.id] = (mock.spent[question.id] || 0) + (Date.now() - mock.questionStartedAt) / 1000;
+  flushCurrentQuestion();
   mock.cursor = index;
   renderMockQuestion();
+  scheduleMockDraftSave(300);
 }
 
 async function submitMock(auto) {
@@ -1137,8 +1302,11 @@ async function submitMock(auto) {
     if (!window.confirm(prompt)) return;
   }
   stopMockTimer();
-  const current = mock.questions[mock.cursor];
-  mock.spent[current.id] = (mock.spent[current.id] || 0) + (Date.now() - mock.questionStartedAt) / 1000;
+  if (state.mockSave) {
+    clearTimeout(state.mockSave);
+    state.mockSave = null;
+  }
+  flushCurrentQuestion();
   const elapsed = Math.max(1, Math.round((Date.now() - mock.startedAt) / 1000));
   const answers = mock.questions.map((question) => ({
     questionId: question.id,

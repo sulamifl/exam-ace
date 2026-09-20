@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import mocks, server
+from app import mocks, plans, server
 from app.loop import Session
 from app.mistakes import classify
 from app.planner import pending_mistakes
@@ -342,3 +342,205 @@ def test_retaking_a_mock_keeps_both_attempts(client):
 
     history = library["mocks"]["history"]
     assert [item["score"] for item in history] == [25, 75]
+
+
+# ------------------------------------------- interrupted mocks (PRD §30)
+
+
+def test_an_interrupted_mock_is_kept_as_a_draft():
+    session = Session(bank=server.bank)
+    session.onboard(onboarding_payload())
+    paper = mocks.find(server.bank, "mock-1")
+    questions = mocks.questions(server.bank, paper)
+    answers = [
+        {"questionId": question.id, "chosen": question.correct_answer, "elapsed": 30}
+        for question in questions[:5]
+    ]
+
+    draft = session.save_mock_draft("mock-1", answers, elapsed=600, cursor=5)
+    assert draft["paperId"] == "mock-1"
+    assert draft["answered"] == 5
+    assert draft["total"] == 48
+    assert draft["cursor"] == 5
+    assert draft["expired"] is False
+    assert 0 < draft["secondsLeft"] <= paper.seconds
+
+    # Every screen that can offer the way back in sees the same draft.
+    assert session.mock_draft_payload("mock-2") is None
+    assert session.mocks_summary()["draft"]["paperId"] == "mock-1"
+    assert session.state()["mockDraft"]["answered"] == 5
+    entry = next(item for item in session.mock_papers() if item["id"] == "mock-1")
+    assert entry["draft"]["answered"] == 5
+    assert next(item for item in session.mock_papers() if item["id"] == "mock-2")["draft"] is None
+
+
+def test_the_mock_clock_keeps_running_while_the_student_is_away():
+    """An interrupted paper cannot be restarted with a fresh hour (PRD §30)."""
+    session = Session(bank=server.bank)
+    session.onboard(onboarding_payload())
+    question = mocks.questions(server.bank, mocks.find(server.bank, "mock-1"))[0]
+    started = 1_700_000_000.0
+    session.save_mock_draft(
+        "mock-1",
+        [{"questionId": question.id, "chosen": question.correct_answer, "elapsed": 12}],
+        elapsed=900,
+        at=started,
+    )
+
+    assert session.mock_draft_payload(at=started)["secondsLeft"] == 3600
+    eleven_minutes_later = session.mock_draft_payload(at=started + 660)
+    assert eleven_minutes_later["secondsLeft"] == 2940
+    assert eleven_minutes_later["elapsed"] == 900
+
+    over = session.mock_draft_payload(at=started + 3700)
+    assert over["expired"] is True
+    assert over["secondsLeft"] == 0
+    assert over["answered"] == 1  # the work is still there to submit
+
+
+def test_a_draft_survives_a_round_trip_and_submitting_clears_it(tmp_path):
+    store = SessionStore(server.bank, tmp_path)
+    session = store.create()
+    session.onboard(onboarding_payload())
+    question = mocks.questions(server.bank, mocks.find(server.bank, "mock-1"))[0]
+    session.save_mock_draft(
+        "mock-1",
+        [{"questionId": question.id, "chosen": question.correct_answer, "elapsed": 20}],
+        elapsed=300,
+        cursor=1,
+    )
+    store.save(session)
+
+    reloaded = store.load(session.id)
+    assert reloaded.mock_draft["paperId"] == "mock-1"
+    assert reloaded.mock_draft_payload()["answered"] == 1
+    assert reloaded.mock_draft_payload()["cursor"] == 1
+
+    reloaded.submit_mock("mock-1", mock_answers("mock-1", 48), elapsed=1200)
+    assert reloaded.mock_draft is None
+    assert reloaded.mocks_summary()["draft"] is None
+
+
+def test_only_one_mock_can_be_in_flight():
+    session = Session(bank=server.bank)
+    session.onboard(onboarding_payload())
+    session.save_mock_draft("mock-1", [], elapsed=10)
+    first_start = session.mock_draft["startedAt"]
+    session.save_mock_draft("mock-2", [], elapsed=20)
+
+    assert session.mock_draft["paperId"] == "mock-2"
+    assert session.mock_draft["startedAt"] >= first_start  # a new paper gets a new clock
+    entries = {item["id"]: item for item in session.mock_papers()}
+    assert entries["mock-1"]["draft"] is None
+    assert entries["mock-2"]["draft"]["paperId"] == "mock-2"
+
+    assert session.discard_mock_draft("mock-1")["discarded"] is False
+    assert session.discard_mock_draft()["discarded"] is True
+    assert session.mocks_summary()["draft"] is None
+
+
+def test_drafting_a_locked_paper_is_refused():
+    session = Session(bank=server.bank)
+    session.onboard(onboarding_payload())
+    with pytest.raises(plans.PremiumRequired):
+        session.save_mock_draft("mock-3", [], elapsed=10)
+
+
+def test_a_draft_must_match_the_paper_it_claims():
+    session = Session(bank=server.bank)
+    session.onboard(onboarding_payload())
+    with pytest.raises(ValueError):
+        session.save_mock_draft("does-not-exist", [], elapsed=1)
+
+    other = mocks.questions(server.bank, mocks.find(server.bank, "mock-2"))[0]
+    with pytest.raises(ValueError):
+        session.save_mock_draft("mock-1", [{"questionId": other.id, "chosen": "A"}], elapsed=1)
+    assert session.mock_draft is None  # a rejected save stores nothing
+
+
+def test_interrupted_mock_through_the_api(client):
+    studying_student(client)
+    run = client.get("/api/mocks/mock-1").json()
+    assert run["draft"] is None
+
+    partial = [
+        {"questionId": question["id"], "chosen": question["options"][0], "elapsed": 25}
+        for question in run["questions"][:7]
+    ]
+    saved = client.post("/api/mocks/mock-1/draft", json={"answers": partial, "elapsed": 480, "cursor": 7})
+    assert saved.status_code == 200
+    draft = saved.json()["draft"]
+    assert draft["answered"] == 7
+    assert draft["cursor"] == 7
+    assert draft["expired"] is False
+
+    library = client.get("/api/mocks").json()
+    assert library["mocks"]["draft"]["paperId"] == "mock-1"
+    paper = next(item for item in library["papers"] if item["id"] == "mock-1")
+    assert paper["draft"]["answered"] == 7
+    assert next(item for item in library["papers"] if item["id"] == "mock-2")["draft"] is None
+
+    state = client.get("/api/state").json()
+    assert state["mockDraft"]["answered"] == 7
+    assert state["mockDraft"]["title"] == mocks.find(server.bank, "mock-1").title
+    assert client.get("/api/mocks/mock-1").json()["draft"]["cursor"] == 7
+
+    # A locked paper is refused with the same reason as starting it.
+    locked = client.post("/api/mocks/mock-3/draft", json={"answers": [], "elapsed": 1})
+    assert locked.status_code == 402
+    assert "Premium" in locked.json()["detail"]
+
+    # A payload from another paper is a bad request, not a silent overwrite.
+    foreign = client.post("/api/mocks/mock-1/draft", json={"answers": [{"questionId": "nope"}], "elapsed": 1})
+    assert foreign.status_code == 400
+
+    discarded = client.post("/api/mocks/draft/discard", json={})
+    assert discarded.status_code == 200
+    assert discarded.json()["discarded"] is True
+    assert client.get("/api/state").json()["mockDraft"] is None
+
+
+def test_submitting_a_mock_clears_its_draft(client):
+    studying_student(client)
+    run = client.get("/api/mocks/mock-2").json()
+    partial = [{"questionId": question["id"], "chosen": None, "elapsed": 0} for question in run["questions"][:3]]
+    client.post("/api/mocks/mock-2/draft", json={"answers": partial, "elapsed": 120, "cursor": 3})
+    assert client.get("/api/state").json()["mockDraft"]["answered"] == 0
+
+    submitted = client.post("/api/mocks/mock-2/submit", json={"answers": mock_answers("mock-2", 24), "elapsed": 1800})
+    assert submitted.status_code == 200
+    assert client.get("/api/state").json()["mockDraft"] is None
+    assert client.get("/api/mocks").json()["mocks"]["draft"] is None
+    assert client.get("/api/mocks/mock-2").json()["draft"] is None
+
+
+def test_the_run_screen_gets_the_saved_answers_back_but_lists_stay_light(client):
+    """PRD §30: resuming has to restore the choices, not just count them."""
+    studying_student(client)
+    answered = mock_answers("mock-1", 6)[:6]  # six answered, forty-two still untouched
+    client.post("/api/mocks/mock-1/draft", json={"answers": answered, "elapsed": 300, "cursor": 6})
+
+    run = client.get("/api/mocks/mock-1").json()["draft"]
+    assert run["answered"] == 6
+    assert run["cursor"] == 6
+    assert [answer["questionId"] for answer in run["answers"]] == [answer["questionId"] for answer in answered]
+    assert [answer["chosen"] for answer in run["answers"]] == [answer["chosen"] for answer in answered]
+
+    assert "answers" not in client.get("/api/state").json()["mockDraft"]  # the home card
+    assert "answers" not in client.get("/api/mocks").json()["mocks"]["draft"]  # the library
+
+
+def test_a_lost_session_is_reported_instead_of_silently_restarted(client):
+    """PRD §30: the client must be able to tell, so it can offer a way back."""
+    studying_student(client)
+    assert client.cookies.get("csca_session")
+    assert "X-Session-Note" not in client.get("/api/state").headers
+
+    # The sessions were wiped (new server, cleared data) while the tab still holds the cookie.
+    for path in server.store.directory.glob("*.json"):
+        path.unlink()
+
+    lost = client.get("/api/state")
+    assert lost.headers.get("X-Session-Note") == "expired"
+    assert lost.json()["stage"] in {"landing", "onboarding"}  # a fresh, empty session
+    assert client.get("/api/state").headers.get("X-Session-Note") is None  # only once

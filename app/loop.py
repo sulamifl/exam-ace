@@ -82,6 +82,7 @@ class Session:
     session_ids: list[str] = field(default_factory=list)
     twin_checks: list[dict] = field(default_factory=list)
     mock_attempts: list[dict] = field(default_factory=list)
+    mock_draft: dict | None = None
     done_blocks: dict[str, list[str]] = field(default_factory=dict)
     guest: bool = False
     account_id: str | None = None
@@ -322,6 +323,7 @@ class Session:
                     "lastAttemptId": history[-1].get("id") if history else None,
                     "lastTakenAt": history[-1].get("submittedAt") if history else None,
                     "locked": plans.mock_is_locked(self.subscription, paper.id, paper_ids),
+                    "draft": self.mock_draft_payload(paper.id),
                 }
             )
         return library
@@ -333,6 +335,7 @@ class Session:
             "unlocked": access["unlocked"],
             "lockedPapers": access["locked"],
             "plan": plans.normalise(self.subscription),
+            "draft": self.mock_draft_payload(),
             "attempts": len(self.mock_attempts),
             "bestScore": mocks.best_score(self.mock_attempts),
             "lastScore": self.mock_attempts[-1].get("score") if self.mock_attempts else None,
@@ -360,7 +363,103 @@ class Session:
             **mocks.start(self.bank, paper),
             "attempts": len([item for item in self.mock_attempts if item.get("paperId") == paper.id]),
             "bestScore": mocks.best_score(self.mock_attempts, paper.id),
+            "draft": self.mock_draft_payload(paper.id, include_answers=True),
         }
+
+    def mock_draft_payload(
+        self,
+        paper_id: str | None = None,
+        at: float | None = None,
+        include_answers: bool = False,
+    ) -> dict | None:
+        """The unfinished mock so the student can resume it (PRD §30).
+
+        Only one mock can be in flight: a new one replaces the old draft. The clock
+        is wall-clock, not "time in this tab", so an interrupted paper cannot be
+        restarted with a fresh hour — ``expired`` says the hour is already gone and
+        the honest recovery is to submit what is there.
+
+        ``include_answers`` is for the run screen only: resuming has to bring the
+        choices themselves back, not just how many there were. The home card and the
+        library list only need the summary.
+        """
+        draft = self.mock_draft
+        if not draft:
+            return None
+        if paper_id and draft.get("paperId") != paper_id:
+            return None
+        paper = mocks.find(self.bank, draft.get("paperId"))
+        if paper is None:
+            return None
+        now = at or time.time()
+        started = float(draft.get("startedAt") or now)
+        used = max(0.0, now - started)
+        answers = draft.get("answers") or []
+        payload = {
+            "paperId": paper.id,
+            "title": paper.title,
+            "answered": sum(1 for item in answers if item.get("chosen") is not None),
+            "total": paper.question_count,
+            "elapsed": round(float(draft.get("elapsed") or used), 1),
+            "secondsLeft": max(0, int(round(paper.seconds - used))),
+            "durationMinutes": paper.duration_minutes,
+            "cursor": int(draft.get("cursor") or 0),
+            "startedAt": started,
+            "updatedAt": draft.get("updatedAt"),
+            "expired": used >= paper.seconds,
+        }
+        if include_answers:
+            payload["answers"] = [dict(item) for item in answers]
+        return payload
+
+    def save_mock_draft(
+        self,
+        paper_id: str,
+        answers: list[dict],
+        elapsed: float = 0.0,
+        cursor: int = 0,
+        at: float | None = None,
+    ) -> dict:
+        """Store an interrupted mock (PRD §30: recovery, not data loss)."""
+        paper = mocks.find(self.bank, paper_id)
+        if paper is None:
+            raise ValueError(f"Unknown mock test: {paper_id}")
+        plans.require_mock(self.subscription, paper.id, self.mock_ids())
+        valid_ids = set(paper.question_ids)
+        stored: list[dict] = []
+        for raw in answers:
+            question_id = raw.get("questionId")
+            if question_id not in valid_ids:
+                raise ValueError(f"Question {question_id} does not belong to {paper.id}")
+            stored.append(
+                {
+                    "questionId": question_id,
+                    "chosen": raw.get("chosen"),
+                    "elapsed": round(float(raw.get("elapsed") or 0), 1),
+                }
+            )
+        existing = self.mock_draft or {}
+        same_paper = existing.get("paperId") == paper.id
+        now = at or time.time()
+        self.mock_draft = {
+            "paperId": paper.id,
+            "startedAt": float(existing.get("startedAt") if same_paper else now),
+            "elapsed": round(float(elapsed), 1),
+            "cursor": max(0, int(cursor)),
+            "answers": stored,
+            "updatedAt": now,
+        }
+        self._touch()
+        return self.mock_draft_payload(at=now) or {}
+
+    def discard_mock_draft(self, paper_id: str | None = None) -> dict:
+        """Drop the unfinished mock — the other half of PRD §30's recovery choice."""
+        if paper_id and self.mock_draft and self.mock_draft.get("paperId") != paper_id:
+            return {"discarded": False, "paperId": paper_id}
+        had = self.mock_draft is not None
+        self.mock_draft = None
+        self._touch()
+        return {"discarded": had, "paperId": paper_id}
 
     def submit_mock(self, paper_id: str, answers: list[dict], elapsed: float, at: float | None = None) -> dict:
         """Grade a submitted mock (PRD §12) and fold it into mastery (PRD §17).
@@ -422,6 +521,8 @@ class Session:
             "answers": [answer.stored() for answer in graded],
         }
         self.mock_attempts.append(record)
+        if self.mock_draft and self.mock_draft.get("paperId") == paper.id:
+            self.mock_draft = None
         self._touch()
 
         payload = result.public()
@@ -544,6 +645,7 @@ class Session:
             "mastery": self.mastery().public(),
             "progress": self.progress(),
             "mocks": self.mocks_summary(),
+            "mockDraft": self.mock_draft_payload(),
             "nextTask": self.next_task(today=today),
         }
 
@@ -567,6 +669,7 @@ class Session:
             "sessionIds": list(self.session_ids),
             "twinChecks": list(self.twin_checks),
             "mockAttempts": list(self.mock_attempts),
+            "mockDraft": self.mock_draft,
             "doneBlocks": {key: list(value) for key, value in self.done_blocks.items()},
             "guest": self.guest,
             "accountId": self.account_id,
@@ -585,6 +688,7 @@ class Session:
             session_ids=list(raw.get("sessionIds") or []),
             twin_checks=list(raw.get("twinChecks") or []),
             mock_attempts=list(raw.get("mockAttempts") or []),
+            mock_draft=raw.get("mockDraft"),
             done_blocks={key: list(value) for key, value in (raw.get("doneBlocks") or {}).items()},
             guest=bool(raw.get("guest")),
             account_id=raw.get("accountId"),

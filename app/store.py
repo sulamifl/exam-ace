@@ -41,6 +41,10 @@ class SessionStore:
         raw = json.loads(path.read_text(encoding="utf-8"))
         return Session.from_dict(raw, self.bank)
 
+    def exists(self, session_id: str) -> bool:
+        """Is this a session we still know about? (PRD §30: tell the client when it is not.)"""
+        return bool(session_id) and self._path(session_id).exists()
+
     def get_or_create(self, session_id: str | None) -> Session:
         if session_id:
             session = self.load(session_id)

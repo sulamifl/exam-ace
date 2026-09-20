@@ -30,6 +30,7 @@ WEB_DIR = Path(__file__).resolve().parent / "web"
 INDEX_FILE = WEB_DIR / "index.html"
 COOKIE_NAME = "csca_session"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+SESSION_NOTE_HEADER = "X-Session-Note"
 
 app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA preparation")
 bank = ContentBank.load()
@@ -78,6 +79,18 @@ class MockSubmission(BaseModel):
     elapsed: float = 0.0
 
 
+class MockDraft(BaseModel):
+    """An interrupted mock: what was answered so far (PRD §30)."""
+
+    answers: list[MockAnswer] = []
+    elapsed: float = 0.0
+    cursor: int = 0
+
+
+class DiscardDraft(BaseModel):
+    paperId: str | None = None
+
+
 class CompleteBlockPayload(BaseModel):
     kind: str
 
@@ -95,7 +108,14 @@ class PlanPayload(BaseModel):
 
 
 def get_session(request: Request, response: Response) -> Session:
-    session = store.get_or_create(request.cookies.get(COOKIE_NAME))
+    cookie = request.cookies.get(COOKIE_NAME)
+    # The client sent a session we no longer have: say so instead of quietly
+    # starting over, so the UI can offer a way back (PRD §30).
+    lost = bool(cookie) and not store.exists(cookie)
+    session = store.get_or_create(cookie)
+    if lost:
+        response.headers[SESSION_NOTE_HEADER] = "expired"
+        store.save(session)  # the replacement session is durable right away
     if request.cookies.get(COOKIE_NAME) != session.id:
         response.set_cookie(
             COOKIE_NAME,
@@ -326,6 +346,32 @@ def mock_paper(paper_id: str, session: Session = Depends(get_session)) -> dict:
         raise _premium_required(error) from error
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+
+
+@app.post("/api/mocks/draft/discard")
+def discard_mock_draft(payload: DiscardDraft | None = None, session: Session = Depends(get_session)) -> dict:
+    """Throw an unfinished mock away — the other half of the §30 recovery choice."""
+    result = session.discard_mock_draft(payload.paperId if payload else None)
+    _save(session)
+    return result
+
+
+@app.post("/api/mocks/{paper_id}/draft")
+def save_mock_draft(paper_id: str, payload: MockDraft, session: Session = Depends(get_session)) -> dict:
+    """Store an interrupted mock so the student can resume it (PRD §30)."""
+    try:
+        draft = session.save_mock_draft(
+            paper_id,
+            [answer.model_dump() for answer in payload.answers],
+            payload.elapsed,
+            payload.cursor,
+        )
+    except plans.PremiumRequired as error:
+        raise _premium_required(error) from error
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    _save(session)
+    return {"draft": draft}
 
 
 @app.post("/api/mocks/{paper_id}/submit")
