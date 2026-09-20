@@ -67,7 +67,7 @@ def test_a_new_visitor_starts_at_the_landing_screen(client):
     assert state["account"] is None
     assert state["entitlements"]["plan"] == "free"
     assert state["content"]["diagnosticQuestions"] == 28
-    assert state["content"]["lessons"] == 60
+    assert state["content"]["lessons"] == 66
 
 
 def test_guest_skips_the_landing_screen(client):

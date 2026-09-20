@@ -65,11 +65,11 @@ Module map, rule details and the API reference: [`app/README.md`](app/README.md)
 | File | Questions | Purpose |
 | --- | --- | --- |
 | `content/diagnostic.json` | 28 | Adaptive diagnostic that builds the initial study plan |
-| `content/practice.json` | 60 | Topic-based practice bank, grouped into sections |
+| `content/practice.json` | 77 | Topic-based practice bank, grouped into sections |
 | `content/mock-test-1.json` | 48 | Full-length exam simulation |
 | `content/mock-test-2.json` | 48 | Full-length exam simulation |
 | `content/mock-test-3.json` | 48 | Full-length exam simulation |
-| `content/micro-lessons.json` | 60 lessons | One 30-90 s remedial lesson per skill, closing the mistake loop |
+| `content/micro-lessons.json` | 66 lessons | One 30-90 s remedial lesson per skill, closing the mistake loop |
 
 Each question carries `question`, four `options`, `correctAnswer`, `explanation`,
 `commonMistake`, `topic` and `difficulty`, so the same source data drives the app,
@@ -113,6 +113,9 @@ python3 -m venv .venv-pdf
   correct answer and explanation is present in the output
 - `check_fonts.py` — reports which non-ASCII glyphs the content uses and whether
   the system fonts cover them
+- `format_content.py` — renders `content/*.json` in the canonical layout (one key
+  per line, scalar arrays inline); `check` proves the committed files already
+  match it, `write` re-formats them after an edit
 
 Notation note: Unicode superscripts/subscripts in the JSON are converted to real
 `<sup>`/`<sub>` markup at build time, so the papers render proper mathematical

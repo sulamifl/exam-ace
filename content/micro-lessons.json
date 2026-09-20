@@ -3,7 +3,7 @@
   "title": "CSCA Mathematics — Micro-lessons",
   "description": "One 30-90 second lesson per skill in the question bank. The mistake loop (PRD §13) looks a lesson up by the skill of the question the student answered incorrectly, so the mapping stays deterministic and easy to inspect.",
   "subject": "mathematics",
-  "lessonCount": 60,
+  "lessonCount": 66,
   "lessons": [
     {
       "id": "ml-analyse_ellipse_properties",
@@ -353,7 +353,7 @@
       "trap": "Forgetting to subtract the overlap and double counting it.",
       "rememberThis": "Add, then subtract the intersection a single time.",
       "durationSeconds": 60,
-      "exampleQuestionIds": ["diag-028"]
+      "exampleQuestionIds": ["diag-028", "pr-prob-005", "pr-prob-006"]
     },
     {
       "id": "ml-compute_slope",
@@ -844,6 +844,90 @@
       "rememberThis": "Focus on the y-axis → x is squared; the coefficient is 4 times the focal coordinate on the other side.",
       "durationSeconds": 55,
       "exampleQuestionIds": ["m1-028", "m2-028"]
+    },
+    {
+      "id": "ml-compute_normal_probability",
+      "skill": "compute_normal_probability",
+      "topic": "Probability and Statistics",
+      "concept": "Shape of the normal curve and the empirical rule",
+      "title": "The normal distribution",
+      "keyIdea": "Normal data cluster around the mean, and the share inside one, two or three standard deviations is fixed.",
+      "formula": "Within 1σ ≈ 68%, within 2σ ≈ 95%, within 3σ ≈ 99.7%",
+      "example": "With mean 500 and standard deviation 100, the scores above 600 lie one standard deviation up, so about 16% of them remain.",
+      "trap": "Quoting the two-sided 68% band when the question asks about a single tail.",
+      "rememberThis": "68 in one, 95 in two, 99.7 in three — halve the outside part for one tail.",
+      "durationSeconds": 60,
+      "exampleQuestionIds": ["pr-prob-009", "pr-prob-010"]
+    },
+    {
+      "id": "ml-compute_derivative_at_point",
+      "skill": "compute_derivative_at_point",
+      "topic": "Functions",
+      "concept": "Derivative of a polynomial and the slope of the tangent",
+      "title": "Derivatives of polynomials",
+      "keyIdea": "Differentiate each term with the power rule, then substitute the point to get the slope.",
+      "formula": "(xⁿ)' = n·xⁿ⁻¹, and the derivative of a constant is 0",
+      "example": "f(x) = 3x² - 4x + 5 gives f'(x) = 6x - 4, so f'(2) = 8.",
+      "trap": "Substituting the point into f instead of into the derivative.",
+      "rememberThis": "Drop the power by one, multiply by the old power, then plug in x.",
+      "durationSeconds": 70,
+      "exampleQuestionIds": ["pr-fn-025", "pr-fn-026"]
+    },
+    {
+      "id": "ml-compute_median",
+      "skill": "compute_median",
+      "topic": "Probability and Statistics",
+      "concept": "Median of a data set",
+      "title": "The median",
+      "keyIdea": "Sort the values first: the median is the middle one, or the mean of the middle pair.",
+      "formula": "odd count n → the ((n + 1)/2)-th value; even count → the mean of the n/2-th and (n/2 + 1)-th",
+      "example": "3, 5, 8, 12, 14, 20 → (8 + 12)/2 = 10, while the mean is 62/6 ≈ 10.33.",
+      "trap": "Averaging the middle pair when the count is odd, or skipping the sort altogether.",
+      "rememberThis": "Sort, then take the middle; average a pair only for an even count.",
+      "durationSeconds": 60,
+      "exampleQuestionIds": ["pr-prob-011", "pr-prob-012"]
+    },
+    {
+      "id": "ml-compute_standard_deviation",
+      "skill": "compute_standard_deviation",
+      "topic": "Probability and Statistics",
+      "concept": "Spread of data around the mean",
+      "title": "Standard deviation",
+      "keyIdea": "Average the squared deviations from the mean and take the square root.",
+      "formula": "σ = √(Σ(xᵢ − x̄)² / n)",
+      "example": "2, 4, 6, 8 has mean 5, squared deviations 9, 1, 1, 9, variance 20/4 = 5 and σ = √5 ≈ 2.24.",
+      "trap": "Answering with the variance and never taking the square root.",
+      "rememberThis": "Squares first, then the average, then the root.",
+      "durationSeconds": 80,
+      "exampleQuestionIds": ["pr-prob-013", "pr-prob-014"]
+    },
+    {
+      "id": "ml-use_complement_probability",
+      "skill": "use_complement_probability",
+      "topic": "Probability and Statistics",
+      "concept": "The complement of 'none'",
+      "title": "The complement rule",
+      "keyIdea": "P(at least one) = 1 − P(none): counting the empty case is much faster than counting the cases you want.",
+      "formula": "P(at least one) = 1 − P(none of them happens)",
+      "example": "A fair die rolled twice: P(at least one six) = 1 − (5/6)² = 11/36.",
+      "trap": "Adding the single-trial probabilities and double-counting the overlap.",
+      "rememberThis": "'At least one' means count none and subtract the result from 1.",
+      "durationSeconds": 70,
+      "exampleQuestionIds": ["pr-prob-015", "pr-prob-016"]
+    },
+    {
+      "id": "ml-compute_z_score",
+      "skill": "compute_z_score",
+      "topic": "Probability and Statistics",
+      "concept": "How many standard deviations from the mean",
+      "title": "The z-score",
+      "keyIdea": "A z-score measures the distance from the mean in standard deviations, which makes different scales directly comparable.",
+      "formula": "z = (x − x̄) / σ",
+      "example": "Mean 74, σ = 4, x = 82 → z = (82 − 74)/4 = 2, so the value lies two standard deviations above the mean.",
+      "trap": "Subtracting the mean but skipping the division by σ.",
+      "rememberThis": "Standardise before comparing — raw gaps across different tests mislead.",
+      "durationSeconds": 65,
+      "exampleQuestionIds": ["pr-prob-017", "pr-prob-018"]
     }
   ]
 }

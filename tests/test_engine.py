@@ -70,7 +70,7 @@ def wrong_attempts(bank: ContentBank, topic: str, count: int = 5) -> list[Attemp
 
 def test_content_bank_indexes_the_real_bank(bank):
     assert len(bank.questions) >= 200
-    assert len(bank.lessons) == 60
+    assert len(bank.lessons) == 66
     assert len(bank.diagnostic_questions()) == 28
     assert len(bank.mocks) == 3
     assert bank.high_value_skills()
@@ -78,6 +78,20 @@ def test_content_bank_indexes_the_real_bank(bank):
         assert bank.lesson_for_skill(skill) is not None, f"no micro-lesson for {skill}"
     for topic in bank.topics():
         assert bank.by_topic(topic), f"no questions for {topic}"
+
+
+def test_probability_matches_the_other_modules(bank):
+    """Probability and Statistics reached parity with the other modules (PRD §10)."""
+    probability = bank.by_topic("Probability and Statistics")
+    assert len(probability) >= 21
+    assert {question.skill for question in probability} >= {
+        "compute_median",
+        "compute_standard_deviation",
+        "use_complement_probability",
+        "compute_z_score",
+    }
+    for question in probability:
+        assert bank.lesson_for_skill(question.skill) is not None
 
 
 def test_twins_share_the_skill_and_exclude_the_question_itself(bank):

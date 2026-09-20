@@ -249,6 +249,27 @@ def check_blueprint(name: str, data: dict) -> None:
                 warn(f"{name}: module '{module}' has {distribution[module]} questions, blueprint expects {expected}")
 
 
+def check_syllabus_coverage(all_questions: dict[str, dict]) -> None:
+    """Every subtopic of the syllabus taxonomy must appear in the bank (PRD §13).
+
+    A module whose subtopics are only partly authored looks complete in the
+    blueprint while leaving a hole in targeted practice, so the gap is an error
+    rather than a warning: ``Normal distribution (basic)`` was exactly this kind
+    of hole until it was closed.
+    """
+    used: dict[str, set[str]] = {module: set() for module in MODULES}
+    for q in all_questions.values():
+        topic, subtopic = q.get("topic"), q.get("subtopic")
+        if topic in used and subtopic:
+            used[topic].add(subtopic)
+    for module in MODULES:
+        for subtopic in sorted(SUBTOTALS[module] - used[module]):
+            error(
+                f"content: no question covers '{module}' / '{subtopic}' "
+                "(PRD §13: the whole syllabus scope must be covered)"
+            )
+
+
 def check_micro_lessons(all_questions: dict[str, dict]) -> None:
     """Validate content/micro-lessons.json and its wiring to the question bank (PRD §15)."""
     path = CONTENT_DIR / "micro-lessons.json"
@@ -355,6 +376,7 @@ def main() -> int:
     if asymmetric:
         warn(f"{asymmetric} one-way twin links (informational: the link graph need not be symmetric)")
 
+    check_syllabus_coverage(all_questions)
     check_micro_lessons(all_questions)
 
     print(f"files: {len(files)} | questions: {len(all_questions)}")

@@ -135,9 +135,9 @@ Each question object follows the PRD model (extended fields included):
 - `Solid geometry (spatial coordinates)`
 
 **Module 4 — Probability and Statistics**
-- `Classical probability`
-- `Numerical characteristics of data (mean, variance)`
-- `Normal distribution (basic)`
+- `Classical probability` (single events, two-event unions, complement of "none")
+- `Numerical characteristics of data (mean, median, variance, standard deviation)`
+- `Normal distribution (basic)` (empirical-rule bands, one-sided tails, z-scores)
 
 ---
 
@@ -155,11 +155,11 @@ Aligned with `PRD.md` §14:
 | File                    | Contents | Count |
 |-------------------------|----------|-------|
 | `diagnostic.json`       | Adaptive diagnostic (target level + weak/strong topics) | 28 |
-| `practice.json`         | Targeted practice bank, tagged by topic & skill | 60 |
+| `practice.json`         | Targeted practice bank, tagged by topic & skill | 77 |
 | `mock-test-1.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-2.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-3.json`      | Full mock, exam-realistic structure | 48 |
-| `micro-lessons.json`    | 30-90 s remedial lessons, one per skill | 60 lessons |
+| `micro-lessons.json`    | 30-90 s remedial lessons, one per skill | 66 lessons |
 
 ### Exam blueprint used by mocks
 
@@ -173,6 +173,11 @@ Aligned with `PRD.md` §14:
 
 Each mock is ordered from easier to harder, matching the real exam's
 approximately ascending difficulty curve.
+
+The two Probability and Statistics slots of a paper never repeat the same
+subtopic twice, so the three sittings together sample the whole module:
+mock 1 carries classical probability and variance, mock 2 classical probability
+and the mean, mock 3 classical probability and the normal distribution.
 
 Answer positions are balanced across each mock (roughly twelve A, B, C and D
 per 48-question paper) so that guessing the same letter is not rewarded.
@@ -241,6 +246,11 @@ Coverage rule enforced by `tools/validate_content.py`:
 - `lessonCount` equals the real number of lessons;
 - the JSON validates in CI together with the rest of the content.
 
-Current split: 8 lessons for Sets and Inequalities, 23 for Functions, 25 for
-Geometry and Algebra, 4 for Probability and Statistics — 60 in total, matching
-the 60 distinct skills of the bank.
+The same tool enforces **syllabus coverage of the bank**: every subtopic listed
+in the taxonomy of section 4 must be carried by at least one question, so a
+module can no longer look finished in the blueprint while a whole subtopic —
+the normal distribution, for instance — has no item behind it.
+
+Current split: 8 lessons for Sets and Inequalities, 24 for Functions, 25 for
+Geometry and Algebra, 9 for Probability and Statistics — 66 in total, one per
+distinct skill of the diagnostic, the three mocks and the practice bank.
