@@ -280,13 +280,14 @@ def test_mock_library_lists_papers_with_history(client):
 
 def test_full_mock_run_through_the_api(client):
     studying_student(client)
-    run = client.get("/api/mocks/mock-3").json()
+    # A paper the free plan opens: the third one is Premium (PRD §22, test_accounts).
+    run = client.get("/api/mocks/mock-2").json()
     answers = []
     for index, question in enumerate(run["questions"]):
         chosen = server.bank.get(question["id"]).correct_answer if index < 24 else wrong_answer_for(question["id"])
         answers.append({"questionId": question["id"], "chosen": chosen, "elapsed": 40})
 
-    submitted = client.post("/api/mocks/mock-3/submit", json={"answers": answers, "elapsed": 2000}).json()
+    submitted = client.post("/api/mocks/mock-2/submit", json={"answers": answers, "elapsed": 2000}).json()
     result = submitted["result"]
     assert result["correct"] == 24
     assert result["score"] == 50
@@ -299,7 +300,7 @@ def test_full_mock_run_through_the_api(client):
     library = client.get("/api/mocks").json()
     assert library["mocks"]["attempts"] == 1
     assert library["mocks"]["bestScore"] == 50
-    paper = next(item for item in library["papers"] if item["id"] == "mock-3")
+    paper = next(item for item in library["papers"] if item["id"] == "mock-2")
     assert paper["attempts"] == 1
     assert paper["lastScore"] == 50
     assert paper["lastAttemptId"] == result["attemptId"]

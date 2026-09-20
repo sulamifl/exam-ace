@@ -1,8 +1,10 @@
 # Application core
 
 The vertical slice from PRD §38 — the engine behind the mistake loop plus a
-mobile-first web UI. It is Phase 1 of PRD §35: personalised practice, no
-authentication, no mock exams yet.
+mobile-first web UI. It is Phase 1 of PRD §35 (personalised practice and mock
+exams) plus the account and plan layer of PRD §6, §7 and §22: a visitor lands on
+the promise, can start as a guest, create an account at any point, and switch
+between the free and the Premium plan.
 
 ```
 Onboarding → Diagnostic → Results → Roadmap → Today's Plan → Practice
@@ -18,8 +20,9 @@ python3 -m app.server                 # http://127.0.0.1:8000
 python3 -m app.server --port 9000 --reload
 ```
 
-Sessions are stored as JSON in `data/sessions/` (git-ignored), so closing the tab
-and coming back later shows an updated plan. No database and no login yet.
+Sessions are stored as JSON in `data/sessions/` and accounts in `data/users.json`
+(both git-ignored), so closing the tab and coming back later shows an updated plan.
+There is still no database and no third-party identity provider.
 
 ## Module map
 
@@ -35,10 +38,12 @@ and coming back later shows an updated plan. No database and no login yet.
 | [`roadmap.py`](roadmap.py) | Week-by-week roadmap weighted by weakness and exam weight | §18 |
 | [`analytics.py`](analytics.py) | "Am I improving?" trend, weak spots, mock history, recent mistakes | §21 |
 | [`planner.py`](planner.py) | Daily plan blocks and missed-day recalculation | §19, §28 |
+| [`plans.py`](plans.py) | Free vs Premium: mock library, mistake history, deep analytics | §12, §22, §23 |
+| [`accounts.py`](accounts.py) | Accounts: signup, login, plan, salted PBKDF2 passwords | §6, §7 |
 | [`loop.py`](loop.py) | Session state machine tying it all together | §13, §38 |
 | [`store.py`](store.py) | JSON persistence of sessions | §37 |
 | [`server.py`](server.py) | FastAPI routes + serving the UI | §25 |
-| [`web/index.html`](web/index.html) | Mobile-first single-page UI | §21, §23 |
+| [`web/index.html`](web/index.html) | Mobile-first single-page UI: landing, onboarding, loop, account | §21, §23 |
 
 ## How the rules work
 
@@ -64,6 +69,25 @@ student.
 twin of a missed question +10, never seen +14, already solved −50. Ties break by
 question id, so the same state always yields the same recommendation.
 
+**Accounts** ([`accounts.py`](accounts.py)): the email is matched case- and
+space-insensitively, the password needs 6 characters, and it is stored as
+PBKDF2-HMAC-SHA256 with 120 000 iterations and a per-account salt — the file never
+holds the password. Signing up binds the *current* session to the new account, so
+the diagnostic and the plan you already did stay; logging in from another browser
+carries the cookie over to that same session, which is why a returning student lands
+on their own progress and not on an empty plan. The account screen never claims more
+than that: a guest sees "this lives in this browser only".
+
+**Plans** ([`plans.py`](plans.py)): the free plan is the whole practice loop — the
+diagnostic, the daily plan, mastery, the mistake lessons, twin questions, the roadmap,
+basic analytics — plus the first two mock papers. Premium adds the complete mock
+library, the full mistake history (free keeps the last 8) and the deeper analytics:
+what *kind* of mistakes are being made and how accuracy splits across difficulty.
+Two rules keep the paywall honest: a locked item always says why (the analytics block
+explains itself instead of returning empty tables), and a locked paper answers `402`,
+not `404` — the thing exists, it is simply not on this plan. Payments are Phase 3
+(PRD §35), so upgrading is one `POST /api/account/plan` away.
+
 **Missed days** ([`planner.py`](planner.py)) never shift work forward silently:
 the quick check is dropped, the targeted set is halved after three missed days,
 and the freed minutes go to the weakest topic. The plan is rebuilt from the
@@ -81,6 +105,9 @@ python3 -m pytest tests -q
   scoring, review, and the mock endpoints.
 * [`tests/test_analytics.py`](../tests/test_analytics.py) — the trend windows,
   weak-spot ordering, mistake feed and the analytics endpoint.
+* [`tests/test_accounts.py`](../tests/test_accounts.py) — password hashing, login,
+  the free/premium gates (mock library, mistake history, deep analytics) and the
+  whole account API, including `402` for a locked paper.
 * [`tests/test_api.py`](../tests/test_api.py) — the HTTP path the UI walks,
   including validation, cookie-based resume and missed-day persistence.
 
@@ -89,13 +116,19 @@ python3 -m pytest tests -q
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/state` | Everything the home screen needs: stage, plan, mastery, next task |
+| POST | `/api/session/guest` | Start the loop without signing up |
+| POST | `/api/auth/signup` | Create an account and keep this session's work |
+| POST | `/api/auth/login` | Log in and continue on the account's own session |
+| POST | `/api/auth/logout` | Forget the cookie (the session file stays) |
+| GET | `/api/account` | Identity, plan, entitlements and this student's numbers |
+| POST | `/api/account/plan` | Switch between `free` and `premium` |
 | POST | `/api/onboarding` | Four profile inputs |
 | GET | `/api/diagnostic` | Diagnostic questions (answers stripped) |
 | POST | `/api/diagnostic/submit` | Score, results, roadmap, first plan |
 | GET | `/api/next` | The single next task |
 | GET | `/api/practice` | Targeted selection: `topic`, `difficulty`, `count` |
 | POST | `/api/answer` | Submit an answer, get the full mistake loop payload |
-| GET | `/api/mocks` | Mock library: the papers + what has been attempted |
+| GET | `/api/mocks` | Mock library: the papers (each flagged `locked`), the plan's entitlements, what has been attempted |
 | GET | `/api/mocks/{paper_id}` | One paper, answers stripped |
 | POST | `/api/mocks/{paper_id}/submit` | Score a mock; every answer becomes an attempt |
 | GET | `/api/mocks/attempts/{attempt_id}` | Per-question review of a finished mock |
@@ -106,7 +139,11 @@ python3 -m pytest tests -q
 | GET | `/api/analytics` | Trend, mock scores, weak spots, recent mistakes |
 | GET | `/api/roadmap` | Week-by-week roadmap |
 
+A paper this plan does not unlock answers `402` with the reason in `detail`; the UI
+turns that into a label and a way to upgrade rather than an error.
+
 ## Not built yet
 
-Phase 2 of PRD §35: authentication and profiles, spaced-repetition scheduling,
-and the AI mentor hooks.
+Phase 3 of PRD §35: payments and subscription billing, spaced-repetition
+scheduling, and the AI mentor hooks. The plan switch is already in place, so a real
+payment provider only has to set the same field.

@@ -8,6 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import server
+from app.accounts import UserStore
 from app.mistakes import MISTAKE_TYPES
 from app.store import SessionStore
 
@@ -17,6 +18,7 @@ JOURNEY_STEPS = ["explanation", "mistake_type", "micro_lesson", "twin_question",
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "store", SessionStore(server.bank, tmp_path))
+    monkeypatch.setattr(server, "users", UserStore(tmp_path / "users.json"))
     with TestClient(server.app) as test_client:
         yield test_client
 
@@ -58,12 +60,22 @@ def test_health_and_ui_are_served(client):
     assert "CSCA Prep" in page.text
 
 
-def test_state_starts_at_onboarding(client):
+def test_a_new_visitor_starts_at_the_landing_screen(client):
     state = client.get("/api/state").json()
-    assert state["stage"] == "onboarding"
+    assert state["stage"] == "landing"
     assert state["profile"] is None
+    assert state["account"] is None
+    assert state["entitlements"]["plan"] == "free"
     assert state["content"]["diagnosticQuestions"] == 28
     assert state["content"]["lessons"] == 60
+
+
+def test_guest_skips_the_landing_screen(client):
+    assert client.post("/api/session/guest").json()["stage"] == "onboarding"
+    state = client.get("/api/state").json()
+    assert state["stage"] == "onboarding"
+    assert state["guest"] is True
+    assert state["account"] is None
 
 
 def test_onboarding_rejects_invalid_input(client):

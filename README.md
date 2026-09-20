@@ -15,6 +15,12 @@ topic drill for attacking one weak area on demand, and a Progress screen that
 answers "am I improving?" — accuracy trend, mock scores, weakest topics, the
 recent mistakes and the countdown to exam day.
 
+Around it, a plan layer: a visitor sees the promise first, can start as a guest, and
+can create an account at any moment without losing the work already done. The free
+plan carries the whole loop and the first two mock papers; Premium adds the complete
+mock library, the full mistake history and the deeper analytics. Locked things always
+say why, and the account screen is where the plan is switched.
+
 ## Documentation
 
 - `PRD.md` — product requirements and MVP specification
@@ -41,8 +47,12 @@ What makes it tick:
   `if` statements, never machine learning
 - the same wrong answer always yields the same explanation, mistake type,
   micro-lesson and twin question, so recommendations can be argued with
-- sessions persist as JSON in `data/sessions/`, so a student can close the tab and
-  come back to a plan rebuilt from the fresh state
+- sessions persist as JSON in `data/sessions/` and accounts in `data/users.json`, so a
+  student can close the tab, sign in from another browser and come back to the same
+  plan rebuilt from the fresh state
+- the paywall follows the same logic as everything else: `plans.py` is a readable
+  rule table, a locked paper answers `402` with its reason, and a locked analytics
+  block explains itself instead of showing empty tables
 
 Module map, rule details and the API reference: [`app/README.md`](app/README.md).
 
@@ -112,6 +122,8 @@ MVP — in development. Phase 1 (the personalised practice vertical slice) works
 to end: onboarding, diagnostic, roadmap, daily plan, practice, the mistake loop
 with micro-lessons and twin questions, and mastery tracking.
 
-Phase 2 is in progress: timed mock exams with per-question review, topic drills and
-the basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes) are
-in. Accounts and profiles are next, then spaced repetition and the AI mentor hooks.
+Phase 2 is in progress: timed mock exams with per-question review, topic drills, the
+basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes), and the
+account layer — guest start, signup/login, and the free/Premium split of PRD §22 with
+its UI (landing screen, Account screen, locked papers, Premium blocks in Progress) —
+are in. Payments, spaced repetition and the AI mentor hooks are next.

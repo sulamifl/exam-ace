@@ -20,7 +20,7 @@ from datetime import date
 
 from . import analytics as analytics_module
 from . import diagnostic as diagnostic_module
-from . import mocks, planner, practice
+from . import mocks, planner, plans, practice
 from . import roadmap as roadmap_module
 from .content import ContentBank
 from .mastery import Attempt, Mastery, snapshot, topic_mastery, skill_mastery
@@ -83,6 +83,9 @@ class Session:
     twin_checks: list[dict] = field(default_factory=list)
     mock_attempts: list[dict] = field(default_factory=list)
     done_blocks: dict[str, list[str]] = field(default_factory=dict)
+    guest: bool = False
+    account_id: str | None = None
+    subscription: str = plans.FREE
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
     roadmap: roadmap_module.Roadmap | None = None
@@ -300,9 +303,14 @@ class Session:
 
     # -- mock tests (PRD §12) --------------------------------------------
 
+    def mock_ids(self) -> list[str]:
+        """The paper ids in library order — what the plan rules are applied to."""
+        return [paper.id for paper in mocks.papers(self.bank)]
+
     def mock_papers(self) -> list[dict]:
         """The mock library with this student's history per paper."""
         library: list[dict] = []
+        paper_ids = self.mock_ids()
         for paper in mocks.papers(self.bank):
             history = [item for item in self.mock_attempts if item.get("paperId") == paper.id]
             library.append(
@@ -313,13 +321,18 @@ class Session:
                     "lastScore": history[-1].get("score") if history else None,
                     "lastAttemptId": history[-1].get("id") if history else None,
                     "lastTakenAt": history[-1].get("submittedAt") if history else None,
+                    "locked": plans.mock_is_locked(self.subscription, paper.id, paper_ids),
                 }
             )
         return library
 
     def mocks_summary(self) -> dict:
+        access = plans.mock_access(self.subscription, self.mock_ids())
         return {
-            "available": len(self.bank.mocks),
+            "available": len(self.mock_ids()),
+            "unlocked": access["unlocked"],
+            "lockedPapers": access["locked"],
+            "plan": plans.normalise(self.subscription),
             "attempts": len(self.mock_attempts),
             "bestScore": mocks.best_score(self.mock_attempts),
             "lastScore": self.mock_attempts[-1].get("score") if self.mock_attempts else None,
@@ -342,6 +355,7 @@ class Session:
         paper = mocks.find(self.bank, paper_id)
         if paper is None:
             raise ValueError(f"Unknown mock test: {paper_id}")
+        plans.require_mock(self.subscription, paper.id, self.mock_ids())
         return {
             **mocks.start(self.bank, paper),
             "attempts": len([item for item in self.mock_attempts if item.get("paperId") == paper.id]),
@@ -358,6 +372,7 @@ class Session:
         paper = mocks.find(self.bank, paper_id)
         if paper is None:
             raise ValueError(f"Unknown mock test: {paper_id}")
+        plans.require_mock(self.subscription, paper.id, self.mock_ids())
         at = at or time.time()
         given = {answer.get("questionId"): answer for answer in answers}
         wrong_skills = [attempt.skill for attempt in self.attempts if not attempt.correct]
@@ -457,27 +472,72 @@ class Session:
         }
 
     def analytics(self, today: date | None = None) -> dict:
-        """The Progress screen payload (PRD §21)."""
+        """The Progress screen payload (PRD §21, plan-aware per PRD §22)."""
         return analytics_module.build(
             bank=self.bank,
             attempts=self.attempts,
             profile=self.profile,
             mocks=self.mocks_summary(),
             today=today or date.today(),
+            plan=self.subscription,
         )
+
+    # -- account & plan (PRD §6 items 2 and 20, §22) ----------------------
+
+    def start_as_guest(self) -> None:
+        """Skip the landing screen without an account (PRD §7)."""
+        self.guest = True
+        self._touch()
+
+    def attach_account(self, account_id: str, subscription: str) -> None:
+        """Bind this session to an account and adopt the account's plan."""
+        self.account_id = account_id
+        self.subscription = plans.normalise(subscription)
+        self.guest = False
+        self._touch()
+
+    def entitlements(self) -> dict:
+        return plans.entitlements(self.subscription)
+
+    def is_premium(self) -> bool:
+        return plans.is_premium(self.subscription)
+
+    def account_payload(self, account: dict | None = None) -> dict:
+        """Everything the Account screen shows: identity, plan, and progress."""
+        return {
+            "account": account,
+            "guest": account is None,
+            "entitlements": self.entitlements(),
+            "profile": self.profile.public() if self.profile else None,
+            "progress": self.progress(),
+            "mocks": self.mocks_summary(),
+        }
 
     # -- state & persistence ---------------------------------------------
 
     def state(self, today: date | None = None) -> dict:
         today = today or date.today()
         if self.profile is None:
-            return {"id": self.id, "stage": "onboarding", "profile": None, "content": self.content_summary()}
+            # A brand-new visitor sees the landing screen (PRD §7); a guest or an
+            # account goes straight to onboarding.
+            return {
+                "id": self.id,
+                "stage": "onboarding" if (self.guest or self.account_id) else "landing",
+                "profile": None,
+                "guest": self.guest,
+                "accountId": self.account_id,
+                "entitlements": self.entitlements(),
+                "content": self.content_summary(),
+            }
         plan = self.plan or self.today_plan(today=today)
         return {
             "id": self.id,
             "stage": "diagnostic" if not self.diagnostic_done else "studying",
             "profile": self.profile.public(),
             "daysLeft": self.profile.days_left(today),
+            "guest": self.guest,
+            "accountId": self.account_id,
+            "entitlements": self.entitlements(),
             "content": self.content_summary(),
             "plan": plan.public(),
             "roadmap": self.roadmap.public() if self.roadmap else None,
@@ -508,6 +568,9 @@ class Session:
             "twinChecks": list(self.twin_checks),
             "mockAttempts": list(self.mock_attempts),
             "doneBlocks": {key: list(value) for key, value in self.done_blocks.items()},
+            "guest": self.guest,
+            "accountId": self.account_id,
+            "subscription": self.subscription,
             "createdAt": self.created_at,
             "updatedAt": self.updated_at,
         }
@@ -523,6 +586,9 @@ class Session:
             twin_checks=list(raw.get("twinChecks") or []),
             mock_attempts=list(raw.get("mockAttempts") or []),
             done_blocks={key: list(value) for key, value in (raw.get("doneBlocks") or {}).items()},
+            guest=bool(raw.get("guest")),
+            account_id=raw.get("accountId"),
+            subscription=plans.normalise(raw.get("subscription")),
             created_at=float(raw.get("createdAt") or time.time()),
             updated_at=float(raw.get("updatedAt") or time.time()),
         )

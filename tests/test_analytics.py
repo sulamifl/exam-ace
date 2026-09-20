@@ -260,19 +260,20 @@ def test_analytics_picks_up_mock_scores(client):
         ]},
     )
 
-    paper = find(server.bank, "mock-3")
+    # mock-2: the third paper is Premium (PRD §22), see tests/test_accounts.py
+    paper = find(server.bank, "mock-2")
     answers = []
     for index, question in enumerate(questions(server.bank, paper)):
         chosen = question.correct_answer if index < 24 else wrong_answer_for(question)
         answers.append({"questionId": question.id, "chosen": chosen, "elapsed": 40})
-    client.post("/api/mocks/mock-3/submit", json={"answers": answers, "elapsed": 2000})
+    client.post("/api/mocks/mock-2/submit", json={"answers": answers, "elapsed": 2000})
 
     data = client.get("/api/analytics").json()
 
     assert data["mocks"]["attempts"] == 1
     assert data["mocks"]["bestScore"] == 50
     assert data["mocks"]["lastScore"] == 50
-    assert data["mocks"]["history"][0]["paperId"] == "mock-3"
+    assert data["mocks"]["history"][0]["paperId"] == "mock-2"
     assert data["mocks"]["available"] == 3
     # The mock answers are ordinary attempts: they feed the accuracy and the trend.
     assert data["answered"] == len(server.bank.diagnostic_questions()) + 48

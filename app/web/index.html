@@ -51,6 +51,11 @@
   .pill.weak { background: var(--weak); }
   .pill.developing { background: var(--developing); }
   .pill.strong { background: var(--strong); }
+  .pill.premium { background: #7c4dff; }
+  .pill.free { background: var(--unknown); }
+  .block.locked { opacity: .6; }
+  .note-error { color: var(--weak); }
+  .note-ok { color: var(--strong); }
   button {
     font: inherit; border: 1px solid var(--line); background: var(--card);
     color: var(--ink); border-radius: 12px; padding: 12px 14px; width: 100%;
@@ -130,6 +135,11 @@ const state = {
   mockTimer: null,
   topics: [],
   session: null,
+  guest: false,
+  accountId: null,
+  account: null,
+  entitlements: null,
+  notice: '',
 };
 
 async function api(path, options = {}) {
@@ -148,6 +158,19 @@ async function api(path, options = {}) {
 const pct = (value) => `${Math.round((value || 0) * 100)}%`;
 const html = (strings, ...values) => strings.map((s, i) => s + (values[i] ?? '')).join('');
 const statusPill = (status, label) => `<span class="pill ${status}">${label}</span>`;
+const planPill = (entitlements) => entitlements
+  ? `<span class="pill ${entitlements.premium ? 'premium' : 'free'}">${entitlements.label}</span>`
+  : '';
+
+/* Every payload carries the plan and the account, so the header and the Account
+   screen stay right whatever screen asked for the data (PRD §22). */
+function remember(data) {
+  if (!data) return;
+  if ('guest' in data) state.guest = Boolean(data.guest);
+  if ('accountId' in data) state.accountId = data.accountId ?? null;
+  if (data.entitlements) state.entitlements = data.entitlements;
+  if ('account' in data) state.account = data.account;
+}
 
 function setActions(buttons) {
   actions.innerHTML = '';
@@ -155,7 +178,8 @@ function setActions(buttons) {
     const el = document.createElement('button');
     el.className = button.variant === 'primary' ? 'primary' : 'ghost';
     el.textContent = button.label;
-    el.onclick = button.onClick;
+    // never hand the click event to the handler: an argument would be read as an error/screen mode
+    el.onclick = () => button.onClick();
     el.disabled = Boolean(button.disabled);
     actions.appendChild(el);
   });
@@ -170,6 +194,33 @@ function syncFooterSpace() {
 }
 
 window.addEventListener('resize', syncFooterSpace);
+
+/* ------------------------------------------------------------- landing */
+
+/* The first screen for a visitor without a session: the promise, then a choice
+   between the free diagnostic and an account (PRD §6, §7). */
+function showLanding() {
+  headerMeta.textContent = '';
+  app.innerHTML = html`
+    <div class="card">
+      <h2>Pass the exam by fixing one mistake at a time</h2>
+      <p class="muted">CSCA Prep finds out where you stand, builds a daily plan around your exam date,
+        and turns every wrong answer into a micro-lesson plus a second question on the same skill.</p>
+      <div class="label">What you get straight away</div>
+      <ul class="muted">
+        <li>A diagnostic and a roadmap to your exam date</li>
+        <li>A daily plan that notices when you miss a day</li>
+        <li>Explained mistakes, micro-lessons and twin questions</li>
+        <li>Timed mock papers with a full review afterwards</li>
+      </ul>
+      <p class="muted">Free: the diagnostic, the whole practice loop and the first two mock papers.</p>
+    </div>`;
+  setActions([
+    { label: 'Start the free diagnostic', variant: 'primary', onClick: () => showOnboarding() },
+    { label: 'Create an account', onClick: () => showAuth('signup') },
+    { label: 'I already have an account', onClick: () => showAuth('login') },
+  ]);
+}
 
 /* ------------------------------------------------------------- onboarding */
 
@@ -200,8 +251,14 @@ function showOnboarding(error) {
         <option value="60">60 min</option>
         <option value="90">90+ min</option>
       </select>
-    </div>`;
-  setActions([{
+    </div>
+    ${state.guest && !state.accountId ? html`
+      <div class="card">
+        <p class="muted">You are browsing as a guest: the plan and the mock history stay in this browser.
+          <button class="chip" id="to-signup">Create an account</button></p>
+      </div>` : ''}`;
+
+  const buttons = [{
     label: 'Continue to diagnostic',
     variant: 'primary',
     onClick: async () => {
@@ -218,7 +275,169 @@ function showOnboarding(error) {
         startDiagnostic();
       } catch (e) { showOnboarding(e.message); }
     },
-  }]);
+  }];
+  if (!state.guest && !state.accountId) {
+    buttons.push({ label: 'Continue as a guest', onClick: continueAsGuest });
+  }
+  if (!state.accountId) {
+    buttons.push({ label: 'I already have an account', onClick: () => showAuth('login') });
+  }
+  setActions(buttons);
+
+  const toSignup = document.getElementById('to-signup');
+  if (toSignup) toSignup.onclick = () => showAuth('signup');
+}
+
+/* -------------------------------------------------- accounts (PRD §6, §22) */
+
+/* Guests get the loop without signing up; an account keeps it (PRD §7). */
+async function continueAsGuest() {
+  try {
+    await api('/api/session/guest', { method: 'POST' });
+    state.guest = true;
+    showOnboarding();
+  } catch (e) { showOnboarding(e.message); }
+}
+
+function showAuth(mode = 'signup', error = '') {
+  headerMeta.textContent = '';
+  const signup = mode === 'signup';
+  app.innerHTML = html`
+    <div class="card">
+      <h2>${signup ? 'Create your account' : 'Welcome back'}</h2>
+      <p class="muted">${signup
+        ? 'An account keeps your plan, your mastery and your mock history, and it is where the plan lives.'
+        : 'Log in to pick up exactly where you left off.'}</p>
+      ${error ? `<p class="muted note-error">${error}</p>` : ''}
+      <div class="label">Email</div>
+      <input id="a-email" type="email" autocomplete="email" placeholder="you@example.com"
+        style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+      <div class="label">Password</div>
+      <input id="a-password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}"
+        placeholder="At least 8 characters"
+        style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+      <p class="muted">${signup
+        ? 'Signing up never throws away work you have already done in this browser.'
+        : 'One account keeps one session, so opening the app elsewhere lands you in the same place.'}</p>
+    </div>`;
+  setActions([
+    { label: signup ? 'Create account' : 'Log in', variant: 'primary', onClick: () => submitAuth(mode) },
+    {
+      label: signup ? 'I already have an account' : 'Create an account instead',
+      onClick: () => showAuth(signup ? 'login' : 'signup'),
+    },
+    { label: 'Back', onClick: () => (state.guest || state.accountId ? loadHome() : showLanding()) },
+  ]);
+}
+
+async function submitAuth(mode) {
+  const email = (document.getElementById('a-email').value || '').trim();
+  const password = document.getElementById('a-password').value || '';
+  if (!email || !password) return showAuth(mode, 'Enter your email and a password.');
+  try {
+    await api(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify({ email, password }) });
+    state.notice = mode === 'signup'
+      ? 'Account created. Your progress so far is saved.'
+      : 'Signed in.';
+    await loadHome();
+  } catch (e) {
+    showAuth(mode, e.message);
+  }
+}
+
+async function doLogout() {
+  try {
+    await api('/api/auth/logout', { method: 'POST' });
+  } catch (e) { /* the cookie is the only thing that matters here */ }
+  state.account = null;
+  state.accountId = null;
+  state.guest = false;
+  state.notice = 'Logged out. Your work stays on the account.';
+  showLanding();
+}
+
+/* The Account screen: who you are, what your plan unlocks, and the switch
+   between the two plans (PRD §22 — payments are Phase 3). */
+async function showAccount() {
+  const data = await api('/api/account');
+  const ent = data.entitlements;
+  const account = data.account;
+  remember({ guest: data.guest, entitlements: ent, account });
+  headerMeta.textContent = 'Account';
+  const since = account && account.memberSince
+    ? new Date(account.memberSince * 1000).toLocaleDateString()
+    : null;
+
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row"><h2>${account ? account.email : 'Guest'}</h2>${planPill(ent)}</div>
+      <p class="muted">${account
+        ? `Signed in${since ? ` since ${since}` : ''}. ${ent.premium
+          ? 'Premium is active: the whole library and the full mistake history are open.'
+          : `Free plan: ${ent.mockPapers} mock papers and the last ${ent.mistakeHistory} mistakes.`}`
+        : 'No account yet. Everything you do works, but it lives in this browser only — a cleared cache is a lost plan.'}</p>
+      ${state.notice ? `<p class="muted note-ok">${state.notice}</p>` : ''}
+    </div>
+
+    <div class="card">
+      <h2>Your numbers</h2>
+      <p class="muted">${data.progress.answered} questions answered · ${data.progress.correct} correct ·
+        accuracy ${pct(data.progress.accuracy)}</p>
+      <p class="muted">Mock papers: ${data.mocks.attempts
+        ? `${data.mocks.attempts} taken · best ${data.mocks.bestScore}%`
+        : 'none yet'} · ${data.mocks.unlocked} of ${data.mocks.available} unlocked</p>
+      ${data.profile ? `<p class="muted">Target ${data.profile.targetScore}/100 · exam ${data.profile.examDate}</p>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="row"><h2>Plan</h2><span class="muted">${ent.premium ? 'active' : `$${ent.price} / month`}</span></div>
+      <div class="label">${ent.premium ? 'Premium includes' : 'Premium adds'}</div>
+      <ul class="muted">${(ent.benefits || []).map((benefit) => `<li>${benefit}</li>`).join('')}</ul>
+      ${ent.premium
+        ? '<button class="ghost" id="plan-downgrade">Switch back to Free</button>'
+        : `<button class="primary" id="plan-upgrade">Upgrade — $${ent.price}/month</button>`}
+      <p class="muted">The free plan keeps the diagnostic, the daily plan, the mistake loop and the first
+        ${ent.mockPapers || 2} mock papers. Nothing here is a trial.</p>
+    </div>
+
+    ${account
+      ? '<div class="card"><button class="ghost" id="logout">Log out on this device</button></div>'
+      : html`
+        <div class="card">
+          <button class="primary" id="to-auth">Create an account</button>
+          <button class="ghost" id="to-login">I already have an account</button>
+        </div>`}`;
+
+  const upgrade = document.getElementById('plan-upgrade');
+  if (upgrade) upgrade.onclick = () => changePlan('premium', showAccount);
+  const downgrade = document.getElementById('plan-downgrade');
+  if (downgrade) downgrade.onclick = () => changePlan('free', showAccount);
+  const logoutButton = document.getElementById('logout');
+  if (logoutButton) logoutButton.onclick = () => doLogout();
+  const toAuth = document.getElementById('to-auth');
+  if (toAuth) toAuth.onclick = () => showAuth('signup');
+  const toLogin = document.getElementById('to-login');
+  if (toLogin) toLogin.onclick = () => showAuth('login');
+
+  const buttons = [];
+  if (data.profile) buttons.push({ label: 'Back to plan', variant: 'primary', onClick: loadHome });
+  else buttons.push({ label: 'Back', variant: 'primary', onClick: () => (state.guest ? showOnboarding() : showLanding()) });
+  if (!account) buttons.push({ label: 'Log in', onClick: () => showAuth('login') });
+  setActions(buttons);
+}
+
+async function changePlan(plan, then) {
+  state.notice = '';
+  try {
+    const data = await api('/api/account/plan', { method: 'POST', body: JSON.stringify({ plan }) });
+    state.notice = data.entitlements.premium
+      ? 'Premium is on. The whole mock library is open.'
+      : 'Back on the free plan.';
+    await then();
+  } catch (e) {
+    state.notice = '';
+    app.insertAdjacentHTML('afterbegin', `<div class="card"><p class="muted note-error">${e.message}</p></div>`);
+  }
 }
 
 /* ------------------------------------------------------------- diagnostic */
@@ -341,12 +560,14 @@ function showResults(data) {
 
 async function loadHome() {
   const data = await api('/api/state');
+  remember(data);
+  if (data.stage === 'landing') return showLanding();
   if (data.stage === 'onboarding') return showOnboarding();
   const plan = data.plan;
   const mastery = data.mastery;
   const topics = Object.values(mastery.topics || {});
   const weakest = topics.filter((topic) => topic.attempts).sort((a, b) => a.score - b.score)[0];
-  headerMeta.textContent = `${data.daysLeft} days to exam`;
+  headerMeta.textContent = `${data.entitlements.label} · ${data.daysLeft} days to exam`;
 
   app.innerHTML = html`
     <div class="card">
@@ -378,7 +599,9 @@ async function loadHome() {
       <button class="ghost" onclick="showRoadmap()">View roadmap</button>
       <button class="ghost" onclick="showProgress()">View progress</button>
       <button class="ghost" onclick="showTopics()">Practise a topic</button>
-      <button class="ghost" onclick="showMocks()">Mock tests${data.mocks.attempts ? ` · best ${data.mocks.bestScore}%` : ''}</button>
+      <button class="ghost" onclick="showMocks()">Mock tests · ${data.mocks.unlocked}/${data.mocks.available}${
+        data.mocks.attempts ? ` · best ${data.mocks.bestScore}%` : ''}</button>
+      <button class="ghost" onclick="showAccount()">Account · ${data.account ? data.account.email : 'guest'}</button>
       <button class="ghost" onclick="missedDay()">I missed a day</button>
     </div>`;
 
@@ -755,26 +978,34 @@ function renderMockClock() {
 async function showMocks() {
   stopMockTimer();
   const data = await api('/api/mocks');
+  remember(data);
   const history = (data.mocks.history || []).slice().reverse();
+  const locked = data.papers.filter((paper) => paper.locked);
   headerMeta.textContent = 'Mock tests';
   app.innerHTML = html`
     <div class="card">
       <h2>Mock tests</h2>
       <p class="muted">Full exam simulation: a timer, no hints, a score and a full review afterwards.
         ${data.mocks.attempts ? `Best score so far: ${data.mocks.bestScore}%.` : 'Your mistakes from a mock go straight into the next daily plan.'}</p>
+      <p class="muted">${data.mocks.unlocked} of ${data.mocks.available} papers unlocked${locked.length
+        ? ` · ${planPill(data.entitlements)} opens the rest` : ''}</p>
       ${data.papers.map((paper) => html`
-        <div class="block">
+        <div class="block ${paper.locked ? 'locked' : ''}">
           <div class="row">
             <b>${paper.title}</b>
-            <span class="muted">${paper.questionCount} q · ${paper.durationMinutes} min</span>
+            <span class="muted">${paper.locked ? 'Premium' : `${paper.questionCount} q · ${paper.durationMinutes} min`}</span>
           </div>
           <div class="meta muted">${paper.description}</div>
-          <div class="meta muted">${paper.attempts
-            ? `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`
-            : 'Not taken yet'}</div>
-          <button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
-            ${paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
-          </button>
+          <div class="meta muted">${paper.locked
+            ? 'Part of the complete library. The free plan keeps the first two papers.'
+            : (paper.attempts
+              ? `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`
+              : 'Not taken yet')}</div>
+          ${paper.locked
+            ? '<button class="ghost" style="margin-top:8px" onclick="showAccount()">Unlock with Premium</button>'
+            : `<button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
+                 ${paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
+               </button>`}
         </div>`).join('')}
     </div>
     ${history.length ? html`
@@ -790,7 +1021,18 @@ async function showMocks() {
             <button class="ghost" style="margin-top:8px" onclick="showMockReview('${item.id}')">Review answers</button>
           </div>`).join('')}
       </div>` : ''}`;
-  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  const buttons = [];
+  if (locked.length) {
+    buttons.push({
+      label: `Unlock all ${data.mocks.available} papers · Premium`,
+      variant: 'primary',
+      onClick: () => changePlan('premium', showMocks),
+    });
+    buttons.push({ label: 'Back to plan', onClick: loadHome });
+  } else {
+    buttons.push({ label: 'Back to plan', variant: 'primary', onClick: loadHome });
+  }
+  setActions(buttons);
 }
 
 async function startMock(paperId) {
@@ -1018,8 +1260,10 @@ const scorePercent = (item) => (item && item.maxScore ? Math.round((item.score /
 
 async function showProgress() {
   const data = await api('/api/analytics');
+  remember(data);
   const trend = data.trend || { points: [], direction: 'flat', delta: 0, headline: '' };
   const history = (data.mocks && data.mocks.history) || [];
+  const depth = data.depth || { locked: false, mistakeTypes: [], difficulty: [], limit: null, reason: null };
   const best = history.slice().sort((a, b) => b.score / (b.maxScore || 1) - a.score / (a.maxScore || 1))[0];
   const last = history[history.length - 1];
   const weak = (data.weakTopics || [])[0] || (data.topics || [])[0];
@@ -1027,7 +1271,7 @@ async function showProgress() {
 
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>Am I improving?</h2>${trendBadge(trend)}</div>
+      <div class="row"><h2>Am I improving?</h2><div>${planPill(data.entitlements)} ${trendBadge(trend)}</div></div>
       <div class="row">
         <div><div class="label">Accuracy</div><div class="big">${pct(data.accuracy)}</div></div>
         <div style="text-align:right">
@@ -1099,8 +1343,32 @@ async function showProgress() {
         : '<p class="muted">Answer a few questions and topic mastery appears here.</p>'}
     </div>
 
+    ${depth.locked ? html`
+      <div class="card">
+        <div class="row"><h2>Mistake breakdown</h2>${planPill({ label: 'Premium', premium: true })}</div>
+        <p class="muted">${depth.reason || 'Deeper mistake analytics is part of Premium.'}</p>
+        <p class="muted">Premium shows what kind of mistakes you make — sign slips, guessed answers, gaps in a
+          skill — and how accuracy splits across easy, medium and hard questions. On the free plan you still
+          get every headline number, the mistake lessons and the twin questions.</p>
+        <button class="primary" id="unlock-depth">Unlock with Premium</button>
+      </div>` : html`
+      <div class="card">
+        <h2>Mistake breakdown</h2>
+        ${(depth.mistakeTypes || []).length ? html`
+          <div class="label">By type</div>
+          <table>${depth.mistakeTypes.map((row) => html`
+            <tr><td>${row.label}</td><td>${row.count}</td></tr>`).join('')}</table>` : ''}
+        ${(depth.difficulty || []).length ? html`
+          <div class="label">By difficulty</div>
+          <table>${depth.difficulty.map((row) => html`
+            <tr><td>${row.difficulty}</td>
+              <td>${pct(row.accuracy)} of ${row.answered}</td></tr>`).join('')}</table>` : ''}
+        ${(depth.mistakeTypes || []).length || (depth.difficulty || []).length
+          ? '' : '<p class="muted">Answer a few questions and the shape of your mistakes appears here.</p>'}
+      </div>`}
+
     <div class="card">
-      <h2>Recent mistakes</h2>
+      <h2>Recent mistakes${depth.limit != null ? ` · last ${depth.limit}` : ''}</h2>
       ${(data.recentMistakes || []).length ? data.recentMistakes.map((item) => html`
         <div class="block">
           <div class="row"><b>${item.skill.replace(/_/g, ' ')}</b>
@@ -1108,12 +1376,16 @@ async function showProgress() {
           <div class="meta muted">${clip(item.question, 110)}</div>
           <div class="meta muted">You chose ${item.chosen ?? 'nothing'} · correct: ${item.correctAnswer ?? '—'}</div>
         </div>`).join('') : '<p class="muted">No mistakes recorded yet.</p>'}
+      ${depth.limit != null ? `<p class="muted">The free plan keeps the last ${depth.limit} mistakes.
+        Premium keeps the whole history.</p>` : ''}
     </div>`;
   app.querySelectorAll('[data-topic]').forEach((button) => {
     button.onclick = () => showTopicSetup(button.dataset.topic);
   });
   const openMocks = document.getElementById('open-mocks');
   if (openMocks) openMocks.onclick = showMocks;
+  const unlockDepth = document.getElementById('unlock-depth');
+  if (unlockDepth) unlockDepth.onclick = () => changePlan('premium', showProgress);
 
   const buttons = [];
   if (weak) buttons.push({ label: `Drill ${weak.key}`, variant: 'primary', onClick: () => showTopicSetup(weak.key) });
@@ -1121,6 +1393,10 @@ async function showProgress() {
   buttons.push(history.length
     ? { label: 'Back to plan', onClick: loadHome }
     : { label: 'Take a mock test', onClick: showMocks });
+  const lockedPapers = (data.mocks && data.mocks.lockedPapers) || [];
+  if (lockedPapers.length || depth.locked) {
+    buttons.push({ label: 'Unlock Premium', onClick: () => changePlan('premium', showProgress) });
+  }
   setActions(buttons);
 }
 
@@ -1146,7 +1422,9 @@ async function showRoadmap() {
 (async function boot() {
   try {
     const data = await api('/api/state');
-    if (data.stage === 'onboarding') showOnboarding();
+    remember(data);
+    if (data.stage === 'landing') showLanding();
+    else if (data.stage === 'onboarding') showOnboarding();
     else loadHome();
   } catch (error) {
     app.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="muted">${error.message}</p></div>`;

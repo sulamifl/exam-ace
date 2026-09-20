@@ -7,7 +7,7 @@ Run it:
 
 The HTTP layer is intentionally thin: every rule lives in the engine modules, so
 the API only validates input, calls a ``Session`` method and stores the result.
-No authentication yet — that is Phase 2 in PRD §35.
+Accounts and the free/premium split (PRD §6, §22) follow the same shape.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
+from . import plans
+from .accounts import AccountError, UserStore
 from .content import ContentBank
 from .loop import Session
 from .practice import select
@@ -32,6 +34,7 @@ COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA preparation")
 bank = ContentBank.load()
 store = SessionStore(bank)
+users = UserStore()
 
 
 # --------------------------------------------------------------- schemas
@@ -79,6 +82,15 @@ class CompleteBlockPayload(BaseModel):
     kind: str
 
 
+class Credentials(BaseModel):
+    email: str
+    password: str
+
+
+class PlanPayload(BaseModel):
+    plan: str = Field(..., examples=["premium"])
+
+
 # --------------------------------------------------------------- session
 
 
@@ -97,6 +109,16 @@ def get_session(request: Request, response: Response) -> Session:
 
 def _save(session: Session) -> None:
     store.save(session)
+
+
+def _account(session: Session):
+    """The account behind this session, if the student has one."""
+    return users.get(session.account_id)
+
+
+def _premium_required(error: plans.PremiumRequired) -> HTTPException:
+    """402: the answer is "this exists, but not on your plan" (PRD §22)."""
+    return HTTPException(status_code=402, detail=error.reason)
 
 
 # --------------------------------------------------------------- routes
@@ -122,8 +144,84 @@ def health() -> dict:
 @app.get("/api/state")
 def state(session: Session = Depends(get_session)) -> dict:
     payload = session.state()
+    account = _account(session)
+    payload["account"] = account.public() if account else None
     _save(session)
     return payload
+
+
+# --------------------------------------------------------- accounts (PRD §6)
+
+
+@app.post("/api/session/guest")
+def start_as_guest(session: Session = Depends(get_session)) -> dict:
+    """Start the loop without signing up (PRD §7)."""
+    session.start_as_guest()
+    _save(session)
+    return session.state()
+
+
+@app.post("/api/auth/signup")
+def signup(payload: Credentials, session: Session = Depends(get_session)) -> dict:
+    """Create an account and hand it the current session, so the work so far stays."""
+    try:
+        account = users.signup(payload.email, payload.password, session.id)
+    except AccountError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    session.attach_account(account.id, account.plan)
+    _save(session)
+    return {"account": account.public(), "state": session.state()}
+
+
+@app.post("/api/auth/login")
+def login(payload: Credentials, response: Response, session: Session = Depends(get_session)) -> dict:
+    """Log in and continue on the account's own session (PRD §7, returning user)."""
+    try:
+        account = users.login(payload.email, payload.password)
+    except AccountError as error:
+        raise HTTPException(status_code=401, detail=str(error)) from error
+    target = store.get_or_create(account.session_id)
+    if target.id != session.id:
+        response.set_cookie(
+            COOKIE_NAME,
+            target.id,
+            max_age=COOKIE_MAX_AGE,
+            httponly=True,
+            samesite="lax",
+        )
+    if account.session_id != target.id:
+        account = users.attach_session(account, target.id)
+    target.attach_account(account.id, account.plan)
+    _save(target)
+    return {"account": account.public(), "state": target.state()}
+
+
+@app.post("/api/auth/logout")
+def logout(response: Response) -> dict:
+    """Forget the cookie. The account's session file stays where it is."""
+    response.delete_cookie(COOKIE_NAME)
+    return {"ok": True}
+
+
+@app.get("/api/account")
+def account(session: Session = Depends(get_session)) -> dict:
+    """The Account screen: identity, plan, plan limits and this student's numbers."""
+    record = _account(session)
+    return session.account_payload(record.public() if record else None)
+
+
+@app.post("/api/account/plan")
+def set_plan(payload: PlanPayload, session: Session = Depends(get_session)) -> dict:
+    """Switch plan. Payments are Phase 3 (PRD §35), so this is the whole upgrade."""
+    record = _account(session)
+    if record is None:
+        raise HTTPException(status_code=401, detail="Create an account to change your plan.")
+    if payload.plan not in plans.PLANS:
+        raise HTTPException(status_code=400, detail=f"Unknown plan: {payload.plan}")
+    record = users.set_plan(record, payload.plan)
+    session.attach_account(record.id, record.plan)
+    _save(session)
+    return session.account_payload(record.public())
 
 
 @app.post("/api/onboarding")
@@ -202,7 +300,14 @@ def answer(payload: AnswerPayload, session: Session = Depends(get_session)) -> d
 
 @app.get("/api/mocks")
 def mock_library(session: Session = Depends(get_session)) -> dict:
-    return {"papers": session.mock_papers(), "mocks": session.mocks_summary()}
+    """The library, each paper marked with whether this plan unlocks it (PRD §12, §22)."""
+    return {
+        "papers": session.mock_papers(),
+        "mocks": session.mocks_summary(),
+        "entitlements": session.entitlements(),
+        "guest": session.guest,
+        "accountId": session.account_id,
+    }
 
 
 @app.get("/api/mocks/attempts/{attempt_id}")
@@ -217,6 +322,8 @@ def mock_review(attempt_id: str, session: Session = Depends(get_session)) -> dic
 def mock_paper(paper_id: str, session: Session = Depends(get_session)) -> dict:
     try:
         return session.start_mock(paper_id)
+    except plans.PremiumRequired as error:
+        raise _premium_required(error) from error
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
 
@@ -229,6 +336,8 @@ def submit_mock(paper_id: str, payload: MockSubmission, session: Session = Depen
             [answer.model_dump() for answer in payload.answers],
             payload.elapsed,
         )
+    except plans.PremiumRequired as error:
+        raise _premium_required(error) from error
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     _save(session)
