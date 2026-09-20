@@ -10,6 +10,11 @@ Core loop:
 
 Diagnostic → Roadmap → Daily Plan → Practice → Mistake → Micro-lesson → Similar Question → Mastery
 
+Alongside the loop: full-length timed mock exams from `content/mock-test-*.json`, a
+topic drill for attacking one weak area on demand, and a Progress screen that
+answers "am I improving?" — accuracy trend, mock scores, weakest topics, the
+recent mistakes and the countdown to exam day.
+
 ## Documentation
 
 - `PRD.md` — product requirements and MVP specification
@@ -105,5 +110,8 @@ notation using only the bundled `Arial Unicode` system font.
 
 MVP — in development. Phase 1 (the personalised practice vertical slice) works end
 to end: onboarding, diagnostic, roadmap, daily plan, practice, the mistake loop
-with micro-lessons and twin questions, and mastery tracking. Phase 2 (accounts,
-mock exams, spaced repetition) is next.
+with micro-lessons and twin questions, and mastery tracking.
+
+Phase 2 is in progress: timed mock exams with per-question review, topic drills and
+the basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes) are
+in. Accounts and profiles are next, then spaced repetition and the AI mentor hooks.

@@ -30,8 +30,10 @@ and coming back later shows an updated plan. No database and no login yet.
 | [`mastery.py`](mastery.py) | Topic/skill mastery, weak · developing · strong | §17 |
 | [`mistakes.py`](mistakes.py) | Mistake classification rules and answer feedback | §13, §14 |
 | [`practice.py`](practice.py) | Deterministic question selection by priority | §11, §27 |
+| [`mocks.py`](mocks.py) | Full-length papers: assembly, scoring, per-question review | §15 |
 | [`diagnostic.py`](diagnostic.py) | Diagnostic scoring, gap to target, intensity | §9 |
 | [`roadmap.py`](roadmap.py) | Week-by-week roadmap weighted by weakness and exam weight | §18 |
+| [`analytics.py`](analytics.py) | "Am I improving?" trend, weak spots, mock history, recent mistakes | §21 |
 | [`planner.py`](planner.py) | Daily plan blocks and missed-day recalculation | §19, §28 |
 | [`loop.py`](loop.py) | Session state machine tying it all together | §13, §38 |
 | [`store.py`](store.py) | JSON persistence of sessions | §37 |
@@ -75,6 +77,10 @@ python3 -m pytest tests -q
 
 * [`tests/test_engine.py`](../tests/test_engine.py) — mastery, classification,
   selection, diagnostic, roadmap, plan, the whole loop, store round-trip.
+* [`tests/test_mocks.py`](../tests/test_mocks.py) — paper assembly, timer
+  scoring, review, and the mock endpoints.
+* [`tests/test_analytics.py`](../tests/test_analytics.py) — the trend windows,
+  weak-spot ordering, mistake feed and the analytics endpoint.
 * [`tests/test_api.py`](../tests/test_api.py) — the HTTP path the UI walks,
   including validation, cookie-based resume and missed-day persistence.
 
@@ -89,13 +95,18 @@ python3 -m pytest tests -q
 | GET | `/api/next` | The single next task |
 | GET | `/api/practice` | Targeted selection: `topic`, `difficulty`, `count` |
 | POST | `/api/answer` | Submit an answer, get the full mistake loop payload |
+| GET | `/api/mocks` | Mock library: the papers + what has been attempted |
+| GET | `/api/mocks/{paper_id}` | One paper, answers stripped |
+| POST | `/api/mocks/{paper_id}/submit` | Score a mock; every answer becomes an attempt |
+| GET | `/api/mocks/attempts/{attempt_id}` | Per-question review of a finished mock |
 | GET | `/api/plan` | Today's plan |
 | POST | `/api/plan/complete` | Mark a block done |
 | POST | `/api/plan/missed-day` | Recalculate after missed days |
 | GET | `/api/mastery` | Topic/skill mastery + progress counters |
+| GET | `/api/analytics` | Trend, mock scores, weak spots, recent mistakes |
 | GET | `/api/roadmap` | Week-by-week roadmap |
 
 ## Not built yet
 
-Phase 2 of PRD §35: authentication and profiles, mock exams (the papers already
-exist in `content/`), spaced-repetition scheduling, and the AI mentor hooks.
+Phase 2 of PRD §35: authentication and profiles, spaced-repetition scheduling,
+and the AI mentor hooks.

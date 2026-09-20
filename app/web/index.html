@@ -95,6 +95,11 @@
   }
   .chip.on { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
   td .chip { margin-bottom: 0; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 58px; margin: 12px 0 4px; }
+  .spark > i { flex: 1; background: var(--accent); opacity: .3; border-radius: 4px 4px 0 0; }
+  .spark > i.now { opacity: 1; }
+  .spark-axis { display: flex; gap: 4px; font-size: 11px; color: var(--muted); }
+  .spark-axis > span { flex: 1; text-align: center; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   td { padding: 7px 0; border-bottom: 1px solid var(--line); }
   td:last-child { text-align: right; }
@@ -997,39 +1002,126 @@ async function showMockReview(attemptId, onlyMistakes = true) {
 
 /* ------------------------------------------------------------- progress */
 
+const clip = (value, limit) => {
+  const text = value || '';
+  return text.length > limit ? `${text.slice(0, limit)}…` : text;
+};
+
+const trendBadge = (trend) => {
+  const points = Math.abs(Math.round((trend.delta || 0) * 100));
+  if (trend.direction === 'up') return `<span class="pill strong">up ${points} pts</span>`;
+  if (trend.direction === 'down') return `<span class="pill weak">down ${points} pts</span>`;
+  return '<span class="pill">steady</span>';
+};
+
+const scorePercent = (item) => (item && item.maxScore ? Math.round((item.score / item.maxScore) * 100) : 0);
+
 async function showProgress() {
-  const data = await api('/api/mastery');
-  const topics = Object.values(data.topics || {});
-  const skills = Object.values(data.skills || {}).filter((skill) => skill.attempts)
-    .sort((a, b) => a.score - b.score).slice(0, 6);
+  const data = await api('/api/analytics');
+  const trend = data.trend || { points: [], direction: 'flat', delta: 0, headline: '' };
+  const history = (data.mocks && data.mocks.history) || [];
+  const best = history.slice().sort((a, b) => b.score / (b.maxScore || 1) - a.score / (a.maxScore || 1))[0];
+  const last = history[history.length - 1];
+  const weak = (data.weakTopics || [])[0] || (data.topics || [])[0];
+  const peak = 52;
+
   app.innerHTML = html`
     <div class="card">
-      <h2>Progress</h2>
-      <p class="muted">${data.progress.answered} answered · ${pct(data.progress.accuracy)} accuracy ·
-        ${data.progress.mistakes} mistakes</p>
-      <table id="progress-topics">
-        ${topics.map((topic) => html`
-          <tr><td>${topic.key}</td>
-            <td>${pct(topic.score)} ${statusPill(topic.status, topic.statusLabel)}</td>
-            <td><button class="chip" data-topic="${topic.key}">Drill</button></td></tr>`).join('')}
-      </table>
-      <p class="muted">Drill a topic to attack it directly — answers still feed mastery, mistakes and the daily plan.</p>
+      <div class="row"><h2>Am I improving?</h2>${trendBadge(trend)}</div>
+      <div class="row">
+        <div><div class="label">Accuracy</div><div class="big">${pct(data.accuracy)}</div></div>
+        <div style="text-align:right">
+          <div class="label">Exam in</div>
+          <div class="big">${data.daysLeft != null ? `${data.daysLeft}d` : '—'}</div>
+        </div>
+      </div>
+      <p class="muted">${data.correct} / ${data.answered} correct · ${data.mistakes} mistakes ·
+        target ${data.targetScore ?? '—'}${data.examDate ? ` · ${data.examDate}` : ''}</p>
+      ${trend.points.length ? html`
+        <div class="spark">
+          ${trend.points.map((point, index) => `<i class="${index === trend.points.length - 1 ? 'now' : ''}"
+            style="height:${Math.max(6, Math.round(point.accuracy * peak))}px"></i>`).join('')}
+        </div>
+        <div class="spark-axis">${trend.points.map((point) => `<span>${point.label}</span>`).join('')}</div>` : ''}
+      <p class="muted">${trend.headline}</p>
     </div>
+
     <div class="card">
-      <h2>Weakest skills</h2>
-      <table>
-        ${skills.map((skill) => html`
-          <tr><td>${skill.key.replace(/_/g, ' ')}</td>
-            <td>${pct(skill.score)} ${statusPill(skill.status, skill.statusLabel)}</td></tr>`).join('')}
-      </table>
-      ${data.repeatedConcepts?.length ? html`
+      <h2>Mock scores</h2>
+      ${history.length ? html`
+        <div class="row">
+          <div><div class="label">Best</div><div class="big">${scorePercent(best)}%</div></div>
+          <div style="text-align:right"><div class="label">Last</div><div class="big">${scorePercent(last)}%</div></div>
+        </div>
+        <p class="muted">${history.length} of ${data.mocks.available} papers taken ·
+          best run ${best.score}/${best.maxScore} points</p>
+        ${history.slice(-3).reverse().map((item) => html`
+          <div class="block">
+            <div class="row"><b>${item.paperId}</b><span class="muted">${item.score} / ${item.maxScore}</span></div>
+            <div class="meta muted">${new Date((item.submittedAt || 0) * 1000).toLocaleDateString()} ·
+              ${item.correct}/${item.total} correct</div>
+          </div>`).join('')}` : html`
+        <p class="muted">No mock test yet. A full paper with a timer is the honest check of where you stand.</p>
+        <button class="ghost" id="open-mocks">Open the mock library</button>`}
+    </div>
+
+    <div class="card">
+      <h2>What to work on next</h2>
+      ${(data.weakTopics || []).length ? data.weakTopics.map((item) => html`
+        <div class="block">
+          <div class="row"><b>${item.key}</b>
+            <span class="muted">${pct(item.score)} ${statusPill(item.status, item.label)}</span></div>
+          <div class="meta muted">${item.attempts} answered · ${item.repeatedMistakes || 0} repeated misses</div>
+          <button class="chip" style="margin-top:8px" data-topic="${item.key}">Drill this topic</button>
+        </div>`).join('') : '<p class="muted">Nothing looks weak right now — keep to the plan and the mock tests.</p>'}
+      ${(data.weakSkills || []).length ? html`
+        <div class="label">Weakest skills</div>
+        <table>
+          ${data.weakSkills.map((item) => html`
+            <tr><td>${item.key.replace(/_/g, ' ')}</td>
+              <td>${pct(item.score)} ${statusPill(item.status, item.statusLabel)}</td></tr>`).join('')}
+        </table>` : ''}
+      ${(data.repeatedConcepts || []).length ? html`
         <div class="label">Repeated mistakes</div>
         <ul>${data.repeatedConcepts.map((concept) => `<li>${concept}</li>`).join('')}</ul>` : ''}
+    </div>
+
+    <div class="card">
+      <h2>Topic mastery</h2>
+      ${(data.topics || []).length ? html`
+        <table id="progress-topics">
+          ${data.topics.map((item) => html`
+            <tr><td>${item.key}</td>
+              <td>${pct(item.score)} ${statusPill(item.status, item.label)}</td>
+              <td><button class="chip" data-topic="${item.key}">Drill</button></td></tr>`).join('')}
+        </table>
+        <p class="muted">Drill a topic to attack it directly — answers still feed mastery, mistakes and the daily plan.</p>`
+        : '<p class="muted">Answer a few questions and topic mastery appears here.</p>'}
+    </div>
+
+    <div class="card">
+      <h2>Recent mistakes</h2>
+      ${(data.recentMistakes || []).length ? data.recentMistakes.map((item) => html`
+        <div class="block">
+          <div class="row"><b>${item.skill.replace(/_/g, ' ')}</b>
+            <span class="muted">${new Date((item.at || 0) * 1000).toLocaleDateString()}</span></div>
+          <div class="meta muted">${clip(item.question, 110)}</div>
+          <div class="meta muted">You chose ${item.chosen ?? 'nothing'} · correct: ${item.correctAnswer ?? '—'}</div>
+        </div>`).join('') : '<p class="muted">No mistakes recorded yet.</p>'}
     </div>`;
-  document.querySelectorAll('#progress-topics [data-topic]').forEach((button) => {
+  app.querySelectorAll('[data-topic]').forEach((button) => {
     button.onclick = () => showTopicSetup(button.dataset.topic);
   });
-  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  const openMocks = document.getElementById('open-mocks');
+  if (openMocks) openMocks.onclick = showMocks;
+
+  const buttons = [];
+  if (weak) buttons.push({ label: `Drill ${weak.key}`, variant: 'primary', onClick: () => showTopicSetup(weak.key) });
+  else buttons.push({ label: 'Back to plan', variant: 'primary', onClick: loadHome });
+  buttons.push(history.length
+    ? { label: 'Back to plan', onClick: loadHome }
+    : { label: 'Take a mock test', onClick: showMocks });
+  setActions(buttons);
 }
 
 async function showRoadmap() {

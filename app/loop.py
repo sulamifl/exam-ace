@@ -18,6 +18,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date
 
+from . import analytics as analytics_module
 from . import diagnostic as diagnostic_module
 from . import mocks, planner, practice
 from . import roadmap as roadmap_module
@@ -454,6 +455,16 @@ class Session:
             "mistakes": total - correct,
             "twinChecks": list(self.twin_checks),
         }
+
+    def analytics(self, today: date | None = None) -> dict:
+        """The Progress screen payload (PRD §21)."""
+        return analytics_module.build(
+            bank=self.bank,
+            attempts=self.attempts,
+            profile=self.profile,
+            mocks=self.mocks_summary(),
+            today=today or date.today(),
+        )
 
     # -- state & persistence ---------------------------------------------
 

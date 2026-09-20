@@ -240,6 +240,11 @@ def mastery(session: Session = Depends(get_session)) -> dict:
     return {**session.mastery().public(), "progress": session.progress()}
 
 
+@app.get("/api/analytics")
+def analytics(session: Session = Depends(get_session)) -> dict:
+    return session.analytics()
+
+
 @app.get("/api/roadmap")
 def roadmap(session: Session = Depends(get_session)) -> dict:
     if session.roadmap is None:
