@@ -169,6 +169,16 @@ daily-plan completion counts days off against it — so a rate can never be read
 without its denominator. It stays a CLI on purpose: an HTTP route over every
 account's data would need an admin identity this MVP does not have.
 
+Monetization is the group where §23 payments changed what the words mean, so it
+splits the Premium accounts instead of summing them. `payingSubscriptions` counts
+the accounts Stripe reports as paid, `localPremium` counts the access the keyless
+plan switch still hands out, and MRR multiplies only the first: a plan handed out
+by hand is a student, not revenue. A `past_due` subscription keeps access while
+Stripe retries the card but is not paid; one with `cancellingAtPeriodEnd` is still
+this month's revenue and next month's churn, which is exactly why the line is
+printed before the money disappears. `is_paid` reads the subscription *status* — a
+status Stripe calls paid — never the mere presence of a subscription id.
+
 ## Tests
 
 ```bash
@@ -188,7 +198,8 @@ python3 -m pytest tests -q
   whole account API, including `402` for a locked paper.
 * [`tests/test_metrics.py`](../tests/test_metrics.py) — the §31 report: the
   activation funnel, engagement per day and per week, the learning deltas, the
-  conversion maths at the launch price, and the CLI.
+  conversion maths at the launch price, the §23 split of Premium into paying,
+  local, cancelling and `past_due` accounts, and the CLI.
 * [`tests/test_billing.py`](../tests/test_billing.py) — §23 end to end against a
   recording provider: signature verification (tampered body, stale timestamp, no
   secret), a paid checkout upgrading the account, a replayed event applying once,

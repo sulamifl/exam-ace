@@ -37,7 +37,13 @@ from pathlib import Path
 
 from . import plans
 from .accounts import DEFAULT_PATH as DEFAULT_USERS, Account, UserStore
+from .billing import ACTIVE_STATUSES
 from .store import DEFAULT_DIR as DEFAULT_SESSIONS
+
+#: ``ACTIVE_STATUSES`` is the *access* rule and includes ``past_due``, because a
+#: student must not lose Premium to a bank hiccup on renewal day. Revenue is the
+#: stricter question, so it asks for the statuses Stripe itself calls paid.
+PAID_STATUSES = frozenset(ACTIVE_STATUSES - {"past_due"})
 
 #: A session needs at least this many practice answers before its first half and
 #: its second half say anything about improvement.
@@ -276,12 +282,32 @@ def learning(sessions: list[dict]) -> list[dict]:
 # --------------------------------------------------------------- monetization
 
 
+def is_paid(account) -> bool:
+    """Whether money actually moved for this account's subscription (PRD §23).
+
+    A ``stripe_subscription_id`` alone is not enough: a subscription that lapsed
+    keeps the status of its last failure, and only the statuses Stripe calls paid
+    mean the money arrived. ``None`` — an account that is not there at all — pays
+    nothing.
+    """
+    if account is None:
+        return False
+    status = (account.subscription_status or "").lower()
+    return bool(account.stripe_subscription_id) and status in PAID_STATUSES
+
+
 def monetization(accounts: list, sessions: list[dict], now: float | None = None) -> list[dict]:
-    """Conversion, first payment, retention and revenue per user (PRD §23)."""
+    """Conversion, first payment, retention and revenue per user (PRD §23, §31)."""
     now = float(now if now is not None else datetime.now(tz=timezone.utc).timestamp())
     premium = [account for account in accounts if plans.is_premium(account.plan)]
+    paid = [account for account in premium if is_paid(account)]
+    local = [account for account in premium if not account.stripe_subscription_id]
+    past_due = [
+        account for account in premium if (account.subscription_status or "").lower() == "past_due"
+    ]
+    cancelling = [account for account in premium if account.cancel_at_period_end]
     paid_at = [float(account.subscribed_at) for account in premium if account.subscribed_at]
-    mrr = round(len(premium) * plans.MONTHLY_PRICE, 2)
+    mrr = round(len(paid) * plans.MONTHLY_PRICE, 2)
 
     by_account: dict[str, float] = {}
     for row in sessions:
@@ -307,7 +333,8 @@ def monetization(accounts: list, sessions: list[dict], now: float | None = None)
             _share(len(premium), len(accounts)),
             "share",
             len(accounts),
-            "Premium accounts over accounts; the manual upgrade of Phase 2 counts the same as a paid one.",
+            "Premium accounts over accounts, whatever opened them: paid and local access are added "
+            "together here, and the two lines below split them.",
         ),
         _metric(
             "activeSubscriptions",
@@ -318,12 +345,49 @@ def monetization(accounts: list, sessions: list[dict], now: float | None = None)
             f"One plan at ${plans.MONTHLY_PRICE} / month (PRD §23).",
         ),
         _metric(
+            "payingSubscriptions",
+            "Paying subscriptions",
+            len(paid),
+            "accounts",
+            len(premium),
+            "The Premium accounts Stripe reports as paid (active or trialing): the only ones that "
+            "are revenue.",
+        ),
+        _metric(
+            "localPremium",
+            "Premium without a subscription",
+            len(local),
+            "accounts",
+            len(premium),
+            "Switched on by hand — the plan switch a server without Stripe keys still allows. Full "
+            "access, no revenue, so it is never counted in MRR.",
+        ),
+        _metric(
+            "cancellingAtPeriodEnd",
+            "Cancelling at the period end",
+            len(cancelling),
+            "accounts",
+            len(premium),
+            "Already stopped, still paid for until the current period ends: expected churn next "
+            "month, revenue this month.",
+        ),
+        _metric(
+            "pastDueSubscriptions",
+            "Past due subscriptions",
+            len(past_due),
+            "accounts",
+            len(premium),
+            "Stripe is retrying the card. Access continues while it does (PRD §23), but the money "
+            "did not arrive, so these are not counted as paying.",
+        ),
+        _metric(
             "mrr",
             "Monthly recurring revenue",
             mrr,
             "USD",
-            len(premium),
-            "Active subscriptions at the launch price; no annual or exam-until plans yet.",
+            len(paid),
+            "Paid subscriptions at the launch price, not every Premium account: local access is not "
+            "revenue. No annual or exam-until plans yet.",
         ),
         _metric(
             "revenuePerUser",
@@ -339,7 +403,9 @@ def monetization(accounts: list, sessions: list[dict], now: float | None = None)
             _day(min(paid_at)) if paid_at else None,
             "date",
             len(paid_at),
-            "The earliest subscription on record." if paid_at else "Nobody has upgraded yet.",
+            "The earliest Premium on record, paid or local."
+            if paid_at
+            else "Nobody has upgraded yet.",
         ),
         _metric(
             "monthlyRetention",
