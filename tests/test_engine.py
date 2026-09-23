@@ -265,13 +265,22 @@ def test_diagnostic_result_matches_the_answers(bank):
     for index, question in enumerate(questions):
         chosen = question.correct_answer if index % 2 == 0 else "__wrong__"
         attempts.append(Attempt.of(question, chosen, 45, 1_000 + index))
-    result = evaluate(bank, profile, attempts)
+    result = evaluate(bank, profile, attempts, today=TODAY)
     assert result.attempts == len(questions)
     assert result.estimated_score == int(round(result.accuracy * 100))
     assert result.gap == profile.target_score - result.estimated_score
     assert result.weak_topics
     assert result.days_left == 60
     assert result.recommended_minutes <= profile.daily_minutes
+
+
+def test_diagnostic_counts_the_days_from_the_date_it_is_given(bank):
+    # The result read the machine clock while the roadmap and the plan took the
+    # injected date, so daysLeft disagreed with the roadmap built from the same
+    # submission as soon as the pinned date in this file went stale.
+    profile = make_profile(days=30)
+    result = evaluate(bank, profile, [], today=TODAY)
+    assert result.days_left == 30
 
 
 # ---------------------------------------------------------------- roadmap

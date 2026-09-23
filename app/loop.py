@@ -126,7 +126,7 @@ class Session:
         self.attempts = list(self.diagnostic_attempts)
         self.diagnostic_done = True
         self.session_ids = []
-        result = diagnostic_module.evaluate(self.bank, self.profile, self.diagnostic_attempts)
+        result = diagnostic_module.evaluate(self.bank, self.profile, self.diagnostic_attempts, today=today)
         self.roadmap = roadmap_module.build(self.bank, self.profile, self.attempts, today=today)
         self.plan = planner.build(self.bank, self.profile, self.attempts, today=today)
         self._touch()

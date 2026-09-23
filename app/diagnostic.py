@@ -7,6 +7,7 @@ target, strong and weak topics, recommended intensity and a roadmap preview hook
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
 from .content import ContentBank
 from .mastery import (
@@ -83,7 +84,18 @@ def _intensity(gap: int, profile: Profile) -> tuple[str, int]:
     return "Maximum — weak topics first, everything else deferred to the last week", profile.daily_minutes
 
 
-def evaluate(bank: ContentBank, profile: Profile, attempts: list[Attempt]) -> DiagnosticResult:
+def evaluate(
+    bank: ContentBank,
+    profile: Profile,
+    attempts: list[Attempt],
+    today: date | None = None,
+) -> DiagnosticResult:
+    """Score the diagnostic attempts.
+
+    ``today`` is injected the same way the roadmap and the plan take it: the three
+    read one date, so ``daysLeft`` in the result cannot disagree with the roadmap
+    built from the same submission.
+    """
     total = len(attempts)
     correct = sum(1 for attempt in attempts if attempt.correct)
     accuracy = correct / total if total else 0.0
@@ -120,7 +132,7 @@ def evaluate(bank: ContentBank, profile: Profile, attempts: list[Attempt]) -> Di
         level_description=LEVEL_DESCRIPTIONS[level],
         recommended_intensity=intensity,
         recommended_minutes=minutes,
-        days_left=profile.days_left(),
+        days_left=profile.days_left(today),
         strong_topics=strong,
         weak_topics=weak[:3],
         topics=topic_rows,
