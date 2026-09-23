@@ -8,119 +8,487 @@
 <title>CSCA Prep</title>
 <style>
   :root {
-    --bg: #f5f6f8;
-    --card: #ffffff;
-    --ink: #16181d;
-    --muted: #6b7280;
-    --line: #e5e7eb;
-    --accent: #2f6df6;
-    --weak: #d64545;
-    --developing: #d98600;
-    --strong: #2e9e5b;
-    --unknown: #8b8f98;
+    --bg: #0B0F19;
+    --card: #131927;
+    --card-hover: #182030;
+    --ink: #F9FAFB;
+    --muted: #94A3B8;
+    --line: #1E293B;
+    --line-light: #2A364F;
+    --accent: #6366F1;
+    --accent-hover: #4F46E5;
+    --accent-soft: rgba(99, 102, 241, 0.15);
+    --secondary-accent: #8B5CF6;
+    --weak: #EF4444;
+    --weak-bg: rgba(239, 68, 68, 0.15);
+    --developing: #F59E0B;
+    --developing-bg: rgba(245, 158, 11, 0.15);
+    --strong: #10B981;
+    --strong-bg: rgba(16, 185, 129, 0.15);
+    --unknown: #64748B;
+    --shadow-sm: 0 2px 4px 0 rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 16px -2px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 16px 24px -4px rgba(0, 0, 0, 0.5);
+    --radius-sm: 8px;
+    --radius: 12px;
+    --radius-lg: 16px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; color-scheme: dark; }
   body {
     margin: 0;
-    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font: 15px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--ink);
-    padding-bottom: 96px;
+    padding-bottom: 110px;
+    -webkit-font-smoothing: antialiased;
   }
   header {
-    position: sticky; top: 0; z-index: 5;
-    background: var(--bg); border-bottom: 1px solid var(--line);
-    padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(11, 15, 25, 0.88);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 20px; display: flex; align-items: center; justify-content: space-between;
   }
-  header h1 { font-size: 17px; margin: 0; }
-  header .days { font-size: 13px; color: var(--muted); }
-  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); }
+  header .days {
+    font-size: 12.5px; font-weight: 600; color: #818CF8;
+    background: rgba(99, 102, 241, 0.18); border: 1px solid rgba(99, 102, 241, 0.3);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 32px; }
   .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 14px; margin-bottom: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: 22px; margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .card h2 { font-size: 15px; margin: 0 0 8px; }
-  .card p { margin: 6px 0; }
-  .muted { color: var(--muted); font-size: 13px; }
-  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .big { font-size: 30px; font-weight: 700; }
+  .card:hover { border-color: var(--line-light); box-shadow: var(--shadow-md); }
+  .card h2 { font-size: 18px; margin: 0 0 10px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); }
+  .card p { margin: 8px 0; color: #CBD5E1; font-size: 14.5px; }
+  .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .big { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--ink); }
   .pill {
-    display: inline-block; padding: 2px 9px; border-radius: 999px;
-    font-size: 12px; font-weight: 600; color: #fff; background: var(--unknown);
+    display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; color: var(--ink); background: #1E293B;
+    white-space: nowrap; border: 1px solid #334155;
   }
-  .pill.weak { background: var(--weak); }
-  .pill.developing { background: var(--developing); }
-  .pill.strong { background: var(--strong); }
-  .pill.premium { background: #7c4dff; }
-  .pill.free { background: var(--unknown); }
+  .pill.weak { background: var(--weak-bg); color: #F87171; border-color: rgba(239, 68, 68, 0.3); }
+  .pill.developing { background: var(--developing-bg); color: #FBBF24; border-color: rgba(245, 158, 11, 0.3); }
+  .pill.strong { background: var(--strong-bg); color: #34D399; border-color: rgba(16, 185, 129, 0.3); }
+  .pill.premium { background: var(--secondary-accent); color: #FFFFFF; border-color: var(--secondary-accent); }
+  .pill.free { background: rgba(99, 102, 241, 0.18); color: #A5B4FC; border: 1px solid rgba(99, 102, 241, 0.35); }
   .block.locked { opacity: .6; }
-  .note-error { color: var(--weak); }
-  .note-ok { color: var(--strong); }
-  /* PRD §30: a dropped connection or an expired session says so, and offers a way back. */
+  .note-error { color: #F87171; font-weight: 500; }
+  .note-ok { color: #34D399; font-weight: 500; }
   #net-banner {
-    display: none; position: sticky; top: 49px; z-index: 4;
-    background: #fff6e6; border-bottom: 1px solid #f2ddb8;
-    padding: 10px 16px; font-size: 13px; color: #8a5a00;
+    display: none; position: sticky; top: 57px; z-index: 9;
+    background: var(--developing-bg); border-bottom: 1px solid rgba(245, 158, 11, 0.4);
+    padding: 10px 20px; font-size: 13px; color: #FBBF24; font-weight: 500;
   }
   #net-banner.show { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   #net-banner span { flex: 1; }
   #net-banner button {
     width: auto; margin: 0; padding: 6px 12px; font-size: 13px;
-    background: #fff; border-color: #f2ddb8; color: #8a5a00; text-align: center;
+    background: #1E293B; border-color: rgba(245, 158, 11, 0.4); color: #FBBF24; text-align: center;
+  }
+  input, select {
+    font: inherit; font-size: 14.5px; color: var(--ink); background: #0F1420;
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px;
+    width: 100%; transition: border-color 0.15s ease, box-shadow 0.15s ease; outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
   }
   button {
-    font: inherit; border: 1px solid var(--line); background: var(--card);
-    color: var(--ink); border-radius: 12px; padding: 12px 14px; width: 100%;
-    text-align: left; margin-bottom: 8px; cursor: pointer;
+    font: inherit; font-size: 14.5px; font-weight: 500; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); border-radius: var(--radius);
+    padding: 12px 16px; width: 100%; text-align: left; margin-bottom: 8px;
+    cursor: pointer; transition: all 0.15s ease; outline: none;
   }
-  button.selected { border-color: var(--accent); background: #eef3ff; }
-  button.correct { border-color: var(--strong); background: #eaf7ef; }
-  button.wrong { border-color: var(--weak); background: #fdeeee; }
+  button:hover:not(:disabled) { border-color: var(--line-light); background: var(--card-hover); }
+  button:active:not(:disabled) { transform: scale(0.99); }
+  button:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25); }
+  button.selected { border-color: var(--accent); background: rgba(99, 102, 241, 0.18); color: #A5B4FC; font-weight: 600; }
+  button.correct { border-color: var(--strong); background: var(--strong-bg); color: #34D399; font-weight: 600; }
+  button.wrong { border-color: var(--weak); background: var(--weak-bg); color: #F87171; font-weight: 600; }
   button.primary {
-    background: var(--accent); border-color: var(--accent); color: #fff;
-    text-align: center; font-weight: 600;
+    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+    border-color: var(--accent); color: #FFFFFF;
+    text-align: center; font-weight: 600; box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
   }
-  button.ghost { text-align: center; color: var(--muted); }
-  button:disabled { opacity: .55; }
-  .bar { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 10px 0 14px; }
-  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
-  .block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+  button.primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+  }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); text-align: center; }
+  button.ghost:hover:not(:disabled) { background: #1E293B; color: var(--ink); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .bar { height: 6px; background: #1E293B; border-radius: 999px; overflow: hidden; margin: 12px 0 16px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); border-radius: 999px; }
+  .block { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
   .block:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
   .block.done { opacity: .55; }
   .block .meta { font-size: 13px; color: var(--muted); }
-  .qtext { font-size: 18px; font-weight: 600; margin: 4px 0 14px; }
-  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-top: 12px; }
-  .timer { font-variant-numeric: tabular-nums; font-weight: 700; }
-  .timer.warn { color: var(--weak); }
+  .qtext { font-size: 18px; font-weight: 600; margin: 4px 0 14px; color: var(--ink); line-height: 1.45; }
+  .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-top: 14px; margin-bottom: 6px; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 700; color: #818CF8; }
+  .timer.warn { color: #F87171; }
   .jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .jump .cell {
-    width: 34px; height: 34px; padding: 0; margin: 0; border-radius: 9px;
-    font-size: 13px; text-align: center; color: var(--muted);
+    width: 36px; height: 36px; padding: 0; margin: 0; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--muted); border: 1px solid var(--line); background: var(--card);
   }
-  .jump .cell.answered { border-color: var(--accent); color: var(--accent); background: #eef3ff; }
-  .jump .cell.current { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 700; }
+  .jump .cell.answered { border-color: rgba(99, 102, 241, 0.4); color: #A5B4FC; background: rgba(99, 102, 241, 0.15); }
+  .jump .cell.current { border-color: var(--accent); background: var(--accent); color: #FFFFFF; font-weight: 700; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4); }
   .footer-actions {
-    position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg);
-    border-top: 1px solid var(--line); padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+    background: rgba(11, 15, 25, 0.9); backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
   }
-  .footer-actions > div { max-width: 560px; margin: 0 auto; }
+  .footer-actions > div { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
   .hidden { display: none !important; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .chip {
-    width: auto; margin: 0; padding: 8px 12px; border-radius: 999px;
-    font-size: 13px; text-align: center; color: var(--muted);
+    width: auto; margin: 0; padding: 6px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 500; color: var(--muted); border: 1px solid var(--line);
+    background: var(--card); cursor: pointer; transition: all 0.15s ease;
   }
-  .chip.on { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
+  .chip:hover { border-color: var(--line-light); color: var(--ink); }
+  .chip.on { border-color: var(--accent); background: var(--accent); color: #FFFFFF; font-weight: 600; }
   td .chip { margin-bottom: 0; }
-  .spark { display: flex; align-items: flex-end; gap: 4px; height: 58px; margin: 12px 0 4px; }
-  .spark > i { flex: 1; background: var(--accent); opacity: .3; border-radius: 4px 4px 0 0; }
-  .spark > i.now { opacity: 1; }
+  .spark { display: flex; align-items: flex-end; gap: 4px; height: 56px; margin: 14px 0 6px; }
+  .spark > i { flex: 1; background: var(--accent); opacity: 0.35; border-radius: 4px 4px 0 0; transition: opacity 0.2s ease, height 0.3s ease; }
+  .spark > i.now { opacity: 1; background: var(--accent); }
   .spark-axis { display: flex; gap: 4px; font-size: 11px; color: var(--muted); }
   .spark-axis > span { flex: 1; text-align: center; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  td { padding: 7px 0; border-bottom: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+  td { padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
   td:last-child { text-align: right; }
-  ul { padding-left: 18px; margin: 6px 0; }
+  ul { padding-left: 20px; margin: 8px 0; }
+  li { margin-bottom: 4px; }
+  code { background: rgba(99, 102, 241, 0.18); color: #A5B4FC; padding: 2px 6px; border-radius: 6px; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+  /* Dashboard layout enhancements */
+  .dash-hero {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.08) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  }
+  .dash-hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: #A5B4FC; background: rgba(99, 102, 241, 0.2); padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(99, 102, 241, 0.4); margin-bottom: 10px;
+  }
+  .dash-hero h2 {
+    font-size: 22px; font-weight: 800; color: var(--ink); margin: 0 0 6px; letter-spacing: -0.025em;
+  }
+  .dash-hero p { margin: 4px 0 16px; color: #CBD5E1; font-size: 14.5px; }
+  .dash-cta-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%); color: #FFFFFF; border: none; font-size: 15px; font-weight: 700;
+    padding: 14px 20px; border-radius: var(--radius); cursor: pointer; transition: all 0.15s ease;
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35); text-align: center; width: 100%;
+  }
+  .dash-cta-btn:hover { background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%); box-shadow: 0 6px 24px rgba(99, 102, 241, 0.5); }
+  .dash-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+  }
+  @media (max-width: 480px) {
+    .dash-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  }
+  .dash-stat-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .dash-stat-card .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .dash-stat-card .stat-value { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); margin: 4px 0 2px; }
+  .dash-stat-card .stat-subtext { font-size: 12px; color: var(--muted); }
+  .weak-card {
+    background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.25); border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 16px;
+  }
+  .quick-links {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+  }
+  .quick-link-btn {
+    width: auto; flex: 1 1 calc(50% - 4px); min-width: 120px; margin: 0; padding: 10px 12px;
+    font-size: 13px; font-weight: 500; text-align: center; border-radius: var(--radius);
+    background: var(--card); border: 1px solid var(--line); color: var(--ink);
+  }
+  .quick-link-btn:hover { border-color: var(--line-light); background: var(--card-hover); }
+
+  /* Daily Plan Component Styling */
+  .daily-plan-header {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .daily-plan-header .title-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px;
+  }
+  .daily-plan-header h1 {
+    font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); margin: 0;
+  }
+  .daily-plan-header .sub-context {
+    font-size: 13.5px; font-weight: 500; color: var(--muted); margin-top: 2px;
+  }
+  .daily-plan-header .motivation-quote {
+    font-size: 13.5px; color: #C7D2FE; margin: 12px 0 14px; padding: 10px 14px;
+    background: rgba(99, 102, 241, 0.12); border-radius: var(--radius-sm); border-left: 3px solid var(--accent);
+    line-height: 1.45; font-weight: 500;
+  }
+  .daily-plan-header .progress-labels {
+    display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--ink);
+  }
+
+  /* Task Cards */
+  .task-list {
+    display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px;
+  }
+  .task-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.15s ease;
+  }
+  .task-card.task-active {
+    border-color: #6366F1;
+    background: linear-gradient(180deg, #131927 0%, #171E30 100%);
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.15);
+  }
+  .task-card.task-done {
+    background: #0F1420;
+    border-color: #1A2333;
+  }
+  .task-card-header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  }
+  .task-num-badge {
+    font-size: 12px; font-weight: 800; color: #A5B4FC; background: rgba(99, 102, 241, 0.2);
+    padding: 3px 8px; border-radius: 6px; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;
+  }
+  .task-card.task-done .task-num-badge {
+    color: #34D399; background: var(--strong-bg);
+  }
+  .task-title {
+    font-size: 16px; font-weight: 700; color: var(--ink); margin: 4px 0 2px; letter-spacing: -0.015em;
+  }
+  .task-card.task-done .task-title {
+    color: #94A3B8;
+  }
+  .task-type-chip {
+    font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: #1E293B; color: var(--muted); border: 1px solid #334155; white-space: nowrap;
+  }
+  .task-meta-line {
+    font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; margin-top: 2px;
+  }
+  .task-reason-box {
+    margin-top: 10px; padding: 8px 12px; background: #0F1420; border-radius: var(--radius-sm);
+    font-size: 13px; color: #94A3B8; border-left: 2px solid #334155;
+  }
+  .task-card.task-active .task-reason-box {
+    background: rgba(99, 102, 241, 0.15); border-left-color: var(--accent); color: #C7D2FE;
+  }
+  .task-card-actions {
+    display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 10px;
+  }
+
+  /* Practice Component Styling */
+  .practice-hero {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.08) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  }
+  .practice-hero-title {
+    font-size: 20px; font-weight: 800; color: var(--ink); margin: 0 0 4px; letter-spacing: -0.02em;
+  }
+  .practice-hero-meta {
+    font-size: 13.5px; color: var(--muted); margin-bottom: 14px;
+  }
+  .topic-item-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; transition: border-color 0.15s ease;
+  }
+  .topic-item-card:hover { border-color: var(--line-light); }
+  .topic-item-info { flex: 1; min-width: 0; }
+  .topic-item-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .topic-item-meta { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  
+  .option-card-list {
+    display: flex; flex-direction: column; gap: 10px; margin: 16px 0;
+  }
+  .option-btn {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+    background: #131927; border: 1px solid var(--line); border-radius: var(--radius);
+    font-size: 15px; font-weight: 500; color: #F9FAFB; cursor: pointer; text-align: left;
+    transition: all 0.15s ease; outline: none; margin-bottom: 0; min-height: 52px; width: 100%;
+  }
+  .option-badge {
+    width: 28px; height: 28px; border-radius: 8px; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; background: #1E293B;
+    color: var(--muted); flex-shrink: 0; border: 1px solid #334155; transition: all 0.15s ease;
+  }
+  .option-btn:hover:not(:disabled) { border-color: #334155; background: #1A2132; }
+  .option-btn.selected {
+    border-color: var(--accent); background: rgba(99, 102, 241, 0.18); color: #A5B4FC; font-weight: 600;
+  }
+  .option-btn.selected .option-badge {
+    background: var(--accent); color: #FFFFFF; border-color: var(--accent);
+  }
+  .option-btn.correct {
+    border-color: var(--strong); background: var(--strong-bg); color: #34D399; font-weight: 600;
+  }
+  .option-btn.correct .option-badge {
+    background: var(--strong); color: #FFFFFF; border-color: var(--strong);
+  }
+  .option-btn.wrong {
+    border-color: var(--weak); background: var(--weak-bg); color: #F87171; font-weight: 600;
+  }
+  .option-btn.wrong .option-badge {
+    background: var(--weak); color: #FFFFFF; border-color: var(--weak);
+  }
+
+  /* Constrain non-landing app content (questions, plan, practice) for readability */
+  .app-inner { max-width: 720px; margin: 0 auto; }
+
+  /* Landing Page Specific Styling */
+  .landing-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 32px; background: rgba(11, 15, 25, 0.95); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50;
+    margin: -24px -32px 32px -32px;
+  }
+  .landing-nav .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 18px; color: var(--ink); text-decoration: none; }
+  .landing-nav .brand-badge { font-size: 10.5px; font-weight: 700; background: rgba(99, 102, 241, 0.2); color: #A5B4FC; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(99, 102, 241, 0.3); }
+  .landing-nav .nav-links { display: flex; align-items: center; gap: 24px; }
+  .landing-nav .nav-link { color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color 0.15s ease; cursor: pointer; }
+  .landing-nav .nav-link:hover { color: var(--ink); }
+  .landing-nav .nav-actions { display: flex; align-items: center; gap: 10px; }
+  
+  @media (max-width: 720px) {
+    .landing-nav { padding: 14px 20px; margin: -24px -20px 24px -20px; }
+    .landing-nav .nav-links { display: none; }
+  }
+
+  /* Hero Section — wider on large screens */
+  .landing-hero {
+    text-align: center; padding: 56px 24px 44px; margin-bottom: 32px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.22) 0%, rgba(19, 25, 39, 0) 65%), var(--card);
+    border-radius: var(--radius-lg); border: 1px solid rgba(99, 102, 241, 0.25);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  }
+  .landing-hero-badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700;
+    color: #A5B4FC; background: rgba(99, 102, 241, 0.18); border: 1px solid rgba(99, 102, 241, 0.35);
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 20px;
+  }
+  .landing-hero h1 {
+    font-size: 32px; font-weight: 800; letter-spacing: -0.04em; line-height: 1.2; color: var(--ink);
+    margin: 0 auto 16px; max-width: 680px;
+  }
+  @media (min-width: 720px) { .landing-hero h1 { font-size: 44px; } }
+  .landing-hero p {
+    font-size: 16px; color: var(--muted); margin: 0 auto 28px; max-width: 600px; line-height: 1.55;
+  }
+  .landing-hero-cta {
+    display: flex; flex-direction: column; gap: 12px; max-width: 480px; margin: 0 auto 24px;
+  }
+  @media (min-width: 480px) {
+    .landing-hero-cta { flex-direction: row; justify-content: center; }
+  }
+  .landing-hero-features {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; font-size: 13px; color: #CBD5E1; margin-top: 20px;
+  }
+  .landing-hero-features span { display: inline-flex; align-items: center; gap: 5px; }
+
+  /* Two-column layout for landing sections side-by-side on wide screens */
+  .landing-row-2 {
+    display: grid; grid-template-columns: 1fr; gap: 24px; margin-bottom: 32px;
+  }
+  @media (min-width: 800px) { .landing-row-2 { grid-template-columns: 1fr 1fr; } }
+
+  /* Feature Sections */
+  .section-header { margin-bottom: 24px; }
+  .section-title { font-size: 22px; font-weight: 800; color: var(--ink); margin: 0 0 8px; letter-spacing: -0.025em; }
+  .section-subtitle { font-size: 14.5px; color: var(--muted); margin: 0; line-height: 1.5; max-width: 560px; }
+
+  /* 3-column feature grid on wide screens */
+  .landing-grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 32px; }
+  @media (min-width: 560px) { .landing-grid-2 { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) { .landing-grid-2 { grid-template-columns: 1fr 1fr 1fr; } }
+
+  .landing-feature-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: 22px 22px; transition: all 0.15s ease;
+  }
+  .landing-feature-card:hover { border-color: var(--line-light); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .landing-feature-icon {
+    width: 40px; height: 40px; border-radius: 10px; background: rgba(99, 102, 241, 0.15); color: #818CF8;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; margin-bottom: 12px;
+    border: 1px solid rgba(99, 102, 241, 0.3);
+  }
+  .landing-feature-title { font-size: 16px; font-weight: 700; color: var(--ink); margin: 0 0 6px; }
+  .landing-feature-desc { font-size: 14px; color: var(--muted); margin: 0; line-height: 1.5; }
+
+  /* Steps Component — 2-column grid on wide screens */
+  .step-list { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 0; }
+  @media (min-width: 800px) { .step-list { grid-template-columns: 1fr 1fr; } }
+  .step-item {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 20px; display: flex; align-items: flex-start; gap: 14px;
+  }
+  .step-num {
+    font-size: 12px; font-weight: 800; color: #818CF8; background: rgba(99, 102, 241, 0.2);
+    padding: 4px 9px; border-radius: 6px; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+  .step-content { flex: 1; }
+  .step-title { font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 3px; }
+  .step-desc { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.45; }
+
+  /* Topic Quick Cards */
+  .topic-pill-grid { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 18px; }
+  .topic-quick-btn {
+    background: #0F1420; border: 1px solid var(--line); color: var(--ink); padding: 10px 16px;
+    border-radius: var(--radius); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    display: flex; align-items: center; gap: 7px; width: auto; margin: 0;
+  }
+  .topic-quick-btn:hover { border-color: var(--accent); background: rgba(99, 102, 241, 0.15); color: #A5B4FC; }
+
+  /* Pricing Table */
+  .pricing-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
+  .pricing-table th, .pricing-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); }
+  .pricing-table th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .pricing-table td:nth-child(2), .pricing-table td:nth-child(3) { text-align: center; width: 18%; }
+  .pricing-table .check { color: var(--strong); font-weight: 800; }
+  .pricing-table .dash { color: var(--muted); }
+
+  /* Footer */
+  .landing-footer {
+    border-top: 1px solid var(--line); padding: 28px 0 16px; margin-top: 40px;
+    display: flex; flex-direction: column; gap: 16px; font-size: 13px; color: var(--muted);
+  }
+  @media (min-width: 560px) {
+    .landing-footer { flex-direction: row; justify-content: space-between; align-items: center; }
+  }
 </style>
 </head>
 <body>
@@ -268,27 +636,323 @@ window.addEventListener('resize', syncFooterSpace);
 
 /* The first screen for a visitor without a session: the promise, then a choice
    between the free diagnostic and an account (PRD §6, §7). */
+/* Helper handlers for friction-free guest access */
+async function startFreePracticeLanding(topic = 'Mathematics') {
+  try {
+    await api('/api/session/guest', { method: 'POST' });
+    state.guest = true;
+    showTopicSetup(topic);
+  } catch (e) {
+    showTopics();
+  }
+}
+
+async function startFreeDiagnosticLanding() {
+  try {
+    await api('/api/session/guest', { method: 'POST' });
+    state.guest = true;
+    showOnboarding();
+  } catch (e) {
+    showOnboarding();
+  }
+}
+
 function showLanding() {
   headerMeta.textContent = '';
+  
   app.innerHTML = html`
-    <div class="card">
-      <h2>Pass the exam by fixing one mistake at a time</h2>
-      <p class="muted">CSCA Prep finds out where you stand, builds a daily plan around your exam date,
-        and turns every wrong answer into a micro-lesson plus a second question on the same skill.</p>
-      <div class="label">What you get straight away</div>
-      <ul class="muted">
-        <li>A diagnostic and a roadmap to your exam date</li>
-        <li>A daily plan that notices when you miss a day</li>
-        <li>Explained mistakes, micro-lessons and twin questions</li>
-        <li>Timed mock papers with a full review afterwards</li>
-      </ul>
-      <p class="muted">Free: the diagnostic, the whole practice loop and the first two mock papers.</p>
-    </div>`;
-  setActions([
-    { label: 'Start the free diagnostic', variant: 'primary', onClick: () => showOnboarding() },
-    { label: 'Create an account', onClick: () => showAuth('signup') },
-    { label: 'I already have an account', onClick: () => showAuth('login') },
-  ]);
+    <!-- LANDING HEADER / NAVIGATION -->
+    <header class="landing-nav">
+      <a href="#" onclick="showLanding(); return false;" class="brand">
+        CSCA Prep <span class="brand-badge">2026 EDITION</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link" onclick="document.getElementById('sec-practice').scrollIntoView({behavior:'smooth'})">Practice</a>
+        <a class="nav-link" onclick="document.getElementById('sec-diagnostic').scrollIntoView({behavior:'smooth'})">Diagnostic</a>
+        <a class="nav-link" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">How It Works</a>
+        <a class="nav-link" onclick="document.getElementById('sec-pricing').scrollIntoView({behavior:'smooth'})">Pricing</a>
+      </div>
+      <div class="nav-actions">
+        <button class="ghost" style="width:auto; margin:0; padding:7px 14px; font-size:13.5px;" onclick="showAuth('login')">Log in</button>
+        <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="startFreeDiagnosticLanding()">Start free →</button>
+      </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <div class="landing-hero">
+      <div class="landing-hero-badge">⚡ Intelligent CSCA Preparation</div>
+      <h1>Never wonder what to study next for your CSCA exam.</h1>
+      <p>Practice real exam-style questions, discover your weak areas, and follow a clear daily plan tailored to your exam date and target score.</p>
+      
+      <div class="landing-hero-cta">
+        <button class="dash-cta-btn" onclick="startFreeDiagnosticLanding()">
+          Start free diagnostic →
+        </button>
+        <button class="ghost" style="border: 1px solid var(--line-light); text-align:center; font-weight:600; justify-content:center;" onclick="startFreePracticeLanding('Mathematics')">
+          Try free practice
+        </button>
+      </div>
+
+      <div class="landing-hero-features">
+        <span>✓ No credit card required</span>
+        <span>✓ Free diagnostic test</span>
+        <span>✓ Instant guest practice</span>
+        <span>✓ No registration needed</span>
+      </div>
+    </div>
+
+    <!-- QUICK PRACTICE + FREE DIAGNOSTIC — side by side on wide screens -->
+    <div class="landing-row-2" style="margin-bottom:32px;" id="sec-practice">
+      <div class="card" style="border-color: rgba(99, 102, 241, 0.3); margin-bottom:0;">
+        <div class="row" style="margin-bottom:8px;">
+          <span class="pill free">NO SIGNUP REQUIRED</span>
+          <span class="muted" style="font-size:12px;">Instant Practice</span>
+        </div>
+        <h2 class="section-title">Practice before you sign up</h2>
+        <p class="section-subtitle" style="margin-bottom:0;">Select a topic and immediately start solving real exam-style questions.</p>
+
+        <div class="topic-pill-grid">
+          <button class="topic-quick-btn" onclick="startFreePracticeLanding('Algebra')">📐 Algebra</button>
+          <button class="topic-quick-btn" onclick="startFreePracticeLanding('Functions')">📈 Functions</button>
+          <button class="topic-quick-btn" onclick="startFreePracticeLanding('Geometry')">📏 Geometry</button>
+          <button class="topic-quick-btn" onclick="startFreePracticeLanding('Trigonometry')">🔺 Trigonometry</button>
+          <button class="topic-quick-btn" onclick="startFreePracticeLanding('Calculus')">∫ Calculus</button>
+          <button class="topic-quick-btn" onclick="startFreePracticeLanding('Probability & Statistics')">📊 Probability</button>
+        </div>
+
+        <button class="primary" style="margin-top:4px;" onclick="startFreePracticeLanding('Mathematics')">
+          Start a mixed quick practice drill →
+        </button>
+      </div>
+
+      <div class="card" id="sec-diagnostic" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(124, 58, 237, 0.06) 100%); border-color: rgba(99, 102, 241, 0.3); margin-bottom:0;">
+        <div class="row" style="margin-bottom:8px;">
+          <span class="pill free">10-MIN EVALUATION</span>
+          <span class="muted" style="font-size:12px;">Diagnostic Test</span>
+        </div>
+        <h2 class="section-title">Find out where you stand</h2>
+        <p class="section-subtitle" style="margin-bottom:0;">Take a short diagnostic to discover your score gap and topic weaknesses across the CSCA syllabus.</p>
+        
+        <div class="dash-grid" style="margin: 16px 0 14px;">
+          <div class="dash-stat-card">
+            <div class="stat-label">Score Gap</div>
+            <div class="stat-value" style="color:#818CF8;">Calculated</div>
+            <div class="stat-subtext">Vs your target score</div>
+          </div>
+          <div class="dash-stat-card">
+            <div class="stat-label">Topic Needs</div>
+            <div class="stat-value" style="color:#34D399;">Identified</div>
+            <div class="stat-subtext">Across syllabus topics</div>
+          </div>
+        </div>
+
+        <button class="dash-cta-btn" onclick="startFreeDiagnosticLanding()">
+          Take the free diagnostic test →
+        </button>
+      </div>
+    </div>
+
+    <!-- HOW IT WORKS + MISTAKE LOOP — side by side on wide screens -->
+    <div class="landing-row-2" id="sec-how">
+      <div class="card" style="margin-bottom:0;">
+        <h2 class="section-title">How the preparation works</h2>
+        <p class="section-subtitle" style="margin-bottom:16px;">Five steps from your starting level to exam readiness.</p>
+
+        <div class="step-list" style="grid-template-columns:1fr;">
+          <div class="step-item">
+            <span class="step-num">01</span>
+            <div class="step-content">
+              <div class="step-title">Take the diagnostic test</div>
+              <div class="step-desc">Establish starting accuracy across every CSCA topic in 10 minutes.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">02</span>
+            <div class="step-content">
+              <div class="step-title">See your score gap</div>
+              <div class="step-desc">Know exactly how many points separate you from your target score.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">03</span>
+            <div class="step-content">
+              <div class="step-title">Follow a daily structured plan</div>
+              <div class="step-desc">Clear, bite-sized tasks every day based on your exam date and time.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">04</span>
+            <div class="step-content">
+              <div class="step-title">Turn mistakes into learning</div>
+              <div class="step-desc">Every wrong answer unlocks an explanation, micro-lesson and twin question.</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">05</span>
+            <div class="step-content">
+              <div class="step-title">Track topic mastery</div>
+              <div class="step-desc">Watch weak topics turn strong as your exam day approaches.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color: rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.05); margin-bottom:0;">
+        <div class="row" style="margin-bottom:8px;">
+          <span class="pill strong">LEARNING METHODOLOGY</span>
+        </div>
+        <h2 class="section-title">Learn from every mistake</h2>
+        <p class="section-subtitle" style="margin-bottom:16px;">We don't just mark your answer wrong — we fix the underlying concept.</p>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div style="background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px;">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+              <span style="font-size:20px;">❌</span>
+              <span style="font-weight:700; color:#F87171; font-size:14.5px;">Incorrect Answer Detected</span>
+            </div>
+            <div style="font-size:13.5px; color:var(--muted);">The app identifies the specific skill trap — sign error, formula misapplication, concept gap.</div>
+          </div>
+          <div style="background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px;">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+              <span style="font-size:20px;">📖</span>
+              <span style="font-weight:700; color:#818CF8; font-size:14.5px;">Micro-Lesson Unlocked</span>
+            </div>
+            <div style="font-size:13.5px; color:var(--muted);">A 60-second read with the key idea, formula, worked example, and the trap to avoid.</div>
+          </div>
+          <div style="background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px;">
+            <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+              <span style="font-size:20px;">✅</span>
+              <span style="font-weight:700; color:#34D399; font-size:14.5px;">Twin Question Practice</span>
+            </div>
+            <div style="font-size:13.5px; color:var(--muted);">A second question on the exact same skill confirms mastery before you move on.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRODUCT ADVANTAGES — 3 columns on wide screens -->
+    <div style="margin-bottom:32px;">
+      <div class="section-header">
+        <h2 class="section-title">Built for effective CSCA preparation</h2>
+        <p class="section-subtitle">Real, concrete advantages designed specifically for CSCA students and applicants.</p>
+      </div>
+
+      <div class="landing-grid-2">
+        <div class="landing-feature-card">
+          <div class="landing-feature-icon">🎯</div>
+          <div class="landing-feature-title">Personalized Daily Plan</div>
+          <div class="landing-feature-desc">Your daily task list adapts automatically to your exam date, target score, and missed days.</div>
+        </div>
+        <div class="landing-feature-card">
+          <div class="landing-feature-icon">📚</div>
+          <div class="landing-feature-title">Topic & Skill Drills</div>
+          <div class="landing-feature-desc">Train individual CSCA Mathematics topics systematically instead of solving random questions.</div>
+        </div>
+        <div class="landing-feature-card">
+          <div class="landing-feature-icon">📝</div>
+          <div class="landing-feature-title">Exam-Style Questions</div>
+          <div class="landing-feature-desc">Practise questions structured according to actual CSCA syllabus difficulty and patterns.</div>
+        </div>
+        <div class="landing-feature-card">
+          <div class="landing-feature-icon">🔄</div>
+          <div class="landing-feature-title">Mistake-to-Learning Loop</div>
+          <div class="landing-feature-desc">Incorrect answers trigger step-by-step explanations, micro-lessons, and twin questions.</div>
+        </div>
+        <div class="landing-feature-card">
+          <div class="landing-feature-icon">⏱️</div>
+          <div class="landing-feature-title">Timed Mock Papers</div>
+          <div class="landing-feature-desc">Full exam simulations with strict timers, score reports, and detailed solution reviews.</div>
+        </div>
+        <div class="landing-feature-card">
+          <div class="landing-feature-icon">⚡</div>
+          <div class="landing-feature-title">Zero Friction Access</div>
+          <div class="landing-feature-desc">Start practicing and taking diagnostic tests immediately without creating an account first.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FREE VS PREMIUM PRICING -->
+    <div class="card" id="sec-pricing" style="margin-bottom:32px;">
+      <div class="section-header">
+        <h2 class="section-title">Transparent Preparation Access</h2>
+        <p class="section-subtitle">Free includes everything essential to prepare. Premium unlocks expanded mock papers and deep analytics.</p>
+      </div>
+
+      <table class="pricing-table">
+        <thead>
+          <tr>
+            <th>Feature</th>
+            <th>Free</th>
+            <th>Premium</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Diagnostic Test & Target Gap</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Personalized Daily Plan</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Practice Loop & Micro-Lessons</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Twin Questions on Mistakes</td>
+            <td class="check">✓</td>
+            <td class="check">✓</td>
+          </tr>
+          <tr>
+            <td>Mock Exam Papers</td>
+            <td style="font-weight:600; color:var(--ink);">First 2</td>
+            <td class="check">Full Library</td>
+          </tr>
+          <tr>
+            <td>Mistake History Depth</td>
+            <td style="font-weight:600; color:var(--ink);">Last 10</td>
+            <td class="check">Unlimited</td>
+          </tr>
+          <tr>
+            <td>Advanced Analytics & Traps</td>
+            <td class="dash">—</td>
+            <td class="check">✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- FINAL CTA -->
+    <div class="card" style="text-align:center; padding:40px 24px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%); border-color: rgba(99, 102, 241, 0.3);">
+      <h2 style="font-size:26px; font-weight:800; color:var(--ink); margin:0 0 8px; letter-spacing:-0.02em;">Ready to start your CSCA prep?</h2>
+      <p class="muted" style="margin:0 auto 24px; max-width:480px; font-size:15px;">Take the 10-minute diagnostic or try practice right now — no account needed.</p>
+
+      <div style="display:flex; flex-direction:column; gap:12px; max-width:420px; margin:0 auto;">
+        <button class="dash-cta-btn" onclick="startFreeDiagnosticLanding()">
+          Start free diagnostic →
+        </button>
+        <button class="ghost" style="border:1px solid var(--line-light); text-align:center; font-weight:600;" onclick="startFreePracticeLanding('Mathematics')">
+          Try free practice
+        </button>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="landing-footer">
+      <div>CSCA Prep © 2026 · Personalised CSCA Preparation</div>
+      <div style="display:flex; gap:20px;">
+        <a style="color:var(--muted); text-decoration:none;" onclick="startFreePracticeLanding('Mathematics')" href="#">Practice</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="startFreeDiagnosticLanding()" href="#">Diagnostic</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('login')" href="#">Log in</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('signup')" href="#">Create account</a>
+      </div>
+    </footer>`;
+
+  setActions([]);
 }
 
 /* ------------------------------------------------------------- onboarding */
@@ -713,12 +1377,35 @@ function showResults(data) {
 
 /* ------------------------------------------------------------- home */
 
+function formatPlanDate(isoDateStr) {
+  if (!isoDateStr) {
+    return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  }
+  const parts = isoDateStr.split('-').map(Number);
+  if (parts.length === 3) {
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  }
+  return isoDateStr;
+}
+
+function taskTypeLabel(kind) {
+  switch (kind) {
+    case 'fix_mistakes': return 'Review Mistakes';
+    case 'topic_focus': return 'Topic Learn';
+    case 'targeted_practice': return 'Practice';
+    case 'quick_check': return 'Quick Check';
+    default: return 'Practice';
+  }
+}
+
 async function loadHome() {
   state.retry = loadHome;
   const data = await api('/api/state');
   remember(data);
   if (data.stage === 'landing') return showLanding();
   if (data.stage === 'onboarding') return showOnboarding();
+
   const plan = data.plan;
   const mastery = data.mastery;
   const topics = Object.values(mastery.topics || {});
@@ -727,9 +1414,36 @@ async function loadHome() {
 
   const draft = data.mockDraft;
 
+  const totalTasks = plan.blocks.length;
+  const completedTasks = plan.blocks.filter((b) => b.done).length;
+  const nextTaskIndex = plan.blocks.findIndex((b) => !b.done);
+  const isAllCompleted = completedTasks === totalTasks && totalTasks > 0;
+  const completedMinutes = plan.blocks.filter((b) => b.done).reduce((acc, b) => acc + b.minutes, 0);
+  const planDateFormatted = formatPlanDate(plan.date);
+  const progressPct = totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  let motivationQuote = "You're making progress. Let's focus on today's goals.";
+  if (isAllCompleted) {
+    motivationQuote = "Today's plan is complete! Excellent work staying consistent.";
+  } else if (completedTasks > 0) {
+    motivationQuote = "Great momentum so far. Let's finish the remaining tasks for today.";
+  } else {
+    motivationQuote = "Your personalized daily plan is ready. Clear, structured goals for today.";
+  }
+
+  let primaryCtaLabel = "Start today's plan →";
+  let primaryCtaAction = startNext;
+  if (isAllCompleted) {
+    primaryCtaLabel = "Review today's progress →";
+    primaryCtaAction = showProgress;
+  } else if (completedTasks > 0) {
+    primaryCtaLabel = "Continue studying →";
+    primaryCtaAction = startNext;
+  }
+
   app.innerHTML = html`
     ${draft ? html`
-      <div class="card">
+      <div class="card" style="border-color: #FCD34D; background: #FFFBEB;">
         <div class="row">
           <b>Mock in progress · ${draft.title}</b>
           <span class="${draft.expired ? 'note-error' : 'muted'}">${draft.expired
@@ -739,49 +1453,149 @@ async function loadHome() {
         <div class="meta muted">${draft.answered} of ${draft.total} answered · ${draft.expired
           ? 'the hour is over — submit what you have or drop it'
           : 'the clock kept running while you were away'}</div>
-        <button class="ghost" style="margin-top:8px" onclick="startMock('${draft.paperId}')">
-          ${draft.expired ? 'Finish it now' : 'Resume'}
-        </button>
-        <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${draft.paperId}', loadHome)">Discard</button>
+        <div class="row" style="margin-top:10px; gap:8px;">
+          <button class="primary" style="margin:0;" onclick="startMock('${draft.paperId}')">
+            ${draft.expired ? 'Finish it now' : 'Resume mock'}
+          </button>
+          <button class="ghost" style="margin:0; width:auto;" onclick="discardMockDraft('${draft.paperId}', loadHome)">Discard</button>
+        </div>
       </div>` : ''}
-    <div class="card">
-      <h2>Today — ${plan.remainingMinutes} min left</h2>
-      <p class="muted">${plan.note}</p>
-      ${plan.blocks.map((block) => html`
-        <div class="block ${block.done ? 'done' : ''}">
-          <div class="row">
-            <b>${block.title}</b>
-            <span class="muted">${block.minutes} min${block.done ? ' · done' : ''}</span>
-          </div>
-          <div class="meta muted">${block.reason}</div>
-          ${block.done ? '' : `<button class="ghost" style="margin-top:8px" onclick="completeBlock('${block.kind}')">Mark done</button>`}
-        </div>`).join('')}
-    </div>
-    <div class="card">
-      <div class="row">
-        <div><div class="label">Current</div><div class="big">${pct(mastery.overall.score)}</div></div>
-        <div style="text-align:right"><div class="label">Target</div><div class="big">${data.profile.targetScore}</div></div>
+
+    <!-- DAILY PLAN HEADER CONTEXT -->
+    <div class="daily-plan-header">
+      <div class="title-row">
+        <div>
+          <h1>Today's Plan</h1>
+          <div class="sub-context">${planDateFormatted} · ${plan.totalMinutes} min · ${totalTasks} tasks</div>
+        </div>
+        <span class="pill free">${data.daysLeft}d to exam</span>
       </div>
-      <p class="muted">${data.progress.answered} questions answered · ${data.progress.correct} correct ·
-        accuracy ${pct(data.progress.accuracy)}</p>
-      ${weakest ? `<p class="muted">Weakest topic: <b>${weakest.key}</b> (${pct(weakest.score)})</p>` : ''}
+
+      <div class="motivation-quote">${motivationQuote}</div>
+
+      <!-- PROGRESS BAR & TIME COMPLETED -->
+      <div class="progress-summary">
+        <div class="progress-labels">
+          <span>${completedTasks} of ${totalTasks} completed</span>
+          <span>${completedMinutes} / ${plan.totalMinutes} min</span>
+        </div>
+        <div class="bar" style="margin: 4px 0 0;"><i style="width: ${progressPct}%;"></i></div>
+      </div>
     </div>
+
+    <!-- MAIN TASK LIST -->
+    <div class="task-list">
+      ${isAllCompleted ? html`
+        <div class="card" style="border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); text-align: center; padding: 24px;">
+          <div style="font-size: 28px; margin-bottom: 6px; color: #34D399;">✓</div>
+          <h2 style="color: #34D399; font-size: 20px; font-weight: 800; margin: 0 0 4px;">Today's plan complete!</h2>
+          <p class="muted" style="color: #A7F3D0; margin: 0 0 16px; font-size: 14px;">
+            ${plan.totalMinutes} minutes studied · ${completedTasks} tasks completed today
+          </p>
+          <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+            <button class="primary" style="width: auto; margin: 0;" onclick="showProgress()">Review progress</button>
+            <button class="ghost" style="width: auto; margin: 0; background: #131927; border-color: rgba(16, 185, 129, 0.4); color: #34D399;" onclick="showTopics()">Extra topic drill</button>
+          </div>
+        </div>
+      ` : ''}
+
+      ${plan.blocks.map((block, index) => {
+        const isActive = !block.done && index === nextTaskIndex;
+        const numStr = String(index + 1).padStart(2, '0');
+        const cardClass = block.done ? 'task-card task-done' : (isActive ? 'task-card task-active' : 'task-card');
+        return html`
+          <div class="${cardClass}">
+            <div class="task-card-header">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="task-num-badge">${numStr}</span>
+                <span class="task-type-chip">${taskTypeLabel(block.kind)}</span>
+              </div>
+              <span class="muted" style="font-size:12.5px; font-weight:600;">${block.minutes} min</span>
+            </div>
+
+            <div class="task-title">${block.topic || block.title}</div>
+            
+            <div class="task-reason-box">${block.reason}</div>
+
+            <div class="task-card-actions">
+              ${block.done ? html`
+                <span style="font-size:13px; font-weight:700; color:var(--strong); display:inline-flex; align-items:center; gap:4px;">
+                  ✓ Completed
+                </span>
+                <button class="ghost" style="width:auto; margin:0; font-size:12px; padding:4px 10px;" onclick="completeBlock('${block.kind}')">Undo</button>
+              ` : html`
+                <button class="${isActive ? 'primary' : 'ghost'}" style="width:auto; margin:0; font-size:13.5px; padding:8px 18px;" onclick="startNext()">
+                  ${isActive ? 'Start task →' : 'Start'}
+                </button>
+                <button class="ghost" style="width:auto; margin:0; font-size:12px; padding:4px 10px;" onclick="completeBlock('${block.kind}')">Mark done</button>
+              `}
+            </div>
+          </div>`;
+      }).join('')}
+    </div>
+
+    <!-- PRIMARY ADAPTIVE CTA -->
+    <div style="margin-bottom: 20px;">
+      <button class="dash-cta-btn" id="main-plan-cta">
+        ${primaryCtaLabel}
+      </button>
+    </div>
+
+    <!-- CONTEXT & EXAM PREPARATION PROGRESS -->
+    <div class="dash-grid">
+      <div class="dash-stat-card">
+        <div class="stat-label">Exam Countdown</div>
+        <div class="stat-value">${data.daysLeft}<span style="font-size:15px; font-weight:600; color:var(--muted);"> days</span></div>
+        <div class="stat-subtext">${data.profile ? `Target: ${data.profile.examDate}` : 'Exam set'}</div>
+      </div>
+      <div class="dash-stat-card">
+        <div class="stat-label">Current vs Target</div>
+        <div class="stat-value">${pct(mastery.overall.score)}</div>
+        <div class="stat-subtext">Target: <b>${data.profile.targetScore}/100</b></div>
+      </div>
+    </div>
+
+    <!-- WEAK TOPIC FOCUS -->
+    ${weakest ? html`
+      <div class="weak-card">
+        <div class="row">
+          <span class="label" style="margin:0; color:#FBBF24;">Priority Topic</span>
+          ${statusPill(weakest.status, weakest.statusLabel)}
+        </div>
+        <h3 style="font-size:16px; font-weight:700; margin:6px 0 4px; color:#F9FAFB;">${weakest.key}</h3>
+        <p class="muted" style="color:#FCD34D; margin:0 0 12px; font-size:13px;">
+          Mastery score: <b>${pct(weakest.score)}</b> · ${weakest.attempts || 0} questions
+        </p>
+        <button class="ghost" style="background:#131927; border:1px solid rgba(245, 158, 11, 0.4); color:#FBBF24; margin:0; font-weight:600;" onclick="showTopicSetup('${weakest.key}')">
+          Drill ${weakest.key} →
+        </button>
+      </div>` : ''}
+
+    <!-- PREPARATION SUMMARY & QUICK LINKS -->
     <div class="card">
-      <h2>Next up</h2>
-      <p>${data.nextTask.title}</p>
-      <p class="muted">${data.nextTask.reason}</p>
-      <button class="ghost" onclick="showRoadmap()">View roadmap</button>
-      <button class="ghost" onclick="showProgress()">View progress</button>
-      <button class="ghost" onclick="showTopics()">Practise a topic</button>
-      <button class="ghost" onclick="showMocks()">Mock tests · ${data.mocks.unlocked}/${data.mocks.available}${
-        data.mocks.attempts ? ` · best ${data.mocks.bestScore}%` : ''}</button>
-      <button class="ghost" onclick="showAccount()">Account · ${data.account ? data.account.email : 'guest'}</button>
-      <button class="ghost" onclick="missedDay()">I missed a day</button>
+      <h2>Preparation summary</h2>
+      <p class="muted">${data.progress.answered} questions answered · ${data.progress.correct} correct ·
+        <b>${pct(data.progress.accuracy)} overall accuracy</b></p>
+      <p class="muted">Mock papers: ${data.mocks.unlocked}/${data.mocks.available} unlocked${
+        data.mocks.attempts ? ` · best score ${data.mocks.bestScore}%` : ''}</p>
+
+      <div class="label">Quick actions</div>
+      <div class="quick-links">
+        <button class="quick-link-btn" onclick="showRoadmap()">Roadmap</button>
+        <button class="quick-link-btn" onclick="showProgress()">Progress</button>
+        <button class="quick-link-btn" onclick="showTopics()">Topic drills</button>
+        <button class="quick-link-btn" onclick="showMocks()">Mock tests</button>
+        <button class="quick-link-btn" onclick="showAccount()">Account</button>
+        <button class="quick-link-btn" onclick="missedDay()">Missed a day?</button>
+      </div>
     </div>`;
+
+  const mainCta = document.getElementById('main-plan-cta');
+  if (mainCta) mainCta.onclick = primaryCtaAction;
 
   const primary = data.stage === 'diagnostic'
     ? { label: 'Take the diagnostic', onClick: startDiagnostic }
-    : { label: `Start · ${data.nextTask.title}`, onClick: startNext };
+    : { label: primaryCtaLabel.replace(' →', ''), onClick: primaryCtaAction };
   setActions([{ ...primary, variant: 'primary' }]);
 }
 
@@ -814,29 +1628,59 @@ function renderQuestion(question, context = {}) {
   const progress = context.progress;
   app.innerHTML = html`
     <div class="card">
-      <div class="row">
-        <h2>${context.title || 'Practice'}</h2>
-        <span class="muted">${progress
-          ? `Question ${progress.index + 1} / ${progress.total}`
-          : `${question.estimatedTime}s target`}</span>
+      <div class="row" style="margin-bottom: 8px;">
+        <span style="font-size:13px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em;">
+          ${context.title || 'Practice'}
+        </span>
+        <span class="muted" style="font-size:13px; font-weight:600;">
+          ${progress ? `Question ${progress.index + 1} of ${progress.total}` : `${question.estimatedTime}s target`}
+        </span>
       </div>
-      ${progress ? `<div class="bar"><i style="width:${Math.round((progress.index / progress.total) * 100)}%"></i></div>` : ''}
-      ${context.reason ? `<p class="muted">${context.reason}</p>` : ''}
+      ${progress ? `<div class="bar" style="margin:0 0 16px;"><i style="width:${Math.round(((progress.index + 1) / progress.total) * 100)}%"></i></div>` : ''}
+      ${context.reason ? `<p class="muted" style="margin-bottom:12px;">${context.reason}</p>` : ''}
+      
       <p class="qtext">${question.question}</p>
-      <div id="options">
+
+      <div id="options" class="option-card-list">
         ${question.options.map((option, index) => `
-          <button data-value="${option}">${String.fromCharCode(65 + index)}. ${option}</button>
+          <button class="option-btn" data-value="${option}">
+            <span class="option-badge">${String.fromCharCode(65 + index)}</span>
+            <span>${option}</span>
+          </button>
         `).join('')}
       </div>
-      <p class="muted">${question.topic} · ${question.skill.replace(/_/g, ' ')} · ${question.difficulty}</p>
+
+      <div class="row" style="margin-top:14px; border-top:1px solid var(--line); padding-top:10px;">
+        <span class="muted" style="font-size:12px; font-weight:500;">
+          ${question.topic} · ${question.skill.replace(/_/g, ' ')}
+        </span>
+        <span class="pill">${question.difficulty}</span>
+      </div>
     </div>`;
   bindOptions(null);
   setActions([{
-    label: 'Check answer',
+    label: 'Check answer →',
     variant: 'primary',
     disabled: true,
     onClick: () => submitAnswer(question),
   }]);
+}
+
+function bindOptions(onPick) {
+  const container = document.getElementById('options');
+  if (!container) return;
+  container.querySelectorAll('.option-btn').forEach((button) => {
+    button.onclick = () => {
+      container.querySelectorAll('.option-btn').forEach((other) => other.classList.remove('selected'));
+      button.classList.add('selected');
+      state.currentChoice = button.dataset.value;
+      if (onPick) onPick(button.dataset.value);
+      else {
+        const [primary] = actions.querySelectorAll('button');
+        if (primary) primary.disabled = false;
+      }
+    };
+  });
 }
 
 async function submitAnswer(question) {
@@ -855,20 +1699,27 @@ async function submitAnswer(question) {
 
 function optionStates(question, outcome) {
   return question.options.map((option, index) => {
-    const classes = [];
+    const classes = ['option-btn'];
     if (option === outcome.correctAnswer) classes.push('correct');
     else if (option === outcome.chosen) classes.push('wrong');
-    return `<button class="${classes.join(' ')}" disabled>${String.fromCharCode(65 + index)}. ${option}</button>`;
+    return `<button class="${classes.join(' ')}" disabled>
+      <span class="option-badge">${String.fromCharCode(65 + index)}</span>
+      <span>${option}</span>
+    </button>`;
   }).join('');
 }
 
 function showCorrect(outcome, question) {
   app.innerHTML = html`
-    <div class="card">
-      <h2>Correct</h2>
-      <p class="muted">${pct(outcome.masteryDelta.skill.after.score)} on “${outcome.masteryDelta.skill.key.replace(/_/g, ' ')}”.</p>
-      <div id="options">${optionStates(question, outcome)}</div>
-      <div class="label">Why</div><p>${outcome.feedback.correctReasoning}</p>
+    <div class="card" style="border-color: #A7F3D0; background: #ECFDF5;">
+      <div class="row">
+        <h2 style="color: #065F46; margin:0;">✓ Correct</h2>
+        <span class="pill strong">${pct(outcome.masteryDelta.skill.after.score)} Mastery</span>
+      </div>
+      <p class="muted" style="color:#047857; margin-top:4px;">Great job on “${outcome.masteryDelta.skill.key.replace(/_/g, ' ')}”.</p>
+      <div id="options" class="option-card-list" style="margin-top:12px;">${optionStates(question, outcome)}</div>
+      <div class="label" style="color:#047857;">Why it's correct</div>
+      <p style="color:#065F46; font-size:14.5px;">${outcome.feedback.correctReasoning}</p>
     </div>`;
   setActions([{ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep }]);
 }
@@ -877,30 +1728,36 @@ function showFeedback(outcome, question) {
   const pattern = outcome.feedback.likelyMistakePattern;
   const delta = outcome.masteryDelta.skill;
   app.innerHTML = html`
-    <div class="card">
-      <h2>Not quite</h2>
-      <div id="options">${optionStates(question, outcome)}</div>
+    <div class="card" style="border-color: #FCA5A5; background: #FEF2F2;">
+      <div class="row">
+        <h2 style="color: #991B1B; margin:0;">Not quite</h2>
+        <span class="pill weak">${pct(delta.after.score)} Mastery</span>
+      </div>
+      <p class="muted" style="color:#7F1D1D; margin-top:4px;">Let's learn from this mistake and fix the concept.</p>
+      <div id="options" class="option-card-list" style="margin-top:12px;">${optionStates(question, outcome)}</div>
     </div>
+    
     <div class="card">
-      <h2>Explanation</h2>
-      <div class="label">Correct reasoning</div><p>${outcome.feedback.correctReasoning}</p>
-      <div class="label">Why your answer was wrong</div><p>${outcome.feedback.whyYourAnswerIsWrong}</p>
-      <div class="label">Concept</div><p>${outcome.feedback.concept}</p>
+      <h2>Step-by-step explanation</h2>
+      <div class="label">Correct reasoning</div>
+      <p>${outcome.feedback.correctReasoning}</p>
+      <div class="label">Why your answer was wrong</div>
+      <p>${outcome.feedback.whyYourAnswerIsWrong}</p>
+      <div class="label">Core concept</div>
+      <p>${outcome.feedback.concept}</p>
     </div>
+    
     <div class="card">
-      <h2>Mistake type</h2>
-      <p>${statusPill('developing', pattern.label)}</p>
+      <h2>Mistake breakdown</h2>
+      <p style="margin:4px 0;">${statusPill('developing', pattern.label)}</p>
       <p class="muted">${pattern.reason}</p>
       ${pattern.designedTrap ? `<div class="label">Common trap</div><p>${pattern.designedTrap}</p>` : ''}
-      <div class="label">How to avoid it</div><p>${outcome.feedback.howToAvoid}</p>
-    </div>
-    <div class="card">
-      <h2>Mastery: ${delta.key.replace(/_/g, ' ')}</h2>
-      <p class="muted">${pct(delta.before.score)} → ${pct(delta.after.score)} ·
-        ${delta.after.statusLabel} · ${delta.after.attempts} attempts</p>
+      <div class="label">How to avoid it</div>
+      <p>${outcome.feedback.howToAvoid}</p>
     </div>`;
+
   const buttons = [];
-  if (outcome.microLesson) buttons.push({ label: 'Open the micro-lesson', variant: 'primary', onClick: () => showLesson(outcome, question) });
+  if (outcome.microLesson) buttons.push({ label: 'Open micro-lesson →', variant: 'primary', onClick: () => showLesson(outcome, question) });
   else buttons.push({ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep });
   setActions(buttons);
 }
@@ -909,24 +1766,29 @@ function showLesson(outcome, question) {
   const lesson = outcome.microLesson;
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>${lesson.title}</h2><span class="muted">${lesson.durationSeconds}s</span></div>
+      <div class="row">
+        <h2>${lesson.title}</h2>
+        <span class="muted">${lesson.durationSeconds}s read</span>
+      </div>
       <p class="muted">${lesson.topic} · ${lesson.skill.replace(/_/g, ' ')}</p>
+      
       <div class="label">Key idea</div><p>${lesson.keyIdea}</p>
       ${lesson.formula ? `<div class="label">Formula</div><p><code>${lesson.formula}</code></p>` : ''}
       <div class="label">Worked example</div><p>${lesson.example}</p>
       <div class="label">Common trap</div><p>${lesson.trap}</p>
       <div class="label">Remember this</div><p>${lesson.rememberThis}</p>
     </div>`;
+
   const buttons = [];
   if (outcome.twinQuestion) {
     buttons.push({
-      label: 'Try a similar question',
+      label: 'Try a similar question →',
       variant: 'primary',
       onClick: () => {
         state.mode = 'twin';
         renderQuestion(outcome.twinQuestion, {
           title: 'Similar question',
-          reason: `Same skill: ${lesson.skill.replace(/_/g, ' ')}.`,
+          reason: `Same skill: ${lesson.skill.replace(/_/g, ' ')}. Practice this concept again.`,
         });
       },
     });
@@ -940,15 +1802,15 @@ function showTwinResult(outcome) {
   const result = outcome.twinResult;
   const delta = outcome.masteryDelta.skill;
   app.innerHTML = html`
-    <div class="card">
-      <h2>${result.correct ? 'Fixed' : 'Still shaky'}</h2>
-      <p>${result.message}</p>
-      <div class="label">Mastery: ${delta.key.replace(/_/g, ' ')}</div>
-      <p class="muted">${pct(delta.before.score)} → ${pct(delta.after.score)} · ${delta.after.statusLabel}</p>
-      <div class="label">Why</div><p>${outcome.feedback.correctReasoning}</p>
+    <div class="card" style="border-color: ${result.correct ? '#A7F3D0' : '#FDE68A'}; background: ${result.correct ? '#ECFDF5' : '#FFFBEB'};">
+      <h2 style="color: ${result.correct ? '#065F46' : '#92400E'};">${result.correct ? '✓ Concept fixed!' : 'Still shaky'}</h2>
+      <p style="color: ${result.correct ? '#047857' : '#78350F'};">${result.message}</p>
+      <div class="label">Updated Mastery: ${delta.key.replace(/_/g, ' ')}</div>
+      <p class="muted">${pct(delta.before.score)} → <b>${pct(delta.after.score)}</b> · ${delta.after.statusLabel}</p>
+      <div class="label">Reasoning</div><p>${outcome.feedback.correctReasoning}</p>
     </div>`;
   setActions([{
-    label: state.session ? 'Continue the drill' : 'Next task',
+    label: state.session ? 'Continue the drill →' : 'Next task →',
     variant: 'primary',
     onClick: nextPracticeStep,
   }]);
@@ -963,8 +1825,8 @@ function nextPracticeStep() {
 
 function nextStepLabel() {
   const session = state.session;
-  if (!session) return 'Next question';
-  return session.index + 1 >= session.questions.length ? 'Finish the drill' : 'Next question';
+  if (!session) return 'Next question →';
+  return session.index + 1 >= session.questions.length ? 'Finish drill →' : 'Next question →';
 }
 
 const DRILL_SIZES = [5, 10, 15, 20];
@@ -981,55 +1843,126 @@ async function showTopics() {
     state.topics = (await api('/api/practice?count=0')).topics;
   }
   const byKey = Object.fromEntries(Object.values(mastery.topics || {}).map((topic) => [topic.key, topic]));
+  
+  // Detect weak topics (score < 70% with attempts)
+  const weakTopics = Object.values(mastery.topics || {})
+    .filter((t) => t.attempts && t.score < 0.70)
+    .sort((a, b) => a.score - b.score);
+
+  headerMeta.textContent = 'Practice';
+
   app.innerHTML = html`
+    <!-- TOP HEADER -->
+    <div style="margin-bottom: 16px;">
+      <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0 0 4px;">Practice</h1>
+      <p class="muted" style="margin:0;">Strengthen your weak topics and build confidence before the exam.</p>
+    </div>
+
+    <!-- QUICK PRACTICE HERO CARD -->
+    <div class="practice-hero">
+      <span class="pill free" style="margin-bottom:8px;">Quick Practice</span>
+      <div class="practice-hero-title">10 questions · ~12 min</div>
+      <div class="practice-hero-meta">Start a mixed topic practice session immediately.</div>
+      <button class="dash-cta-btn" onclick="startDrill('${state.topics[0] || 'Mathematics'}', 10, 'any')">
+        Start quick practice →
+      </button>
+    </div>
+
+    <!-- FOCUS AREAS / WEAK TOPICS -->
+    ${weakTopics.length ? html`
+      <div class="card" style="border-color:#FDE68A; background:#FFFBEB;">
+        <div class="row" style="margin-bottom:8px;">
+          <h2 style="color:#78350F; font-size:16px; margin:0;">Focus Areas</h2>
+          <span class="pill weak">Needs Practice</span>
+        </div>
+        <p class="muted" style="color:#92400E; margin-bottom:12px;">Topics where you have struggled recently:</p>
+        ${weakTopics.slice(0, 3).map((item) => html`
+          <div class="block" style="border-color:#FCD34D;">
+            <div class="row">
+              <b style="color:#78350F;">${item.key}</b>
+              <span style="font-size:13px; font-weight:700; color:#92400E;">${pct(item.score)}</span>
+            </div>
+            <div class="meta muted" style="color:#B45309; margin-top:2px;">${item.attempts} questions attempted</div>
+            <button class="ghost" style="margin-top:8px; background:#FFFFFF; border:1px solid #FDE68A; color:#78350F; font-weight:600;" onclick="showTopicSetup('${item.key}')">
+              Practice ${item.key} →
+            </button>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+
+    <!-- ALL TOPICS -->
     <div class="card">
-      <h2>Practise a topic</h2>
-      <p class="muted">Drill one topic end to end. Every answer still lands in the mistake loop and tomorrow's plan.</p>
+      <h2>All Topics</h2>
+      <p class="muted" style="margin-bottom:14px;">Select a topic to start a targeted drill session.</p>
+
       ${state.topics.map((name) => {
         const stats = byKey[name];
-        const score = stats && stats.attempts
-          ? `${pct(stats.score)} ${statusPill(stats.status, stats.statusLabel)}`
-          : '<span class="muted">not started</span>';
-        const meta = stats && stats.attempts
+        const scorePct = stats && stats.attempts ? Math.round(stats.score * 100) : 0;
+        const statusTag = stats && stats.attempts
+          ? statusPill(stats.status, stats.statusLabel)
+          : '<span class="pill">Not started</span>';
+        const metaText = stats && stats.attempts
           ? `${stats.attempts} answered · ${stats.correct} correct`
-          : 'no questions answered yet';
+          : 'No questions answered yet';
+
         return html`
-          <div class="block">
-            <div class="row"><b>${name}</b><span class="muted">${score}</span></div>
-            <div class="meta muted">${meta}</div>
-            <button class="ghost" style="margin-top:8px" data-topic="${name}">Drill this topic</button>
+          <div class="topic-item-card">
+            <div class="topic-item-info">
+              <div class="row">
+                <span class="topic-item-title">${name}</span>
+                ${statusTag}
+              </div>
+              <div class="bar" style="margin: 6px 0 4px;"><i style="width: ${scorePct}%;"></i></div>
+              <div class="topic-item-meta">
+                <span>${scorePct}% mastery</span> ·
+                <span>${metaText}</span>
+              </div>
+            </div>
+            <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13px; font-weight:600; white-space:nowrap;" onclick="showTopicSetup('${name}')">
+              Drill →
+            </button>
           </div>`;
       }).join('')}
     </div>`;
-  app.querySelectorAll('[data-topic]').forEach((button) => {
-    button.onclick = () => showTopicSetup(button.dataset.topic);
-  });
+
   setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 
 function showTopicSetup(topic, size = 5, difficulty = 'any') {
+  const estMinutes = Math.round(size * 1.2);
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>${topic}</h2><span class="muted">topic drill</span></div>
-      <p class="muted">Questions come weak-skill-first, so the drill starts where you actually lose points.</p>
-      <div class="label">How many questions</div>
-      <div class="chips" id="drill-size">
-        ${DRILL_SIZES.map((value) => `<button class="chip ${value === size ? 'on' : ''}" data-size="${value}">${value}</button>`).join('')}
+      <div class="row">
+        <h2>${topic}</h2>
+        <span class="pill free">Topic Drill</span>
       </div>
+      <p class="muted">Questions come weak-skill-first, so the drill starts where you actually lose points.</p>
+      
+      <div class="label">Estimated Time</div>
+      <p style="font-size:16px; font-weight:700; color:var(--ink); margin:4px 0 12px;">~${estMinutes} minutes</p>
+
+      <div class="label">Questions Count</div>
+      <div class="chips" id="drill-size" style="margin-bottom:14px;">
+        ${DRILL_SIZES.map((value) => `<button class="chip ${value === size ? 'on' : ''}" data-size="${value}">${value} q</button>`).join('')}
+      </div>
+
       <div class="label">Difficulty</div>
       <div class="chips" id="drill-level">
         ${DRILL_LEVELS.map((level) => `<button class="chip ${level.key === difficulty ? 'on' : ''}" data-level="${level.key}">${level.label}</button>`).join('')}
       </div>
     </div>`;
+
   document.querySelectorAll('#drill-size .chip').forEach((chip) => {
     chip.onclick = () => showTopicSetup(topic, Number(chip.dataset.size), difficulty);
   });
   document.querySelectorAll('#drill-level .chip').forEach((chip) => {
     chip.onclick = () => showTopicSetup(topic, size, chip.dataset.level);
   });
+
   setActions([
-    { label: `Start · ${size} questions`, variant: 'primary', onClick: () => startDrill(topic, size, difficulty) },
-    { label: 'Pick another topic', onClick: showTopics },
+    { label: `Start practice · ${size} questions →`, variant: 'primary', onClick: () => startDrill(topic, size, difficulty) },
+    { label: 'Back to topics', onClick: showTopics },
   ]);
 }
 
@@ -1072,7 +2005,6 @@ function recordSessionAnswer(question, outcome) {
   const session = state.session;
   if (!session) return;
   const current = session.questions[session.index];
-  /* Twin questions answered from the micro-lesson are not part of the drill. */
   if (!current || current.id !== question.id) return;
   session.results.push({
     question: question.question,
@@ -1096,34 +2028,43 @@ function showDrillSummary() {
   const answered = session.results.length;
   const total = session.questions.length;
   const skipped = total - answered;
+  const accuracyPct = pct(answered ? session.correct / answered : 0);
+
   headerMeta.textContent = `${session.correct} / ${answered} correct`;
   app.innerHTML = html`
-    <div class="card">
-      <div class="row">
-        <div><div class="label">Drill score</div><div class="big">${session.correct}/${answered}</div></div>
-        <div style="text-align:right"><div class="label">Accuracy</div><div class="big">${pct(answered ? session.correct / answered : 0)}</div></div>
+    <div class="card" style="border-color:#A7F3D0; background:#ECFDF5; text-align:center; padding:24px;">
+      <div style="font-size:28px; margin-bottom:6px; color:#059669;">✓</div>
+      <h2 style="color:#065F46; font-size:20px; font-weight:800; margin:0 0 4px;">Practice session complete!</h2>
+      <p class="muted" style="color:#047857; margin:0 0 14px; font-size:14px;">
+        ${session.correct} of ${answered} correct (${accuracyPct} accuracy) · ${session.topic}
+      </p>
+
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="primary" style="width:auto; margin:0;" onclick="startDrill('${session.topic}', ${total}, '${session.difficulty}')">Drill again</button>
+        <button class="ghost" style="width:auto; margin:0; background:#FFFFFF; border-color:#A7F3D0; color:#065F46;" onclick="showProgress()">Review mistakes</button>
       </div>
-      <p class="muted">${session.topic}${session.difficulty === 'any' ? '' : ` · ${session.difficulty}`} ·
-        ${answered} of ${total} answered${skipped ? ` · ${skipped} skipped` : ''}</p>
-      <p class="muted">Mistakes from this drill are already classified and waiting in today's plan.</p>
     </div>
+
     <div class="card">
-      <h2>Question by question</h2>
+      <h2>Question breakdown</h2>
       ${session.results.length === 0
         ? '<p class="muted">Nothing answered.</p>'
         : session.results.map((entry, index) => html`
           <div class="block">
             <div class="row">
-              <b>${index + 1}. ${entry.correct ? 'Correct' : 'Mistake'}</b>
+              <b style="color:${entry.correct ? 'var(--strong)' : 'var(--weak)'};">
+                ${index + 1}. ${entry.correct ? '✓ Correct' : '✕ Mistake'}
+              </b>
               <span class="muted">${entry.skill.replace(/_/g, ' ')}</span>
             </div>
-            <div class="meta muted">${entry.question.length > 96 ? `${entry.question.slice(0, 96)}…` : entry.question}</div>
-            ${entry.correct ? '' : `<div class="meta muted">You chose ${entry.chosen ?? 'nothing'} · correct: ${entry.correctAnswer}</div>`}
+            <div class="meta muted" style="margin-top:2px;">${entry.question.length > 96 ? `${entry.question.slice(0, 96)}…` : entry.question}</div>
+            ${entry.correct ? '' : `<div class="meta muted" style="color:var(--weak); margin-top:2px;">You chose ${entry.chosen ?? 'nothing'} · correct answer: ${entry.correctAnswer}</div>`}
           </div>`).join('')}
     </div>`;
+
   state.session = null;
   setActions([
-    { label: 'Drill again', variant: 'primary', onClick: () => startDrill(session.topic, total, session.difficulty) },
+    { label: 'Drill again →', variant: 'primary', onClick: () => startDrill(session.topic, total, session.difficulty) },
     { label: 'Back to plan', onClick: loadHome },
   ]);
 }
@@ -1659,19 +2600,99 @@ async function showProgress() {
 }
 
 async function showRoadmap() {
+  headerMeta.textContent = 'Roadmap';
   const data = await api('/api/roadmap');
+  
+  // Format topic needs array sorted by need weight (descending)
+  const topicNeeds = Object.entries(data.topicNeeds || {})
+    .sort((a, b) => b[1] - a[1]);
+  const maxNeed = Math.max(...topicNeeds.map(([, v]) => v), 1.0);
+
   app.innerHTML = html`
+    <!-- ROADMAP HERO HEADER -->
+    <div style="margin-bottom: 16px;">
+      <div class="row" style="align-items:flex-start;">
+        <div>
+          <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0 0 4px;">Personalized Roadmap</h1>
+          <p class="muted" style="margin:0;">Dynamic preparation path to your target score by ${data.examDate || 'exam day'}.</p>
+        </div>
+        <span class="pill free">${data.daysLeft}d to exam</span>
+      </div>
+    </div>
+
+    <!-- RATIONALE CARD -->
+    <div class="card" style="border-color: rgba(99, 102, 241, 0.3); background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%);">
+      <div class="row" style="margin-bottom: 6px;">
+        <span class="label" style="margin:0; color:#A5B4FC;">Adaptive Strategy</span>
+        <span class="muted" style="font-size:12.5px;">${data.dailyMinutes} min / day</span>
+      </div>
+      <p style="color: #F9FAFB; font-size:14.5px; margin:0 0 8px; line-height:1.5; font-weight:500;">
+        ${data.rationale}
+      </p>
+      <p class="muted" style="font-size:12.5px; margin:0;">
+        Rebuilt automatically from your latest attempts. Missed days adjust future weeks so you never get overwhelmed.
+      </p>
+    </div>
+
+    <!-- TOPIC WORK WEIGHT BREAKDOWN -->
+    ${topicNeeds.length ? html`
+      <div class="card">
+        <h2 style="font-size:16px; font-weight:700; margin:0 0 10px;">Topic Need Analysis</h2>
+        <p class="muted" style="margin-bottom:14px; font-size:13px;">Work weight assigned based on diagnostic results, current mastery & exam frequency:</p>
+        ${topicNeeds.map(([topic, need]) => {
+          const barPct = Math.round((need / maxNeed) * 100);
+          const isHigh = need >= 3.0;
+          const statusTag = isHigh ? '<span class="pill weak">High Priority</span>' : (need >= 2.0 ? '<span class="pill developing">Medium</span>' : '<span class="pill strong">On Track</span>');
+          return html`
+            <div class="block" style="border-top:1px solid var(--line); padding-top:10px; margin-top:10px;">
+              <div class="row">
+                <b>${topic}</b>
+                ${statusTag}
+              </div>
+              <div class="bar" style="margin:6px 0 4px;"><i style="width:${barPct}%;"></i></div>
+              <div class="meta muted" style="display:flex; justify-content:space-between; font-size:12px;">
+                <span>Work weight: <b>${need.toFixed(2)}</b></span>
+                <span>${isHigh ? 'Allocated more weekly focus' : 'Maintenance & review'}</span>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>` : ''}
+
+    <!-- WEEKLY TIMELINE SCHEDULE -->
     <div class="card">
-      <h2>Roadmap</h2>
-      <p class="muted">${data.rationale}</p>
-      ${(data.weeks || []).map((week) => html`
-        <div class="block">
-          <div class="row"><b>${week.label}</b><span class="muted">${week.start} → ${week.end}</span></div>
-          <div class="meta muted">Focus: ${week.focus}
-            ${week.support?.length ? ` · Support: ${week.support.join(', ')}` : ''}</div>
-          <div class="meta muted">Target: ${week.target} · ${week.minutesPerDay} min/day</div>
-        </div>`).join('')}
+      <h2 style="font-size:18px; font-weight:700; margin:0 0 14px;">Weekly Schedule</h2>
+      ${(data.weeks || []).map((week, index) => {
+        const isCurrent = index === 0;
+        return html`
+          <div class="block" style="background:${isCurrent ? 'rgba(99, 102, 241, 0.08)' : 'transparent'}; border:${isCurrent ? '1px solid rgba(99, 102, 241, 0.3)' : 'none'}; border-radius:${isCurrent ? 'var(--radius)' : '0'}; padding:${isCurrent ? '14px' : '12px 0'}; margin-top:${isCurrent ? '12px' : '10px'};">
+            <div class="row" style="margin-bottom:6px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <b>${week.label}</b>
+                ${isCurrent ? '<span class="pill free" style="font-size:11px; padding:2px 8px;">CURRENT WEEK</span>' : ''}
+              </div>
+              <span class="muted" style="font-size:12.5px; font-weight:500;">${week.start} → ${week.end}</span>
+            </div>
+
+            <div style="font-size:15px; font-weight:700; color:var(--ink); margin-bottom:6px;">
+              Primary Focus: <span style="color:#818CF8;">${week.focus}</span>
+            </div>
+
+            <div class="meta muted" style="margin-bottom:4px;">
+              🎯 Target Goal: <b style="color:var(--ink);">${week.target}</b>
+            </div>
+
+            ${week.support && week.support.length ? html`
+              <div class="meta muted">
+                🔄 Supporting Review: ${week.support.join(', ')}
+              </div>` : ''}
+
+            <div class="meta muted" style="margin-top:6px; font-size:12px; color:var(--muted);">
+              ⏱ Allocation: ${week.minutesPerDay} min/day · ${week.minutesPerDay * 7} min total
+            </div>
+          </div>`;
+      }).join('')}
     </div>`;
+
   setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 

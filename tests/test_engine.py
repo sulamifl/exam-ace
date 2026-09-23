@@ -265,7 +265,7 @@ def test_diagnostic_result_matches_the_answers(bank):
     for index, question in enumerate(questions):
         chosen = question.correct_answer if index % 2 == 0 else "__wrong__"
         attempts.append(Attempt.of(question, chosen, 45, 1_000 + index))
-    result = evaluate(bank, profile, attempts)
+    result = evaluate(bank, profile, attempts, today=TODAY)
     assert result.attempts == len(questions)
     assert result.estimated_score == int(round(result.accuracy * 100))
     assert result.gap == profile.target_score - result.estimated_score
