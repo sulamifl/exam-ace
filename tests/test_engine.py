@@ -274,6 +274,15 @@ def test_diagnostic_result_matches_the_answers(bank):
     assert result.recommended_minutes <= profile.daily_minutes
 
 
+def test_diagnostic_counts_the_days_from_the_date_it_is_given(bank):
+    # The result read the machine clock while the roadmap and the plan took the
+    # injected date, so daysLeft disagreed with the roadmap built from the same
+    # submission as soon as the pinned date in this file went stale.
+    profile = make_profile(days=30)
+    result = evaluate(bank, profile, [], today=TODAY)
+    assert result.days_left == 30
+
+
 # ---------------------------------------------------------------- roadmap
 
 
