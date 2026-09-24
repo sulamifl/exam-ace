@@ -95,11 +95,19 @@ def test_practice_endpoint_never_leaks_answers(client):
     payload = client.get("/api/practice", params={"topic": "Functions", "count": 3}).json()
     assert len(payload["questions"]) == 3
     assert payload["selection"][0]["reasons"]
+    assert "Functions" in payload["topicSkills"]
     for question in payload["questions"]:
         assert question["topic"] == "Functions"
         assert "correctAnswer" not in question
         assert "explanation" not in question
         assert "commonMistake" not in question
+
+    # Test filtering by a specific skill
+    specific_skill = payload["topicSkills"]["Functions"][0]
+    skill_payload = client.get("/api/practice", params={"topic": "Functions", "skill": specific_skill, "count": 2}).json()
+    assert len(skill_payload["questions"]) > 0
+    for question in skill_payload["questions"]:
+        assert question["skill"] == specific_skill
 
 
 def test_full_student_journey(client):

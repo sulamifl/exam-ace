@@ -445,13 +445,19 @@ def practice_bank(
     topic: str | None = None,
     difficulty: str | None = None,
     count: int = 5,
+    skill: str | None = None,
     session: Session = Depends(get_session),
 ) -> dict:
-    candidates = select(bank, session.attempts, count=count, topic=topic, difficulty=difficulty)
+    candidates = select(bank, session.attempts, count=count, topic=topic, difficulty=difficulty, skill=skill)
+    topic_skills = {
+        t: list(dict.fromkeys(q.skill for q in bank.by_topic(t)))
+        for t in bank.topics()
+    }
     return {
         "selection": [candidate.public() for candidate in candidates],
         "questions": [candidate.question.public() for candidate in candidates],
         "topics": bank.topics(),
+        "topicSkills": topic_skills,
     }
 
 

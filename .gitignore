@@ -17,3 +17,6 @@ CSCA*.pdf
 
 # Local student sessions written by app/store.py
 data/
+
+# Nested clones or folders
+exam-ace/

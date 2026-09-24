@@ -143,10 +143,13 @@ def select(
     topic: str | None = None,
     difficulty: str | None = None,
     exclude: set[str] | None = None,
+    skill: str | None = None,
 ) -> list[Candidate]:
     """Targeted practice (§11.1) or topic practice (§11.2) selection."""
     exclude = exclude or set()
     pool = [question for question in bank.by_topic(topic)] if topic else list(bank.questions.values())
+    if skill:
+        pool = [question for question in pool if question.skill == skill]
     if difficulty:
         filtered = [question for question in pool if question.difficulty == difficulty]
         pool = filtered or pool
