@@ -2259,7 +2259,7 @@ async function showTopics() {
           const statusTag = stats && stats.attempts
             ? statusPill(stats.status, stats.statusLabel)
             : '<span class="pill">Not started</span>';
-          const meta = topicMeta[name] || { desc: 'Comprehensive practice questions covering official exam syllabus competencies.', icon: '📚' };
+          const meta = topicMeta[name] || { desc: 'Practice questions covering the competencies of this CSCA syllabus topic.', icon: '📚' };
           const skills = (state.topicSkills && state.topicSkills[name]) || [];
 
           return html`
