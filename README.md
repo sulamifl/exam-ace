@@ -133,6 +133,40 @@ Notation note: Unicode superscripts/subscripts in the JSON are converted to real
 `<sup>`/`<sub>` markup at build time, so the papers render proper mathematical
 notation using only the bundled `Arial Unicode` system font.
 
+## Deployment
+
+The app runs on Render from a Blueprint: `render.yaml` builds `Dockerfile` and
+mounts a persistent disk at `/app/data`, because sessions and accounts are files
+rather than rows in a database.
+
+1. Render Dashboard → **New → Blueprint** → pick this repository.
+2. Render reads `render.yaml`, builds the image and asks for the variables marked
+   `sync: false` — leave the Stripe ones empty to run without card payments
+   (`/api/billing/checkout` then answers 503 with a readable reason and the plan
+   switch keeps working, PRD §23).
+3. After the first deploy set `PUBLIC_BASE_URL` to the service URL and point the
+   Stripe webhook at `https://<service>.onrender.com/api/billing/webhook`.
+
+What matters about the image:
+
+- the entry point is `uvicorn app.server:app --host 0.0.0.0 --port ${PORT}` —
+  Render injects `PORT`, and `--proxy-headers` keeps client addresses correct
+  behind its TLS terminator
+- health is Render's `healthCheckPath: /api/health`, which reports the size of
+  the question bank
+- the disk is **required** for durable state: without it every redeploy starts
+  from an empty `data/`, and a persistent disk is only available on paid instance
+  types (`plan: starter` in the Blueprint)
+- exactly one instance: the state lives in local files, so a second instance
+  would see a different `data/`
+
+The same image runs anywhere Docker does:
+
+```bash
+docker build -t csca-prep .
+docker run -d -p 8000:8000 -v csca-prep-data:/app/data csca-prep
+```
+
 ## Status
 
 MVP — in development. Phase 1 (the personalised practice vertical slice) works end

@@ -1,0 +1,40 @@
+# Render Blueprint for CSCA Prep.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Deploy: Render Dashboard → New → Blueprint → pick this repository. Render
+# reads this file, builds ./Dockerfile and asks for the secrets marked
+# `sync: false` (leave them empty to run without card payments — the plan
+# switch in the Account screen still works, PRD §23).
+services:
+  - type: web
+    name: csca-prep
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # The app persists sessions and accounts as files under /app/data, and a
+    # persistent disk is only available on paid instance types.
+    plan: starter
+    # Closest Render region to the target audience.
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Absolute public URL of the service, used to build Stripe checkout
+      # redirect URLs. Set it after the first deploy, e.g.
+      # https://csca-prep.onrender.com
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # Optional Stripe wiring (PRD §23). Without these the checkout endpoint
+      # answers 503 with a readable reason and no paywall pretends to charge.
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_ID
+        sync: false
+    disk:
+      name: csca-prep-data
+      # Must match the app's data directory: ROOT / "data" inside the image.
+      mountPath: /app/data
+      sizeGB: 1
