@@ -3,8 +3,9 @@
 #
 # Deploy: Render Dashboard → New → Blueprint → pick this repository. Render
 # reads this file, builds ./Dockerfile and asks for the secrets marked
-# `sync: false` (leave them empty to run without card payments — the plan
-# switch in the Account screen still works, PRD §23).
+# `sync: false`. Leave them empty to run without card payments: the checkout then
+# answers 503 with a readable reason and Premium is simply not on sale (see
+# LOCAL_PLAN_SWITCH below). Add the Stripe keys when you want to take money.
 services:
   - type: web
     name: csca-prep
@@ -20,6 +21,11 @@ services:
     envVars:
       - key: PYTHONUNBUFFERED
         value: "1"
+      # The manual Free/Premium switch of PRD §23. Production keeps it off: with
+      # no Stripe keys the server would otherwise hand Premium to anybody who
+      # signs up. Set it to "1" only for a demo or staging instance.
+      - key: LOCAL_PLAN_SWITCH
+        value: "0"
       # Absolute public URL of the service, used to build Stripe checkout
       # redirect URLs. Set it after the first deploy, e.g.
       # https://csca-prep.onrender.com

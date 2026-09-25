@@ -252,11 +252,16 @@ def account(session: Session = Depends(get_session)) -> dict:
 
 @app.post("/api/account/plan")
 def set_plan(payload: PlanPayload, session: Session = Depends(get_session)) -> dict:
-    """Switch plan by hand — the path for a server without Stripe keys.
+    """Switch plan by hand — the path for a demo server without Stripe keys.
 
     When Stripe is wired up (PRD §23) a plan cannot be flipped here any more: money
     has to move through Stripe, and a paid subscription has to be cancelled there,
     or the student keeps being charged for a plan the app no longer shows.
+
+    Without Stripe keys the switch is shut too, unless the operator opened it with
+    ``LOCAL_PLAN_SWITCH``: a deployed server must not turn "payments are not set up
+    yet" into "Premium is free for anyone who signs up". Going *down* to the free
+    plan is always allowed — it gives nothing away.
     """
     record = _account(session)
     if record is None:
@@ -274,6 +279,11 @@ def set_plan(payload: PlanPayload, session: Session = Depends(get_session)) -> d
                 status_code=400,
                 detail="This account pays through Stripe — cancel the subscription so you are not charged again.",
             )
+    elif payload.plan == plans.PREMIUM and not billing_config.allow_local_plan_switch:
+        raise HTTPException(
+            status_code=403,
+            detail="Premium is not on sale on this server yet — card payments are not configured.",
+        )
     record = users.set_plan(record, payload.plan)
     session.attach_account(record.id, record.plan)
     _save(session)

@@ -1442,10 +1442,16 @@ async function showAccount() {
     : null;
   const subscription = account ? account.subscription : null;
   const ending = Boolean(subscription && subscription.cancelAtPeriodEnd);
+  /* Premium is offered only where it can actually be bought: a Stripe checkout, or
+     the local switch an operator opened on purpose (PRD §23). Anything else would be
+     a button that ends in a refusal. */
+  const forSale = Boolean(state.billing && (state.billing.checkout || state.billing.localSwitch));
   const planAction = !account
     ? '<p class="muted">A subscription belongs to an account — create one below to upgrade.</p>'
     : !ent.premium
-      ? `<button class="primary" id="plan-upgrade">Upgrade — $${ent.price}/month</button>`
+      ? forSale
+        ? `<button class="primary" id="plan-upgrade">Upgrade — $${ent.price}/month</button>`
+        : '<p class="muted">The free plan is complete on its own — Premium is not on sale here yet.</p>'
       : ending
         ? ''
         : `<button class="ghost" id="plan-downgrade">${subscription ? 'Stop the subscription' : 'Switch back to Free'}</button>`;
@@ -1473,7 +1479,7 @@ async function showAccount() {
     </div>
 
     <div class="card">
-      <div class="row"><h2>Plan</h2><span class="muted">${ent.premium ? (ending ? 'ending' : 'active') : `$${ent.price} / month`}</span></div>
+      <div class="row"><h2>Plan</h2><span class="muted">${ent.premium ? (ending ? 'ending' : 'active') : (forSale ? `$${ent.price} / month` : 'not on sale yet')}</span></div>
       <div class="label">${ent.premium ? 'Premium includes' : 'Premium adds'}</div>
       <ul class="muted">${(ent.benefits || []).map((benefit) => `<li>${benefit}</li>`).join('')}</ul>
       ${planAction}
@@ -1511,7 +1517,8 @@ async function showAccount() {
   setActions(buttons);
 }
 
-/* The local plan switch. It only runs on a server without Stripe keys (PRD §23). */
+/* The local plan switch. It only runs on a demo server whose operator opened it with
+   LOCAL_PLAN_SWITCH, where there are no Stripe keys to charge anybody (PRD §23). */
 async function changePlan(plan, then) {
   state.notice = '';
   try {
@@ -1526,15 +1533,21 @@ async function changePlan(plan, then) {
   }
 }
 
-/* Upgrading (PRD §23): with Stripe keys the student pays on Stripe's own page; without
-   them the plan is switched locally and the screen says exactly that. A failed
-   checkout leaves them where they were, with the reason on screen. */
+/* Upgrading (PRD §23): with Stripe keys the student pays on Stripe's own page; on a
+   demo server whose operator opened the local switch, the plan is switched locally and
+   the screen says exactly that. With neither, there is nothing to sell, so the screen
+   says so instead of calling an endpoint that would refuse. A failed checkout leaves
+   them where they were, with the reason on screen. */
 async function upgradePlan(then) {
   if (!state.accountId) {
     state.notice = 'A subscription belongs to an account. Create one here — it takes a moment.';
     return showAccount();
   }
   if (state.billing && state.billing.checkout) return startCheckout(then);
+  if (!state.billing || !state.billing.localSwitch) {
+    state.notice = 'Premium is not on sale on this server yet.';
+    return showAccount();
+  }
   state.notice = 'This server has no Stripe keys, so the plan is switched locally.';
   return changePlan('premium', then);
 }

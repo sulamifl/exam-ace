@@ -54,8 +54,9 @@ def api(tmp_path, monkeypatch):
 
 @pytest.fixture
 def no_stripe(tmp_path, monkeypatch):
-    """A server with no keys: the honest local path, still complete."""
-    with app_client(tmp_path, monkeypatch, billing.BillingConfig()) as pair:
+    """A demo server with no keys and the local switch opened on purpose (PRD §23)."""
+    config = billing.BillingConfig(allow_local_plan_switch=True)
+    with app_client(tmp_path, monkeypatch, config) as pair:
         yield pair
 
 
@@ -484,6 +485,7 @@ def test_a_server_without_keys_admits_it(no_stripe):
         "provider": "stripe",
         "configured": False,
         "checkout": False,
+        "localSwitch": True,
         "price": plans.MONTHLY_PRICE,
         "currency": "usd",
         "note": "Card payments are not configured on this server.",

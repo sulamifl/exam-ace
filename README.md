@@ -46,6 +46,9 @@ git config core.hooksPath .githooks   # once per clone: no push without green te
 # Optional: take card payments instead of switching the plan by hand (PRD §23)
 STRIPE_SECRET_KEY=sk_test_… STRIPE_WEBHOOK_SECRET=whsec_… STRIPE_PRICE_ID=price_… \
   PUBLIC_BASE_URL=https://your-host python3 -m app.server
+
+# A demo without Stripe: opens the manual Free/Premium switch, off by default
+LOCAL_PLAN_SWITCH=1 python3 -m app.server
 ```
 
 What makes it tick:
@@ -63,8 +66,9 @@ What makes it tick:
   block explains itself instead of showing empty tables
 - payments keep that honesty: with Stripe keys the upgrade goes through Checkout and
   a *signature-checked* webhook moves the plan, and without keys the server says
-  "card payments are not configured" and leaves the plan switch it already had —
-  never a paywall that cannot charge anyone
+  "card payments are not configured" and refuses the upgrade as well — never a paywall
+  that cannot charge anyone, and never Premium given away because the keys are missing.
+  The manual switch survives for demos, behind `LOCAL_PLAN_SWITCH=1`
 - the product metrics of PRD §31 are a read-only CLI over those two files, and every
   number carries the sample it came from, so a rate is never read without its `n`
 
@@ -142,8 +146,9 @@ rather than rows in a database.
 1. Render Dashboard → **New → Blueprint** → pick this repository.
 2. Render reads `render.yaml`, builds the image and asks for the variables marked
    `sync: false` — leave the Stripe ones empty to run without card payments
-   (`/api/billing/checkout` then answers 503 with a readable reason and the plan
-   switch keeps working, PRD §23).
+   (`/api/billing/checkout` then answers 503 with a readable reason, and the Account
+   screen says Premium is not on sale). `LOCAL_PLAN_SWITCH` is `0` in the Blueprint on
+   purpose: it is the demo path, and on the instance students pay on it must stay off.
 3. After the first deploy set `PUBLIC_BASE_URL` to the service URL and point the
    Stripe webhook at `https://<service>.onrender.com/api/billing/webhook`.
 
@@ -182,6 +187,6 @@ and the "session expired" note), the product metrics of PRD §31 — activation,
 engagement, learning and monetization, reported by `python3 -m app.metrics` from the
 stored accounts and sessions — and the payments of PRD §23 are in: Stripe Checkout for
 the one Premium plan, HMAC-checked webhooks applied exactly once, cancellation that
-runs to the end of the paid period, and a server without keys that says so and keeps
-the local switch instead of pretending to charge. Spaced repetition and the AI mentor
-hooks are next.
+runs to the end of the paid period, and a server without keys that says so: no
+checkout, Premium not on sale, and the manual switch shut unless an operator opens it
+with `LOCAL_PLAN_SWITCH=1`. Spaced repetition and the AI mentor hooks are next.

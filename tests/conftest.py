@@ -19,6 +19,11 @@ def no_ambient_stripe(monkeypatch):
     A developer with ``STRIPE_SECRET_KEY`` exported would otherwise see the manual
     plan switch in the Account screen start refusing writes. ``tests/test_billing.py``
     replaces this configuration with its own inside the test that needs it.
+
+    The local switch is *on* here on purpose: most tests describe a server without
+    keys, and the switch is part of that behaviour. That production leaves it off is
+    the subject of ``tests/test_plan_switch.py``, which builds its own configuration.
     """
-    monkeypatch.setattr(server, "billing_config", billing.BillingConfig())
-    monkeypatch.setattr(server, "billing_provider", billing.StripeProvider(billing.BillingConfig()))
+    local = billing.BillingConfig(allow_local_plan_switch=True)
+    monkeypatch.setattr(server, "billing_config", local)
+    monkeypatch.setattr(server, "billing_provider", billing.StripeProvider(local))

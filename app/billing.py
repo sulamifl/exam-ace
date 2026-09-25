@@ -8,8 +8,10 @@ access rule stays in :mod:`app.plans`.
 Four moving parts, each one small enough to read in full:
 
 * :class:`BillingConfig` — the values that come from the environment. With no keys
-  the upgrade path is *off*, and the API says so (503) instead of offering a paywall
-  that cannot charge anyone,
+  the upgrade path is *off*: the checkout answers 503, and the manual plan switch
+  in the Account screen stays shut as well unless an operator opens it with
+  ``LOCAL_PLAN_SWITCH``. Handing Premium out for free is a demo decision, never the
+  default of a server that simply has no keys yet,
 * :func:`verify_signature` — Stripe's ``Stripe-Signature`` header, checked as
   HMAC-SHA256 over ``timestamp.payload`` with a five-minute clock tolerance,
 * :func:`apply_event` — the events that change a plan: a finished checkout, a
@@ -73,6 +75,11 @@ class BillingError(RuntimeError):
 # --------------------------------------------------------------- configuration
 
 
+def switch_on(value: str | None) -> bool:
+    """``LOCAL_PLAN_SWITCH`` in its friendly forms — anything else means off."""
+    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 @dataclass(frozen=True)
 class BillingConfig:
     """The environment, read once.
@@ -87,6 +94,10 @@ class BillingConfig:
     price_id: str = ""
     currency: str = "usd"
     base_url: str = "http://127.0.0.1:8000"
+    #: The manual Free/Premium switch of PRD §23. Off unless ``LOCAL_PLAN_SWITCH``
+    #: says otherwise: a deployed server without Stripe keys must not turn "payments
+    #: are not set up yet" into "Premium is free for anyone who signs up".
+    allow_local_plan_switch: bool = False
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "BillingConfig":
@@ -98,6 +109,7 @@ class BillingConfig:
             price_id=source.get("STRIPE_PRICE_ID", ""),
             currency=(source.get("STRIPE_CURRENCY") or "usd").lower(),
             base_url=base,
+            allow_local_plan_switch=switch_on(source.get("LOCAL_PLAN_SWITCH")),
         )
 
     @property
@@ -122,12 +134,17 @@ class BillingConfig:
             "provider": "stripe",
             "configured": self.configured,
             "checkout": self.checkout_ready,
+            "localSwitch": self.allow_local_plan_switch,
             "price": MONTHLY_PRICE,
             "currency": self.currency,
             "note": (
                 "One Premium plan at the launch price (PRD §23)."
                 if self.checkout_ready
-                else "Card payments are not configured on this server."
+                else (
+                    "Card payments are not configured on this server."
+                    if self.allow_local_plan_switch
+                    else "Premium is not on sale on this server yet."
+                )
             ),
         }
 
