@@ -110,6 +110,25 @@ def test_practice_endpoint_never_leaks_answers(client):
         assert question["skill"] == specific_skill
 
 
+def test_mixed_drill_covers_every_topic(client):
+    """The landing page asks for a mixed drill by subject name, not by module.
+
+    That label must mean "all topics" — returning an empty session for
+    ``topic=Mathematics`` would make the "mixed practice" button a dead end
+    (PRD §5: independent practice is always reachable).
+    """
+    payload = client.get("/api/practice", params={"topic": "Mathematics", "count": 10}).json()
+    assert len(payload["questions"]) == 10
+    assert len({question["topic"] for question in payload["questions"]}) > 1
+
+    assert client.get("/api/practice", params={"topic": "Mathematics", "count": 0}).json()["questions"] == []
+
+    # A real module still scopes the pool, case-insensitively.
+    scoped = client.get("/api/practice", params={"topic": "functions", "count": 5}).json()
+    assert len(scoped["questions"]) == 5
+    assert {question["topic"] for question in scoped["questions"]} == {"Functions"}
+
+
 def test_full_student_journey(client):
     # 1. Onboarding
     onboarded = client.post("/api/onboarding", json=onboarding_payload()).json()

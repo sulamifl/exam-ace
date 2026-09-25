@@ -855,11 +855,11 @@ window.addEventListener('resize', syncFooterSpace);
 /* The first screen for a visitor without a session: the promise, then a choice
    between the free diagnostic and an account (PRD §6, §7). */
 /* Helper handlers for friction-free guest access */
-async function startFreePracticeLanding(topic = 'Mathematics') {
+async function startFreePracticeLanding(topic = 'Mathematics', size = 5) {
   try {
     await api('/api/session/guest', { method: 'POST' });
     state.guest = true;
-    showTopicSetup(topic);
+    showTopicSetup(topic, size);
   } catch (e) {
     showTopics();
   }
@@ -937,7 +937,7 @@ function showLanding() {
         </div>
         
         <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-          Module: Probability & Statistics · Classical Probability
+          Module: Probability and Statistics · Classical Probability
         </div>
         
         <p class="hero-preview-q">
@@ -992,7 +992,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam Weight: High</span>
+              <span>Exam share: ~12.5%</span>
               <span>Practice Bank: Available</span>
             </div>
             <div class="syllabus-card-actions">
@@ -1011,7 +1011,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam Weight: Core</span>
+              <span>Exam share: ~48%</span>
               <span>Practice Bank: Available</span>
             </div>
             <div class="syllabus-card-actions">
@@ -1030,7 +1030,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam Weight: Core</span>
+              <span>Exam share: ~35.5%</span>
               <span>Practice Bank: Available</span>
             </div>
             <div class="syllabus-card-actions">
@@ -1049,7 +1049,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam Weight: High</span>
+              <span>Exam share: ~4%</span>
               <span>Practice Bank: Available</span>
             </div>
             <div class="syllabus-card-actions">
@@ -1060,7 +1060,7 @@ function showLanding() {
       </div>
 
       <div style="margin-top:16px; text-align:center;">
-        <button class="ghost" style="width:auto; margin:0 auto; font-size:13.5px; border:1px solid var(--line-light); padding:10px 20px;" onclick="startFreePracticeLanding('Mathematics')">
+        <button class="ghost" style="width:auto; margin:0 auto; font-size:13.5px; border:1px solid var(--line-light); padding:10px 20px;" onclick="startFreePracticeLanding('Mathematics', 10)">
           Or launch a mixed 10-question practice drill across all topics →
         </button>
       </div>
@@ -1080,7 +1080,7 @@ function showLanding() {
             <span class="step-num">01</span>
             <div class="step-content">
               <div class="step-title">Diagnostic Test</div>
-              <div class="step-desc">Establish your current score across syllabus topics in 10 minutes.</div>
+              <div class="step-desc">Establish your current score across all syllabus topics with a 28-question diagnostic.</div>
             </div>
           </div>
           <div class="step-item">
@@ -1094,14 +1094,14 @@ function showLanding() {
             <span class="step-num">03</span>
             <div class="step-content">
               <div class="step-title">Daily Structured Plan</div>
-              <div class="step-desc">Tells you exactly what to study today in manageable 15-45 minute blocks.</div>
+              <div class="step-desc">Tells you exactly what to study today, split into focused blocks for the study time you choose.</div>
             </div>
           </div>
           <div class="step-item">
             <span class="step-num">04</span>
             <div class="step-content">
               <div class="step-title">Mistake Remediation</div>
-              <div class="step-desc">Every wrong answer unlocks a 60-second micro-lesson and twin question.</div>
+              <div class="step-desc">Every wrong answer unlocks a 30–90 second micro-lesson and a twin question.</div>
             </div>
           </div>
           <div class="step-item">
@@ -1117,7 +1117,7 @@ function showLanding() {
       <!-- DIAGNOSTIC EVALUATION PREVIEW -->
       <div class="card" id="sec-diagnostic" style="margin-bottom:0; background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%); border-color: rgba(99, 102, 241, 0.35);">
         <div class="row" style="margin-bottom:8px;">
-          <span class="pill free">10-MIN EVALUATION</span>
+          <span class="pill free">28-QUESTION EVALUATION</span>
           <span class="muted" style="font-size:12px;">Diagnostic Test</span>
         </div>
         <h2 class="section-title">Measure your starting score</h2>
@@ -1229,7 +1229,7 @@ function showLanding() {
           </tr>
           <tr>
             <td>Mistake History Depth</td>
-            <td style="font-weight:600; color:var(--ink);">Last 10 Mistakes</td>
+            <td style="font-weight:600; color:var(--ink);">Last 8 Mistakes</td>
             <td class="check">Unlimited History</td>
           </tr>
           <tr>

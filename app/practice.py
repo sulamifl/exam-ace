@@ -145,9 +145,17 @@ def select(
     exclude: set[str] | None = None,
     skill: str | None = None,
 ) -> list[Candidate]:
-    """Targeted practice (§11.1) or topic practice (§11.2) selection."""
+    """Targeted practice (§11.1) or topic practice (§11.2) selection.
+
+    ``topic`` is matched against the syllabus modules case-insensitively. A label
+    that is not a module — for example the subject name the landing page sends for
+    its mixed drill — selects across *all* topics rather than returning nothing,
+    because "mixed practice" is exactly what the caller asked for.
+    """
     exclude = exclude or set()
-    pool = [question for question in bank.by_topic(topic)] if topic else list(bank.questions.values())
+    modules = {name.casefold(): name for name in bank.topics()}
+    module = modules.get(topic.casefold()) if topic else None
+    pool = list(bank.by_topic(module)) if module else list(bank.questions.values())
     if skill:
         pool = [question for question in pool if question.skill == skill]
     if difficulty:

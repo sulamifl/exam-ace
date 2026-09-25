@@ -90,6 +90,12 @@ def evaluate(
     attempts: list[Attempt],
     today: date | None = None,
 ) -> DiagnosticResult:
+    """Score the diagnostic attempts.
+
+    ``today`` is injected the same way the roadmap and the plan take it: the three
+    read one date, so ``daysLeft`` in the result cannot disagree with the roadmap
+    built from the same submission.
+    """
     total = len(attempts)
     correct = sum(1 for attempt in attempts if attempt.correct)
     accuracy = correct / total if total else 0.0
