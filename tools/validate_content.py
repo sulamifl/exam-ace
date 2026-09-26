@@ -375,6 +375,32 @@ def check_micro_lessons(all_questions: dict[str, dict]) -> None:
             warn(f"micro-lessons.json [{lesson.get('id')}]: skill '{skill}' does not appear in the question bank")
 
 
+def check_past_paper_reference() -> None:
+    """ТЗ §1.2: every module of the bank has a past-paper task to be measured against.
+
+    Without this file the comparison lives in somebody's head, and a generated
+    question has nothing to be "same format, different numbers" against.
+    """
+    path = CONTENT_DIR / "past-paper-reference.md"
+    if not path.exists():
+        error(
+            "content/past-paper-reference.md is missing, so no module has a past-paper task "
+            "to be compared with (ТЗ §1.2)"
+        )
+        return
+    text = path.read_text(encoding="utf-8")
+    missing = [module for module in MODULES if f"## {module}" not in text]
+    if missing:
+        error(
+            "content/past-paper-reference.md has no reference task for: "
+            + ", ".join(missing)
+            + " (ТЗ §1.2 wants at least one per module)"
+        )
+    # A reference section without a named source is a memory, not a reference.
+    if ".pdf" not in text:
+        warn("content/past-paper-reference.md does not name the past paper it quotes")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate the CSCA question bank.")
     parser.add_argument("--quiet", action="store_true", help="print only the summary")
@@ -412,6 +438,7 @@ def main() -> int:
 
     check_syllabus_coverage(all_questions)
     check_micro_lessons(all_questions)
+    check_past_paper_reference()
 
     print(f"files: {len(files)} | questions: {len(all_questions)}")
     for name, data in sorted(files.items()):

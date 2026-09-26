@@ -15,6 +15,7 @@ from pathlib import Path
 
 from app.content import ContentBank, solution_steps
 from app.loop import Session
+from app.mistakes import Classification, feedback
 
 
 def onboarding_payload(days: int = 30, target: int = 85, minutes: int = 30) -> dict:
@@ -96,6 +97,39 @@ def test_a_wrong_answer_also_gets_the_steps():
     assert len(outcome.feedback.get("solutionSteps") or ()) >= 2, (
         "a wrong answer has to explain the right method step by step"
     )
+
+
+def test_every_distractor_has_a_reason_for_being_wrong():
+    """ТЗ §3: "why the chosen wrong answer is wrong" — for whatever was picked.
+
+    A per-option rationale is authored for few questions, so the question's
+    designed trap has to carry the rest: no option may fall through to the
+    generic "is not the result the question asks for".
+    """
+    bank = ContentBank.load()
+    generic = "is not the result the question asks for"
+    silent = []
+    for question in bank.questions.values():
+        for option in question.options:
+            if option == question.correct_answer:
+                continue
+            why = feedback(question, option, Classification("careless_mistake", "generic")).get(
+                "whyYourAnswerIsWrong", ""
+            )
+            if not why.removeprefix(f"Your answer: {option}. ").strip() or generic in why:
+                silent.append(f"{question.id}:{option}")
+    assert silent == [], f"these distractors are refused without a reason: {silent[:10]}"
+
+
+def test_a_per_option_rationale_beats_the_generic_trap():
+    """When a question does carry one, the student reads the reason for *their* choice."""
+    bank = ContentBank.load()
+    authored = [q for q in bank.questions.values() if q.option_rationales]
+    assert authored, "the bank lost every per-option rationale"
+    question = authored[0]
+    option = next(iter(question.option_rationales))
+    why = feedback(question, option, Classification("careless_mistake", "generic"))["whyYourAnswerIsWrong"]
+    assert question.option_rationales[option] in why
 
 
 def test_the_feedback_screens_render_the_steps_as_a_list():
