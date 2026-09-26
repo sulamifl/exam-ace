@@ -604,6 +604,24 @@
   @media (min-width: 560px) {
     .landing-footer { flex-direction: row; justify-content: space-between; align-items: center; }
   }
+
+  /* Language Switcher */
+  .lang-toggle-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface-raised); border: 1px solid var(--line-light);
+    color: var(--ink); font-size: 12.5px; font-weight: 700; padding: 5px 12px;
+    border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s ease;
+    user-select: none; width: auto; margin: 0; line-height: 1.2;
+  }
+  .lang-toggle-btn:hover {
+    border-color: var(--accent); background: rgba(99, 102, 241, 0.18); color: #FFFFFF;
+    box-shadow: 0 0 10px rgba(99, 102, 241, 0.25);
+  }
+  .lang-globe { font-size: 14px; }
+  .lang-badge {
+    font-size: 11px; font-weight: 800; background: var(--accent); color: #FFFFFF;
+    padding: 1px 6px; border-radius: 4px; letter-spacing: 0.04em;
+  }
 </style>
 </head>
 <body>
@@ -623,6 +641,9 @@
     </nav>
   </div>
   <div class="header-right">
+    <button type="button" class="lang-toggle-btn" id="headerLangBtn" onclick="toggleLanguage()" title="Switch language">
+      <span class="lang-globe">🌐</span> <span class="lang-btn-text" id="headerLangText">RU</span>
+    </button>
     <span class="days" id="headerMeta"></span>
   </div>
 </header>
@@ -686,6 +707,410 @@ const state = {
   notice: '',
 };
 
+/* ------------------------------------------------------------- i18n system */
+
+let RU_DATA = null;
+
+async function loadRuData() {
+  if (RU_DATA) return RU_DATA;
+  try {
+    const res = await fetch('/translations_ru.json');
+    if (res.ok) {
+      RU_DATA = await res.json();
+    }
+  } catch (e) {
+    console.warn('Failed to load Russian translations:', e);
+  }
+  return RU_DATA;
+}
+
+// Initial language preference
+state.lang = localStorage.getItem('csca_lang') || 'ru';
+state.currentView = 'landing';
+
+const I18N = {
+  en: {
+    nav_home: "Home",
+    nav_plan: "Today's Plan",
+    nav_practice: "Practice",
+    nav_mocks: "Mock Tests",
+    nav_progress: "Progress",
+    nav_roadmap: "Roadmap",
+    nav_account: "Account",
+    btn_todays_plan: "Today's Plan →",
+    btn_login: "Log in",
+    btn_start_free: "Start free →",
+    hero_badge: "⚡ Intelligent CSCA Preparation",
+    hero_title: "Never wonder what to study next for your CSCA exam.",
+    hero_desc: "Master every exam topic with personalized daily plans, independent topic drills, and a mistake-to-learning loop that turns wrong answers into score improvements.",
+    start_free_practice: "Start free practice →",
+    take_free_diagnostic: "Take free diagnostic test",
+    trust_no_card: "✓ No credit card required",
+    trust_guest: "✓ Instant guest access",
+    trust_syllabus: "✓ Full syllabus coverage",
+    trust_guidance: "✓ Deterministic guidance",
+    preview_drill: "Interactive Practice Drill",
+    preview_module: "Module: Functions · Domain and range",
+    preview_tap: "Tap an answer to see instant analysis",
+    preview_open: "Open full drill →",
+    features_title: "Everything You Need to Ace CSCA",
+    features_subtitle: "No guesswork, no endless scrolling. A focused system designed around the exact exam syllabus and past paper blueprints.",
+    how_title: "How the Preparation Loop Works",
+    syllabus_title: "Full Coverage of the CSCA Syllabus",
+    syllabus_subtitle: "All four official exam modules weighted according to real past papers and syllabus specifications.",
+    methodology_title: "Methodology Backed by Cognitive Science",
+    methodology_subtitle: "Built on retrieval practice, immediate error diagnosis, and adaptive spaced revision.",
+    diagnostic_title: "Diagnostic",
+    next: "Next",
+    finish_diagnostic: "Finish diagnostic",
+    scoring_diagnostic: "Scoring your diagnostic…",
+    estimated_score: "Estimated score",
+    target: "Target",
+    gap_to_target: "Gap to target:",
+    on_target: "on target",
+    study_intensity: "Study intensity",
+    min_per_day: "min per day keeps you on track.",
+    weak_topics_intro: "Weak topics to focus on:",
+    go_to_plan: "Go to Today's Plan →",
+    focus_topic: "Focus topic:",
+    planned_today: "min planned for today",
+    remaining: "min remaining",
+    done: "Done",
+    mark_done: "Mark done",
+    start_practice: "Start practice →",
+    missed_days_btn: "I missed study days…",
+    recalc_title: "Recalculate for missed days",
+    recalc_desc: "How many days were missed? The engine shifts your future load without overloading you.",
+    apply: "Apply",
+    cancel: "Cancel",
+    select_topic: "Select a topic to practice",
+    drill_size: "Questions in session:",
+    start_drill: "Start practice drill →",
+    correct: "✓ Correct",
+    not_quite: "Not quite",
+    step_solution: "Step-by-step solution",
+    why_wrong: "Why your option is wrong",
+    core_concept: "Core concept",
+    mistake_breakdown: "Mistake breakdown",
+    common_trap: "Common trap",
+    how_to_avoid: "How to avoid it",
+    study_lesson: "Study micro-lesson (60s) →",
+    solve_twin: "Solve twin question →",
+    next_question: "Next question →",
+    drill_complete: "Drill Complete",
+    back_to_topics: "Back to topics",
+    mocks_title: "Mock Examinations",
+    mocks_subtitle: "Full 48-question timed exams matching official CSCA test structure.",
+    start_exam: "Start exam",
+    resume_exam: "Resume exam",
+    time_left: "Time left:",
+    finish_exam: "Finish exam",
+    confirm_finish_title: "Finish exam?",
+    confirm_finish_desc: "You have unanswered questions. Are you sure you want to finish and submit?",
+    yes_finish: "Yes, finish exam",
+    keep_working: "Keep working",
+    mock_result: "Mock Exam Result",
+    review_answers: "Review all 48 answers",
+    progress_title: "Preparation Progress",
+    progress_subtitle: "Topic mastery and skill analytics.",
+    roadmap_title: "Personalized Roadmap",
+    roadmap_subtitle: "Dynamic preparation path to your target score.",
+    adaptive_strategy: "Adaptive Strategy",
+    where_weeks_go: "Where the weeks go",
+    where_weeks_desc: "Exam weight first, then how far your own accuracy still is from the target — every module explains its slot:",
+    exam_weight: "Exam weight:",
+    create_free_acc: "Create a free account",
+    already_have_acc: "I already have an account",
+    practise_guest: "Practise without an account",
+    answer_first: "Answer the first question →",
+    take_mock_guest: "Take a full mock paper",
+    log_in: "Log in",
+    sign_up: "Sign up",
+    log_out: "Log out",
+    email: "Email",
+    password: "Password",
+  },
+  ru: {
+    nav_home: "Главная",
+    nav_plan: "План на сегодня",
+    nav_practice: "Практика",
+    nav_mocks: "Пробные тесты",
+    nav_progress: "Прогресс",
+    nav_roadmap: "Роадмап",
+    nav_account: "Аккаунт",
+    btn_todays_plan: "План на сегодня →",
+    btn_login: "Войти",
+    btn_start_free: "Начать бесплатно →",
+    hero_badge: "⚡ Интеллектуальная подготовка к CSCA",
+    hero_title: "Никаких сомнений, что учить дальше для экзамена CSCA.",
+    hero_desc: "Освойте каждую тему экзамена с персональным ежедневным планом, тренировками по темам и алгоритмом разбора ошибок, превращающим неверные ответы в реальные баллы.",
+    start_free_practice: "Начать практику бесплатно →",
+    take_free_diagnostic: "Пройти бесплатную диагностику",
+    trust_no_card: "✓ Без банковских карт",
+    trust_guest: "✓ Мгновенный гостевой доступ",
+    trust_syllabus: "✓ Полный силлабус экзамена",
+    trust_guidance: "✓ Прозрачные алгоритмы",
+    preview_drill: "Интерактивная тренировка",
+    preview_module: "Модуль: Функции · Область определения",
+    preview_tap: "Нажмите на вариант, чтобы увидеть мгновенный разбор",
+    preview_open: "Открыть полный тест →",
+    features_title: "Всё необходимое для высокого балла на CSCA",
+    features_subtitle: "Без хаоса, зубрежки и бесконечной теории. Сфокусированная система, созданная строго по силлабусу и экзаменационным бланкам.",
+    how_title: "Как работает система подготовки",
+    syllabus_title: "Полный охват всех модулей силлабуса CSCA",
+    syllabus_subtitle: "Все четыре официальных экзаменационных модуля распределены строго по весам реальных past papers.",
+    methodology_title: "Методология, доказавшая эффективность",
+    methodology_subtitle: "Основано на активном воспроизведении материала (Active Recall), разборе ловушек и интервальном повторении.",
+    diagnostic_title: "Диагностика",
+    next: "Следующий вопрос",
+    finish_diagnostic: "Завершить диагностику",
+    scoring_diagnostic: "Оценка результатов диагностики…",
+    estimated_score: "Ориентировочный балл",
+    target: "Целевой балл",
+    gap_to_target: "Отставание от цели:",
+    on_target: "в графике цели",
+    study_intensity: "Интенсивность занятий",
+    min_per_day: "мин в день для достижения цели.",
+    weak_topics_intro: "Слабые темы, требующие внимания:",
+    go_to_plan: "Перейти к плану на сегодня →",
+    focus_topic: "Фокус дня:",
+    planned_today: "мин запланировано на сегодня",
+    remaining: "мин осталось",
+    done: "Выполнено",
+    mark_done: "Отметить выполненным",
+    start_practice: "Начать практику →",
+    missed_days_btn: "Я пропустил дни учебы…",
+    recalc_title: "Пересчет при пропуске дней",
+    recalc_desc: "Сколько дней было пропущено? Алгоритм скорректирует план без перегрузки.",
+    apply: "Применить",
+    cancel: "Отмена",
+    select_topic: "Выберите тему для тренировки",
+    drill_size: "Количество задач в сессии:",
+    start_drill: "Начать тренировку →",
+    correct: "✓ Верно!",
+    not_quite: "Не совсем так",
+    step_solution: "Пошаговое решение",
+    why_wrong: "Почему ваш вариант неверен",
+    core_concept: "Ключевая концепция",
+    mistake_breakdown: "Анализ ошибки",
+    common_trap: "Типичная ловушка",
+    how_to_avoid: "Как избежать ошибки",
+    study_lesson: "Изучить микроурок (60 сек) →",
+    solve_twin: "Решить задачу-близнеца →",
+    next_question: "Следующее задание →",
+    drill_complete: "Тренировка завершена",
+    back_to_topics: "К выбору тем",
+    mocks_title: "Пробные экзамены (Mock Tests)",
+    mocks_subtitle: "Полноформатные экзамены по 48 вопросов с таймером в точном формате CSCA.",
+    start_exam: "Начать экзамен",
+    resume_exam: "Продолжить экзамен",
+    time_left: "Осталось времени:",
+    finish_exam: "Завершить экзамен",
+    confirm_finish_title: "Завершить экзамен?",
+    confirm_finish_desc: "У вас остались неотвеченные вопросы. Завершить тест и рассчитать результат?",
+    yes_finish: "Да, завершить",
+    keep_working: "Продолжить решение",
+    mock_result: "Результат экзамена",
+    review_answers: "Посмотреть разбор всех 48 ответов",
+    progress_title: "Ваш прогресс",
+    progress_subtitle: "Уровень освоения силлабуса и динамика навыков.",
+    roadmap_title: "Персональный роадмап",
+    roadmap_subtitle: "Динамический маршрут подготовки к целевому баллу.",
+    adaptive_strategy: "Адаптивная стратегия",
+    where_weeks_go: "Распределение недель по темам",
+    where_weeks_desc: "Сначала вес темы на экзамене, затем текущая точность решения — каждая тема обоснована:",
+    exam_weight: "Exam weight:",
+    create_free_acc: "Создать бесплатный аккаунт",
+    already_have_acc: "У меня уже есть аккаунт",
+    practise_guest: "Тренироваться без аккаунта",
+    answer_first: "Ответить на первый вопрос →",
+    take_mock_guest: "Пройти пробный экзамен",
+    log_in: "Войти",
+    sign_up: "Зарегистрироваться",
+    log_out: "Выйти из аккаунта",
+    email: "Электронная почта",
+    password: "Пароль",
+  }
+};
+
+function t(key, fallback) {
+  const lang = state.lang || 'en';
+  if (lang === 'ru' && I18N.ru && I18N.ru[key]) {
+    return I18N.ru[key];
+  }
+  return fallback || (I18N.en && I18N.en[key]) || key;
+}
+
+function tTopic(topic) {
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.taxonomy || !RU_DATA.taxonomy.topics) return topic;
+  return RU_DATA.taxonomy.topics[topic] || topic;
+}
+
+function tSubtopic(subtopic) {
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.taxonomy || !RU_DATA.taxonomy.subtopics) return subtopic;
+  return RU_DATA.taxonomy.subtopics[subtopic] || subtopic;
+}
+
+function tSkill(skill) {
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.skills) return (skill || '').replace(/_/g, ' ');
+  return RU_DATA.skills[skill] || (skill || '').replace(/_/g, ' ');
+}
+
+function tStatus(status) {
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.taxonomy || !RU_DATA.taxonomy.statusLabels) return status;
+  return RU_DATA.taxonomy.statusLabels[status] || status;
+}
+
+function tDifficulty(diff) {
+  if (state.lang !== 'ru') return diff;
+  const map = { easy: 'Легкий', medium: 'Средний', hard: 'Сложный' };
+  return map[diff] || diff;
+}
+
+function tQ(question) {
+  if (!question) return question;
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.questions || !RU_DATA.questions[question.id]) {
+    return question;
+  }
+  const ru = RU_DATA.questions[question.id];
+  return {
+    ...question,
+    question: ru.question || question.question,
+    options: (ru.options && ru.options.length === question.options.length) ? ru.options : question.options,
+    explanation: ru.explanation || question.explanation,
+    solutionSteps: (ru.solutionSteps && ru.solutionSteps.length) ? ru.solutionSteps : question.solutionSteps,
+    commonMistake: ru.commonMistake || question.commonMistake,
+    concept: ru.concept || question.concept,
+    optionRationales: ru.optionRationales || question.optionRationales,
+  };
+}
+
+function tLesson(ml) {
+  if (!ml) return ml;
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.microLessons) return ml;
+  const ru = RU_DATA.microLessons[ml.id] || (ml.skill && Object.values(RU_DATA.microLessons).find(l => l.skill === ml.skill));
+  if (!ru) return ml;
+  return {
+    ...ml,
+    title: ru.title || ml.title,
+    concept: ru.concept || ml.concept,
+    keyIdea: ru.keyIdea || ml.keyIdea,
+    example: ru.example || ml.example,
+    trap: ru.trap || ml.trap,
+    rememberThis: ru.rememberThis || ml.rememberThis,
+  };
+}
+
+function tPlanBlockTitle(kind, defaultTitle) {
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.taxonomy || !RU_DATA.taxonomy.planBlocks) return defaultTitle;
+  const block = RU_DATA.taxonomy.planBlocks[kind];
+  return (block && block.title) || defaultTitle;
+}
+
+function tPlanBlockReason(kind, defaultReason, block = null) {
+  if (state.lang !== 'ru') return defaultReason;
+  if (kind === 'fix_mistakes') {
+    return 'Неисправленные ошибки важнее нового материала: эти баллы вы уже упустили, и вернуть их проще всего.';
+  }
+  if (kind === 'topic_focus') {
+    const topicRu = block && block.topic ? tTopic(block.topic) : 'Функции';
+    const minutes = block && block.minutes ? block.minutes : 8;
+    return `Ключевая тема экзамена (~48% заданий). Рекомендуем уделить ей ${minutes} мин перед более легкими темами.`;
+  }
+  if (kind === 'targeted_practice') {
+    return 'Сначала слабые навыки, затем самые весомые темы экзамена и новые задачи, которые вы еще не встречали.';
+  }
+  if (kind === 'quick_check') {
+    return 'Короткий смешанный тест для закрепления сегодняшнего материала перед завершением занятий.';
+  }
+  return defaultReason;
+}
+
+function updateNavLabels() {
+  const isRu = state.lang === 'ru';
+  const navMap = {
+    landing: isRu ? 'Главная' : 'Home',
+    home: isRu ? 'План на сегодня' : "Today's Plan",
+    practice: isRu ? 'Практика' : 'Practice',
+    mocks: isRu ? 'Пробные тесты' : 'Mock Tests',
+    progress: isRu ? 'Прогресс' : 'Progress',
+    roadmap: isRu ? 'Роадмап' : 'Roadmap',
+    account: isRu ? 'Аккаунт' : 'Account',
+  };
+  document.querySelectorAll('#mainNav .nav-item').forEach(el => {
+    const key = el.dataset.nav;
+    if (navMap[key]) el.textContent = navMap[key];
+  });
+  const mobMap = {
+    landing: isRu ? 'Главная' : 'Home',
+    home: isRu ? 'План' : 'Plan',
+    practice: isRu ? 'Практика' : 'Practice',
+    mocks: isRu ? 'Тесты' : 'Mocks',
+    progress: isRu ? 'Прогресс' : 'Progress',
+    account: isRu ? 'Аккаунт' : 'Account',
+  };
+  document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach(btn => {
+    const key = btn.dataset.nav;
+    const span = btn.querySelectorAll('span')[1];
+    if (span && mobMap[key]) span.textContent = mobMap[key];
+  });
+}
+
+function updateLangButtons() {
+  const isRu = state.lang === 'ru';
+  document.querySelectorAll('#headerLangText, #landingLangText, .lang-btn-text').forEach(el => {
+    el.innerHTML = isRu
+      ? '<span style="opacity:0.5;">EN</span> · <b style="color:#FFFFFF;">RU</b>'
+      : '<b style="color:#FFFFFF;">EN</b> · <span style="opacity:0.5;">RU</span>';
+  });
+  document.querySelectorAll('#headerLangBtn, .lang-toggle-btn').forEach(el => {
+    el.title = isRu ? 'Переключить на английский (Switch to English)' : 'Switch to Russian (Переключить на русский)';
+    el.setAttribute('aria-label', isRu ? 'Switch to English' : 'Переключить на русский язык');
+  });
+  document.documentElement.lang = isRu ? 'ru' : 'en';
+  updateNavLabels();
+}
+
+function toggleLanguage() {
+  state.lang = (state.lang === 'ru' ? 'en' : 'ru');
+  localStorage.setItem('csca_lang', state.lang);
+  updateLangButtons();
+  if (state.lang === 'ru' && !RU_DATA) {
+    loadRuData().then(() => {
+      refreshView();
+    });
+  } else {
+    refreshView();
+  }
+}
+
+function refreshView() {
+  updateLangButtons();
+  if (state.currentView === 'landing') showLanding();
+  else if (state.currentView === 'home') loadHome();
+  else if (state.currentView === 'topics') showTopics();
+  else if (state.currentView === 'topicSetup') showTopicSetup(state.selectedTopic);
+  else if (state.currentView === 'mocks') showMocks();
+  else if (state.currentView === 'mockQuestion') renderMockQuestion();
+  else if (state.currentView === 'mockReview') showMockReview(state.lastMockReviewAttempt, state.lastMockReviewOnlyMistakes);
+  else if (state.currentView === 'progress') showProgress();
+  else if (state.currentView === 'roadmap') showRoadmap();
+  else if (state.currentView === 'account') showAccount();
+  else if (state.currentView === 'diagnostic') renderDiagnosticQuestion();
+  else if (state.currentView === 'results') showResults(state.lastResults);
+  else if (state.currentView === 'planGate') showPlanGate(state.lastGate || 'registration');
+  else if (state.currentView === 'onboarding') showOnboarding();
+  else if (state.currentView === 'drillQuestion') renderSessionQuestion();
+  else if (state.currentView === 'practiceQuestion') renderQuestion(state.lastQuestion, state.lastContext);
+  else if (state.currentView === 'drillSummary') showDrillSummary();
+  else if (state.currentView === 'lesson') showLesson(state.lastOutcome, state.lastQuestion);
+  else if (state.currentView === 'correct') showCorrect(state.lastOutcome, state.lastQuestion);
+  else if (state.currentView === 'feedback') showFeedback(state.lastOutcome, state.lastQuestion);
+  else if (state.currentView === 'twinResult') showTwinResult(state.lastOutcome);
+  else showLanding();
+}
+
+
 function navigateHome() {
   showLanding();
 }
@@ -722,22 +1147,23 @@ function handleHeroPreviewPick(button, option) {
   container.querySelectorAll('.hero-preview-opt').forEach(btn => {
     btn.classList.remove('correct', 'wrong');
   });
+  const isRu = state.lang === 'ru';
   if (isCorrect) {
     button.classList.add('correct');
     feedback.style.display = 'block';
     feedback.innerHTML = `
-      <div style="color:var(--success); font-weight:700; margin-bottom:4px;">✓ Correct! Option B</div>
+      <div style="color:var(--success); font-weight:700; margin-bottom:4px;">${isRu ? '✓ Верно! Вариант B' : '✓ Correct! Option B'}</div>
       <div style="color:var(--muted); font-size:12.5px;">
-        The square root needs 9 − x² ≥ 0, so −3 ≤ x ≤ 3. The denominator forbids x = −2, so −2 is removed: [−3, −2) ∪ (−2, 3].
+        ${isRu ? 'Подкоренное выражение требует 9 − x² ≥ 0, поэтому −3 ≤ x ≤ 3. Знаменатель запрещает x = −2, поэтому −2 исключается: [−3, −2) ∪ (−2, 3].' : 'The square root needs 9 − x² ≥ 0, so −3 ≤ x ≤ 3. The denominator forbids x = −2, so −2 is removed: [−3, −2) ∪ (−2, 3].'}
       </div>`;
   } else {
     button.classList.add('wrong');
     if (correctOption) correctOption.classList.add('correct');
     feedback.style.display = 'block';
     feedback.innerHTML = `
-      <div style="color:#F87171; font-weight:700; margin-bottom:4px;">✕ Incorrect (Option ${option})</div>
+      <div style="color:#F87171; font-weight:700; margin-bottom:4px;">${isRu ? `✕ Неверно (Вариант ${option})` : `✕ Incorrect (Option ${option})`}</div>
       <div style="color:var(--muted); font-size:12.5px;">
-        Common trap: using only 9 − x² ≥ 0 and keeping x = −2, which would make the denominator zero. Remove it: <b>B ([−3, −2) ∪ (−2, 3])</b>. In Exam Ace, this unlocks a 60s micro-lesson and a twin question on the same pattern.
+        ${isRu ? 'Типичная ловушка: учесть только 9 − x² ≥ 0 и забыть про знаменатель при x = −2, что обращает знаменатель в ноль. Исключаем его: <b>B ([−3, −2) ∪ (−2, 3])</b>. В Exam Ace после этого открывается 60-секундный микроурок и похожая задача-близнец.' : 'Common trap: using only 9 − x² ≥ 0 and keeping x = −2, which would make the denominator zero. Remove it: <b>B ([−3, −2) ∪ (−2, 3])</b>. In Exam Ace, this unlocks a 60s micro-lesson and a twin question on the same pattern.'}
       </div>`;
   }
 }
@@ -864,8 +1290,10 @@ async function startFreeDiagnosticLanding() {
 }
 
 function showLanding() {
+  state.currentView = 'landing';
   setActiveNav('landing');
   headerMeta.textContent = '';
+  const isRu = state.lang === 'ru';
   
   app.innerHTML = html`
     <!-- LANDING HEADER / NAVIGATION -->
@@ -874,17 +1302,20 @@ function showLanding() {
         CSCA Prep
       </a>
       <div class="nav-links">
-        <a class="nav-link" onclick="document.getElementById('sec-practice').scrollIntoView({behavior:'smooth'})">Practice</a>
-        <a class="nav-link" onclick="document.getElementById('sec-diagnostic').scrollIntoView({behavior:'smooth'})">Diagnostic</a>
-        <a class="nav-link" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">How It Works</a>
-        <a class="nav-link" onclick="document.getElementById('sec-mistakes').scrollIntoView({behavior:'smooth'})">Methodology</a>
+        <a class="nav-link" onclick="document.getElementById('sec-practice').scrollIntoView({behavior:'smooth'})">${isRu ? 'Практика' : 'Practice'}</a>
+        <a class="nav-link" onclick="document.getElementById('sec-diagnostic').scrollIntoView({behavior:'smooth'})">${isRu ? 'Диагностика' : 'Diagnostic'}</a>
+        <a class="nav-link" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">${isRu ? 'Как это работает' : 'How It Works'}</a>
+        <a class="nav-link" onclick="document.getElementById('sec-mistakes').scrollIntoView({behavior:'smooth'})">${isRu ? 'Методология' : 'Methodology'}</a>
       </div>
       <div class="nav-actions">
+        <button type="button" class="lang-toggle-btn" onclick="toggleLanguage()" title="${isRu ? 'Switch to English' : 'Переключить на русский язык'}">
+          <span class="lang-globe">🌐</span> <span class="lang-btn-text">${isRu ? 'EN' : 'RU'}</span>
+        </button>
         ${state.account || (state.session && state.profile) ? `
-          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="loadHome()">Today's Plan →</button>
+          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="loadHome()">${isRu ? 'План на сегодня →' : "Today's Plan →"}</button>
         ` : `
-          <button class="ghost" style="width:auto; margin:0; padding:7px 14px; font-size:13.5px;" onclick="showAuth('login')">Log in</button>
-          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="startFreeDiagnosticLanding()">Start free →</button>
+          <button class="ghost" style="width:auto; margin:0; padding:7px 14px; font-size:13.5px;" onclick="showAuth('login')">${isRu ? 'Войти' : 'Log in'}</button>
+          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="startFreeDiagnosticLanding()">${isRu ? 'Начать бесплатно →' : 'Start free →'}</button>
         `}
       </div>
     </header>
@@ -892,24 +1323,24 @@ function showLanding() {
     <!-- 4.1 HERO SECTION WITH BALANCED 2-COLUMN WIDE LAYOUT -->
     <div class="landing-hero-grid">
       <div class="landing-hero-left">
-        <div class="landing-hero-badge">⚡ Intelligent CSCA Preparation</div>
-        <h1>Never wonder what to study next for your CSCA exam.</h1>
-        <p>Master every exam topic with personalized daily plans, independent topic drills, and a mistake-to-learning loop that turns wrong answers into score improvements.</p>
+        <div class="landing-hero-badge">${isRu ? '⚡ Интеллектуальная подготовка к CSCA' : '⚡ Intelligent CSCA Preparation'}</div>
+        <h1>${isRu ? 'Никаких сомнений, что учить дальше для экзамена CSCA.' : 'Never wonder what to study next for your CSCA exam.'}</h1>
+        <p>${isRu ? 'Освойте каждую тему экзамена с персональным ежедневным планом, тренировками по темам и алгоритмом разбора ошибок, превращающим неверные ответы в реальные баллы.' : 'Master every exam topic with personalized daily plans, independent topic drills, and a mistake-to-learning loop that turns wrong answers into score improvements.'}</p>
         
         <div class="landing-hero-ctas">
           <button class="dash-cta-btn" onclick="startFreePracticeLanding('Sets and Inequalities')">
-            Start free practice →
+            ${isRu ? 'Начать практику бесплатно →' : 'Start free practice →'}
           </button>
           <button class="ghost" style="border: 1px solid var(--line-light); text-align:center; font-weight:600; justify-content:center;" onclick="startFreeDiagnosticLanding()">
-            Take free diagnostic test
+            ${isRu ? 'Пройти бесплатную диагностику' : 'Take free diagnostic test'}
           </button>
         </div>
 
         <div class="landing-hero-trust">
-          <span>✓ No credit card required</span>
-          <span>✓ Instant guest access</span>
-          <span>✓ Full syllabus coverage</span>
-          <span>✓ Deterministic guidance</span>
+          <span>${isRu ? '✓ Без банковских карт' : '✓ No credit card required'}</span>
+          <span>${isRu ? '✓ Мгновенный гостевой доступ' : '✓ Instant guest access'}</span>
+          <span>${isRu ? '✓ Полный силлабус экзамена' : '✓ Full syllabus coverage'}</span>
+          <span>${isRu ? '✓ Прозрачные алгоритмы' : '✓ Deterministic guidance'}</span>
         </div>
       </div>
 
@@ -918,17 +1349,17 @@ function showLanding() {
         <div class="hero-preview-header">
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--success);"></span>
-            <span style="font-size:12px; font-weight:700; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.04em;">Interactive Practice Drill</span>
+            <span style="font-size:12px; font-weight:700; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.04em;">${isRu ? 'Интерактивная тренировка' : 'Interactive Practice Drill'}</span>
           </div>
-          <span class="pill" style="font-size:11px; padding:2px 8px;">Functions</span>
+          <span class="pill" style="font-size:11px; padding:2px 8px;">${isRu ? 'Функции' : 'Functions'}</span>
         </div>
         
         <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-          Module: Functions · Domain and range
+          ${isRu ? 'Модуль: Функции · Область определения и область значений' : 'Module: Functions · Domain and range'}
         </div>
         
         <p class="hero-preview-q">
-          The domain of the function f(x) = √(9 − x²) / (x + 2) is ( ).
+          ${isRu ? 'Область определения функции f(x) = √(9 − x²) / (x + 2) равна ( ).' : 'The domain of the function f(x) = √(9 − x²) / (x + 2) is ( ).'}
         </p>
 
         <div class="hero-preview-options" id="heroPreviewOptions">
@@ -949,9 +1380,9 @@ function showLanding() {
         <div class="hero-preview-feedback" id="heroPreviewFeedback" style="display:none;"></div>
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:10px; border-top:1px solid var(--line);">
-          <span style="font-size:11.5px; color:var(--muted);">Tap an answer to see instant analysis</span>
+          <span style="font-size:11.5px; color:var(--muted);">${isRu ? 'Нажмите на вариант, чтобы увидеть мгновенный разбор' : 'Tap an answer to see instant analysis'}</span>
           <button class="ghost" style="width:auto; margin:0; padding:4px 10px; font-size:12px; color:#818CF8;" onclick="startFreePracticeLanding('Functions')">
-            Open full drill →
+            ${isRu ? 'Открыть полный тест →' : 'Open full drill →'}
           </button>
         </div>
       </div>
@@ -961,29 +1392,29 @@ function showLanding() {
     <div id="sec-practice" style="margin-bottom:40px;">
       <div class="section-header">
         <div class="row" style="margin-bottom:6px;">
-          <span class="pill free">INDEPENDENT TOPIC PRACTICE</span>
-          <span class="muted" style="font-size:12.5px;">No Diagnostic Required</span>
+          <span class="pill free">${isRu ? 'СВОБОДНАЯ ПРАКТИКА' : 'INDEPENDENT TOPIC PRACTICE'}</span>
+          <span class="muted" style="font-size:12.5px;">${isRu ? 'Без обязательной диагностики' : 'No Diagnostic Required'}</span>
         </div>
-        <h2 class="section-title">Practice every CSCA topic on demand</h2>
-        <p class="section-subtitle">Deliberately target any exam module or individual skill.</p>
+        <h2 class="section-title">${isRu ? 'Тренируйте любую тему CSCA в любой момент' : 'Practice every CSCA topic on demand'}</h2>
+        <p class="section-subtitle">${isRu ? 'Целенаправленно отрабатывайте экзаменационные модули или отдельные навыки.' : 'Deliberately target any exam module or individual skill.'}</p>
       </div>
 
       <div class="syllabus-grid">
         <div class="syllabus-card">
           <div>
             <div class="syllabus-card-header">
-              <h3 class="syllabus-card-title">Sets and Inequalities</h3>
-              <span class="pill" style="font-size:11px;">8 Core Skills</span>
+              <h3 class="syllabus-card-title">${isRu ? 'Множества и неравенства' : 'Sets and Inequalities'}</h3>
+              <span class="pill" style="font-size:11px;">${isRu ? '8 ключевых навыков' : '8 Core Skills'}</span>
             </div>
-            <p class="syllabus-card-desc">Set representation, roster form, intersections, unions, intervals, quadratic and rational inequalities.</p>
+            <p class="syllabus-card-desc">${isRu ? 'Способы задания множеств, перечисление элементов, пересечения, объединения, интервалы, квадратные и дробно-рациональные неравенства.' : 'Set representation, roster form, intersections, unions, intervals, quadratic and rational inequalities.'}</p>
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam share: ~12.5%</span>
-              <span>Practice Bank: Available</span>
+              <span>${isRu ? 'Вес на экзамене: ~12.5%' : 'Exam share: ~12.5%'}</span>
+              <span>${isRu ? 'Банк задач: Доступен' : 'Practice Bank: Available'}</span>
             </div>
             <div class="syllabus-card-actions">
-              <button class="primary" onclick="startFreePracticeLanding('Sets and Inequalities')">Practice Topic →</button>
+              <button class="primary" onclick="startFreePracticeLanding('Sets and Inequalities')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
             </div>
           </div>
         </div>
@@ -991,18 +1422,18 @@ function showLanding() {
         <div class="syllabus-card">
           <div>
             <div class="syllabus-card-header">
-              <h3 class="syllabus-card-title">Functions</h3>
-              <span class="pill" style="font-size:11px;">24 Core Skills</span>
+              <h3 class="syllabus-card-title">${isRu ? 'Функции' : 'Functions'}</h3>
+              <span class="pill" style="font-size:11px;">${isRu ? '24 ключевых навыка' : '24 Core Skills'}</span>
             </div>
-            <p class="syllabus-card-desc">Domain & range, parity, monotonicity, inverse functions, arithmetic & geometric sequences, trigonometry.</p>
+            <p class="syllabus-card-desc">${isRu ? 'Область определения и область значений, четность, монотонность, обратные функции, прогрессии, тригонометрия.' : 'Domain & range, parity, monotonicity, inverse functions, arithmetic & geometric sequences, trigonometry.'}</p>
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam share: ~48%</span>
-              <span>Practice Bank: Available</span>
+              <span>${isRu ? 'Вес на экзамене: ~48%' : 'Exam share: ~48%'}</span>
+              <span>${isRu ? 'Банк задач: Доступен' : 'Practice Bank: Available'}</span>
             </div>
             <div class="syllabus-card-actions">
-              <button class="primary" onclick="startFreePracticeLanding('Functions')">Practice Topic →</button>
+              <button class="primary" onclick="startFreePracticeLanding('Functions')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
             </div>
           </div>
         </div>
@@ -1010,18 +1441,18 @@ function showLanding() {
         <div class="syllabus-card">
           <div>
             <div class="syllabus-card-header">
-              <h3 class="syllabus-card-title">Geometry and Algebra</h3>
-              <span class="pill" style="font-size:11px;">25 Core Skills</span>
+              <h3 class="syllabus-card-title">${isRu ? 'Геометрия и алгебра' : 'Geometry and Algebra'}</h3>
+              <span class="pill" style="font-size:11px;">${isRu ? '25 ключевых навыков' : '25 Core Skills'}</span>
             </div>
-            <p class="syllabus-card-desc">Coordinate geometry, distance formulas, slopes, angles of inclination, equations of lines & circles, vectors.</p>
+            <p class="syllabus-card-desc">${isRu ? 'Координатная геометрия, формулы расстояния, угловой коэффициент, уравнения прямых и окружностей, векторы.' : 'Coordinate geometry, distance formulas, slopes, angles of inclination, equations of lines & circles, vectors.'}</p>
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam share: ~35.5%</span>
-              <span>Practice Bank: Available</span>
+              <span>${isRu ? 'Вес на экзамене: ~35.5%' : 'Exam share: ~35.5%'}</span>
+              <span>${isRu ? 'Банк задач: Доступен' : 'Practice Bank: Available'}</span>
             </div>
             <div class="syllabus-card-actions">
-              <button class="primary" onclick="startFreePracticeLanding('Geometry and Algebra')">Practice Topic →</button>
+              <button class="primary" onclick="startFreePracticeLanding('Geometry and Algebra')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
             </div>
           </div>
         </div>
@@ -1029,18 +1460,18 @@ function showLanding() {
         <div class="syllabus-card">
           <div>
             <div class="syllabus-card-header">
-              <h3 class="syllabus-card-title">Probability and Statistics</h3>
-              <span class="pill" style="font-size:11px;">9 Core Skills</span>
+              <h3 class="syllabus-card-title">${isRu ? 'Теория вероятностей и статистика' : 'Probability and Statistics'}</h3>
+              <span class="pill" style="font-size:11px;">${isRu ? '9 ключевых навыков' : '9 Core Skills'}</span>
             </div>
-            <p class="syllabus-card-desc">Classical probability, independent events, complement rule, mean, median, variance, and standard deviation.</p>
+            <p class="syllabus-card-desc">${isRu ? 'Классическая вероятность, независимые события, правило дополнения, среднее арифметическое, медиана, дисперсия.' : 'Classical probability, independent events, complement rule, mean, median, variance, and standard deviation.'}</p>
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>Exam share: ~4%</span>
-              <span>Practice Bank: Available</span>
+              <span>${isRu ? 'Вес на экзамене: ~4%' : 'Exam share: ~4%'}</span>
+              <span>${isRu ? 'Банк задач: Доступен' : 'Practice Bank: Available'}</span>
             </div>
             <div class="syllabus-card-actions">
-              <button class="primary" onclick="startFreePracticeLanding('Probability and Statistics')">Practice Topic →</button>
+              <button class="primary" onclick="startFreePracticeLanding('Probability and Statistics')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
             </div>
           </div>
         </div>
@@ -1048,7 +1479,7 @@ function showLanding() {
 
       <div style="margin-top:16px; text-align:center;">
         <button class="ghost" style="width:auto; margin:0 auto; font-size:13.5px; border:1px solid var(--line-light); padding:10px 20px;" onclick="startFreePracticeLanding('Mathematics', 10)">
-          Or launch a mixed 10-question practice drill across all topics →
+          ${isRu ? 'Или запустите смешанную тренировку из 10 вопросов по всем темам →' : 'Or launch a mixed 10-question practice drill across all topics →'}
         </button>
       </div>
     </div>
@@ -1057,45 +1488,45 @@ function showLanding() {
     <div class="landing-row-2" id="sec-how" style="margin-bottom:40px;">
       <div class="card" style="margin-bottom:0;">
         <div class="row" style="margin-bottom:8px;">
-          <span class="pill free">METHODICAL ROADMAP</span>
+          <span class="pill free">${isRu ? 'ПОШАГОВЫЙ ПЛАН' : 'METHODICAL ROADMAP'}</span>
         </div>
-        <h2 class="section-title">How Exam Ace works</h2>
-        <p class="section-subtitle" style="margin-bottom:16px;">Five deterministic steps from your baseline to your target score:</p>
+        <h2 class="section-title">${isRu ? 'Как работает Exam Ace' : 'How Exam Ace works'}</h2>
+        <p class="section-subtitle" style="margin-bottom:16px;">${isRu ? 'Пять детерминированных шагов от текущего уровня к целевому баллу:' : 'Five deterministic steps from your baseline to your target score:'}</p>
 
         <div class="step-list" style="grid-template-columns:1fr;">
           <div class="step-item">
             <span class="step-num">01</span>
             <div class="step-content">
-              <div class="step-title">Diagnostic Test</div>
-              <div class="step-desc">Establish your current score across all syllabus topics with a 28-question diagnostic.</div>
+              <div class="step-title">${isRu ? 'Диагностический тест' : 'Diagnostic Test'}</div>
+              <div class="step-desc">${isRu ? 'Определите текущий балл по всем модулям силлабуса с помощью теста из 28 вопросов.' : 'Establish your current score across all syllabus topics with a 28-question diagnostic.'}</div>
             </div>
           </div>
           <div class="step-item">
             <span class="step-num">02</span>
             <div class="step-content">
-              <div class="step-title">Personalized Roadmap</div>
-              <div class="step-desc">Calculates your target gap and maps realistic weekly milestones to exam day.</div>
+              <div class="step-title">${isRu ? 'Персональный роадмап' : 'Personalized Roadmap'}</div>
+              <div class="step-desc">${isRu ? 'Рассчитывает отставание от цели и строит реалистичные понедельные ориентиры до дня экзамена.' : 'Calculates your target gap and maps realistic weekly milestones to exam day.'}</div>
             </div>
           </div>
           <div class="step-item">
             <span class="step-num">03</span>
             <div class="step-content">
-              <div class="step-title">Daily Structured Plan</div>
-              <div class="step-desc">Tells you exactly what to study today, split into focused blocks for the study time you choose.</div>
+              <div class="step-title">${isRu ? 'Ежедневный структурированный план' : 'Daily Structured Plan'}</div>
+              <div class="step-desc">${isRu ? 'Показывает, что именно учить сегодня, распределяя задачи под выбранное вами время занятий.' : 'Tells you exactly what to study today, split into focused blocks for the study time you choose.'}</div>
             </div>
           </div>
           <div class="step-item">
             <span class="step-num">04</span>
             <div class="step-content">
-              <div class="step-title">Mistake Remediation</div>
-              <div class="step-desc">Every wrong answer unlocks a 30–90 second micro-lesson and a twin question.</div>
+              <div class="step-title">${isRu ? 'Отработка ошибок' : 'Mistake Remediation'}</div>
+              <div class="step-desc">${isRu ? 'Каждый неверный ответ открывает 30–90 секундный микроурок и задачу-близнеца.' : 'Every wrong answer unlocks a 30–90 second micro-lesson and a twin question.'}</div>
             </div>
           </div>
           <div class="step-item">
             <span class="step-num">05</span>
             <div class="step-content">
-              <div class="step-title">Full Mock Simulation</div>
-              <div class="step-desc">Timed mock papers measure true readiness under real exam pressure.</div>
+              <div class="step-title">${isRu ? 'Полная симуляция экзамена' : 'Full Mock Simulation'}</div>
+              <div class="step-desc">${isRu ? 'Экзамены на время в точном формате CSCA проверяют готовность в боевых условиях.' : 'Timed mock papers measure true readiness under real exam pressure.'}</div>
             </div>
           </div>
         </div>
@@ -1104,32 +1535,32 @@ function showLanding() {
       <!-- DIAGNOSTIC EVALUATION PREVIEW -->
       <div class="card" id="sec-diagnostic" style="margin-bottom:0; background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%); border-color: rgba(99, 102, 241, 0.35);">
         <div class="row" style="margin-bottom:8px;">
-          <span class="pill free">28-QUESTION EVALUATION</span>
-          <span class="muted" style="font-size:12px;">Diagnostic Test</span>
+          <span class="pill free">${isRu ? 'ОЦЕНКА ИЗ 28 ВОПРОСОВ' : '28-QUESTION EVALUATION'}</span>
+          <span class="muted" style="font-size:12px;">${isRu ? 'Диагностический тест' : 'Diagnostic Test'}</span>
         </div>
-        <h2 class="section-title">Measure your starting score</h2>
-        <p class="section-subtitle" style="margin-bottom:16px;">Take a free diagnostic test to pinpoint your exact strengths and target gap.</p>
+        <h2 class="section-title">${isRu ? 'Узнайте свой стартовый балл' : 'Measure your starting score'}</h2>
+        <p class="section-subtitle" style="margin-bottom:16px;">${isRu ? 'Пройдите бесплатную диагностику, чтобы точно определить сильные стороны и разрыв до цели.' : 'Take a free diagnostic test to pinpoint your exact strengths and target gap.'}</p>
 
         <div class="dash-grid" style="margin: 16px 0 20px;">
           <div class="dash-stat-card">
-            <div class="stat-label">Target Score Gap</div>
-            <div class="stat-value" style="color:#818CF8;">Calculated</div>
-            <div class="stat-subtext">Points between now and goal</div>
+            <div class="stat-label">${isRu ? 'Разрыв до цели' : 'Target Score Gap'}</div>
+            <div class="stat-value" style="color:#818CF8;">${isRu ? 'Рассчитан' : 'Calculated'}</div>
+            <div class="stat-subtext">${isRu ? 'Баллы между текущим и целью' : 'Points between now and goal'}</div>
           </div>
           <div class="dash-stat-card">
-            <div class="stat-label">Weak Topics</div>
-            <div class="stat-value" style="color:#34D399;">Identified</div>
-            <div class="stat-subtext">Across 4 syllabus modules</div>
+            <div class="stat-label">${isRu ? 'Слабые темы' : 'Weak Topics'}</div>
+            <div class="stat-value" style="color:#34D399;">${isRu ? 'Определены' : 'Identified'}</div>
+            <div class="stat-subtext">${isRu ? 'По всем 4 модулям силлабуса' : 'Across 4 syllabus modules'}</div>
           </div>
         </div>
 
         <div style="background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:18px;">
-          <div style="font-size:13.5px; font-weight:700; color:var(--ink); margin-bottom:4px;">No Guesswork</div>
-          <div style="font-size:13px; color:var(--muted); line-height:1.45;">The diagnostic builds an initial adaptive roadmap. Missed days or new mock scores recalculate future tasks automatically.</div>
+          <div style="font-size:13.5px; font-weight:700; color:var(--ink); margin-bottom:4px;">${isRu ? 'Никаких догадок' : 'No Guesswork'}</div>
+          <div style="font-size:13px; color:var(--muted); line-height:1.45;">${isRu ? 'Диагностика строит адаптивный роадмап. Пропущенные дни или новые результаты пробников пересчитывают план автоматически.' : 'The diagnostic builds an initial adaptive roadmap. Missed days or new mock scores recalculate future tasks automatically.'}</div>
         </div>
 
         <button class="dash-cta-btn" onclick="startFreeDiagnosticLanding()">
-          Start free diagnostic test →
+          ${isRu ? 'Начать бесплатную диагностику →' : 'Start free diagnostic test →'}
         </button>
       </div>
     </div>
@@ -1138,99 +1569,100 @@ function showLanding() {
     <div id="sec-mistakes" class="card" style="border-color: rgba(99, 102, 241, 0.3); margin-bottom:40px;">
       <div class="section-header">
         <div class="row" style="margin-bottom:6px;">
-          <span class="pill strong">LEARNING METHODOLOGY</span>
+          <span class="pill strong">${isRu ? 'МЕТОДОЛОГИЯ ОБУЧЕНИЯ' : 'LEARNING METHODOLOGY'}</span>
         </div>
-        <h2 class="section-title">The Mistake-to-Learning Loop</h2>
-        <p class="section-subtitle">We don't just tell you that you were wrong. We cure the misunderstanding with micro-lessons and twin questions.</p>
+        <h2 class="section-title">${isRu ? 'Алгоритм разбора ошибок' : 'The Mistake-to-Learning Loop'}</h2>
+        <p class="section-subtitle">${isRu ? 'Мы не просто говорим, где вы ошиблись. Мы устраняем пробел в понимании с помощью микроуроков и задач-близнецов.' : "We don't just tell you that you were wrong. We cure the misunderstanding with micro-lessons and twin questions."}</p>
       </div>
 
       <div class="landing-grid-2" style="margin-bottom:0;">
         <div class="landing-feature-card">
           <div class="landing-feature-icon" style="color:#EF4444; background:rgba(239, 68, 68, 0.15); border-color:rgba(239, 68, 68, 0.3);">✕</div>
-          <div class="landing-feature-title">1. Understand the Mistake</div>
-          <div class="landing-feature-desc">Explanations diagnose why your specific option was incorrect and highlight the underlying concept trap.</div>
+          <div class="landing-feature-title">${isRu ? '1. Понять ошибку' : '1. Understand the Mistake'}</div>
+          <div class="landing-feature-desc">${isRu ? 'Объяснения показывают, почему именно ваш вариант неверен, и разбирают скрытую ловушку в концепции.' : 'Explanations diagnose why your specific option was incorrect and highlight the underlying concept trap.'}</div>
         </div>
 
         <div class="landing-feature-card">
           <div class="landing-feature-icon" style="color:#818CF8; background:rgba(99, 102, 241, 0.15); border-color:rgba(99, 102, 241, 0.3);">📖</div>
-          <div class="landing-feature-title">2. 60-Second Micro-Lesson</div>
-          <div class="landing-feature-desc">Bite-sized theory card with the essential formula, a worked example, the common trap, and what to remember.</div>
+          <div class="landing-feature-title">${isRu ? '2. Микроурок на 60 секунд' : '2. 60-Second Micro-Lesson'}</div>
+          <div class="landing-feature-desc">${isRu ? 'Лаконичная карточка теории: ключевая формула, пример решения, распространенная ловушка и главное правило.' : 'Bite-sized theory card with the essential formula, a worked example, the common trap, and what to remember.'}</div>
         </div>
 
         <div class="landing-feature-card">
           <div class="landing-feature-icon" style="color:#22C55E; background:rgba(34, 197, 94, 0.15); border-color:rgba(34, 197, 94, 0.3);">✓</div>
-          <div class="landing-feature-title">3. Twin Question Practice</div>
-          <div class="landing-feature-desc">Immediately solve a twin question testing the exact same skill to lock in the learning and increase your mastery.</div>
+          <div class="landing-feature-title">${isRu ? '3. Задача-близнец' : '3. Twin Question Practice'}</div>
+          <div class="landing-feature-desc">${isRu ? 'Сразу решите похожую задачу на тот же навык, чтобы закрепить понимание и повысить уровень освоения.' : 'Immediately solve a twin question testing the exact same skill to lock in the learning and increase your mastery.'}</div>
         </div>
       </div>
     </div>
 
     <!-- FINAL CALL TO ACTION -->
     <div class="card" style="text-align:center; padding:44px 24px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.1) 100%); border-color: rgba(99, 102, 241, 0.35);">
-      <h2 style="font-size:28px; font-weight:800; color:var(--ink); margin:0 0 8px; letter-spacing:-0.025em;">Start preparing for your CSCA exam today</h2>
-      <p class="muted" style="margin:0 auto 24px; max-width:520px; font-size:15px;">Experience the difference of structured preparation. Try independent topic practice or take the diagnostic test right now without signing up.</p>
+      <h2 style="font-size:28px; font-weight:800; color:var(--ink); margin:0 0 8px; letter-spacing:-0.025em;">${isRu ? 'Начните подготовку к CSCA уже сегодня' : 'Start preparing for your CSCA exam today'}</h2>
+      <p class="muted" style="margin:0 auto 24px; max-width:520px; font-size:15px;">${isRu ? 'Почувствуйте преимущества системного подхода. Попробуйте свободную практику или пройдите диагностику прямо сейчас без регистрации.' : 'Experience the difference of structured preparation. Try independent topic practice or take the diagnostic test right now without signing up.'}</p>
 
       <div style="display:flex; flex-direction:column; gap:12px; max-width:440px; margin:0 auto;">
         <button class="dash-cta-btn" onclick="startFreePracticeLanding('Mathematics')">
-          Try free practice now →
+          ${isRu ? 'Попробовать практику бесплатно →' : 'Try free practice now →'}
         </button>
         <button class="ghost" style="border:1px solid var(--line-light); text-align:center; font-weight:600;" onclick="startFreeDiagnosticLanding()">
-          Take free diagnostic test
+          ${isRu ? 'Пройти бесплатную диагностику' : 'Take free diagnostic test'}
         </button>
       </div>
     </div>
 
     <!-- LANDING FOOTER -->
     <footer class="landing-footer">
-      <div>CSCA Prep © 2026 · Exam Ace Preparation Platform</div>
+      <div>${isRu ? 'CSCA Prep © 2026 · Платформа подготовки Exam Ace' : 'CSCA Prep © 2026 · Exam Ace Preparation Platform'}</div>
       <div style="display:flex; gap:20px; flex-wrap:wrap;">
-        <a style="color:var(--muted); text-decoration:none;" onclick="startFreePracticeLanding('Mathematics')" href="#">Practice</a>
-        <a style="color:var(--muted); text-decoration:none;" onclick="startFreeDiagnosticLanding()" href="#">Diagnostic</a>
-        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('login')" href="#">Log in</a>
-        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('signup')" href="#">Create account</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="startFreePracticeLanding('Mathematics')" href="#">${isRu ? 'Практика' : 'Practice'}</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="startFreeDiagnosticLanding()" href="#">${isRu ? 'Диагностика' : 'Diagnostic'}</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('login')" href="#">${isRu ? 'Войти' : 'Log in'}</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('signup')" href="#">${isRu ? 'Создать аккаунт' : 'Create account'}</a>
       </div>
     </footer>`;
 
   setActions([]);
 }
-/* ------------------------------------------------------------- onboarding */
 
 function showOnboarding(error) {
+  state.currentView = 'onboarding';
   headerMeta.textContent = '';
+  const isRu = state.lang === 'ru';
   const today = new Date();
   const suggested = new Date(today.getTime() + 1000 * 60 * 60 * 24 * 90);
   app.innerHTML = html`
     <div class="card">
-      <h2>Set up your preparation</h2>
-      <p class="muted">Four inputs, then a short diagnostic. Nothing else.</p>
+      <h2>${isRu ? 'Настройте ваш план подготовки' : 'Set up your preparation'}</h2>
+      <p class="muted">${isRu ? 'Четыре параметра, затем короткая диагностика. Ничего лишнего.' : 'Four inputs, then a short diagnostic. Nothing else.'}</p>
       ${error ? `<p class="muted" style="color:var(--weak)">${error}</p>` : ''}
-      <div class="label">Subject</div>
+      <div class="label">${isRu ? 'Предмет' : 'Subject'}</div>
       <select id="f-subject" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
-        <option value="mathematics">Mathematics</option>
+        <option value="mathematics">${isRu ? 'Математика' : 'Mathematics'}</option>
       </select>
-      <div class="label">Exam date</div>
+      <div class="label">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
       <input id="f-date" type="date" value="${suggested.toISOString().slice(0, 10)}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-      <div class="label">Target score (out of 100)</div>
+      <div class="label">${isRu ? 'Целевой балл (из 100)' : 'Target score (out of 100)'}</div>
       <input id="f-target" type="number" min="1" max="100" value="75"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-      <div class="label">Study time per day</div>
+      <div class="label">${isRu ? 'Время занятий в день' : 'Study time per day'}</div>
       <select id="f-minutes" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
-        <option value="15">15 min</option>
-        <option value="30" selected>30 min</option>
-        <option value="45">45 min</option>
-        <option value="60">60 min</option>
-        <option value="90">90+ min</option>
+        <option value="15">${isRu ? '15 мин' : '15 min'}</option>
+        <option value="30" selected>${isRu ? '30 мин' : '30 min'}</option>
+        <option value="45">${isRu ? '45 мин' : '45 min'}</option>
+        <option value="60">${isRu ? '60 мин' : '60 min'}</option>
+        <option value="90">${isRu ? '90+ мин' : '90+ min'}</option>
       </select>
     </div>
     ${state.guest && !state.accountId ? html`
       <div class="card">
-        <p class="muted">You are browsing as a guest: the plan and the mock history stay in this browser.
-          <button class="chip" id="to-signup">Create an account</button></p>
+        <p class="muted">${isRu ? 'Вы вошли как гость: план и история тестов сохраняются в этом браузере.' : 'You are browsing as a guest: the plan and the mock history stay in this browser.'}
+          <button class="chip" id="to-signup">${isRu ? 'Создать аккаунт' : 'Create an account'}</button></p>
       </div>` : ''}`;
 
   const buttons = [{
-    label: 'Continue to diagnostic',
+    label: isRu ? 'Перейти к диагностике' : 'Continue to diagnostic',
     variant: 'primary',
     onClick: async () => {
       try {
@@ -1248,10 +1680,10 @@ function showOnboarding(error) {
     },
   }];
   if (!state.guest && !state.accountId) {
-    buttons.push({ label: 'Continue as a guest', onClick: continueAsGuest });
+    buttons.push({ label: isRu ? 'Продолжить как гость' : 'Continue as a guest', onClick: continueAsGuest });
   }
   if (!state.accountId) {
-    buttons.push({ label: 'I already have an account', onClick: () => showAuth('login') });
+    buttons.push({ label: isRu ? 'У меня уже есть аккаунт' : 'I already have an account', onClick: () => showAuth('login') });
   }
   setActions(buttons);
 
@@ -1259,9 +1691,6 @@ function showOnboarding(error) {
   if (toSignup) toSignup.onclick = () => showAuth('signup');
 }
 
-/* -------------------------------------------------- accounts (PRD §6, §22) */
-
-/* Guests get the loop without signing up; an account keeps it (PRD §7). */
 async function continueAsGuest() {
   try {
     await api('/api/session/guest', { method: 'POST' });
@@ -1271,33 +1700,36 @@ async function continueAsGuest() {
 }
 
 function showAuth(mode = 'signup', error = '') {
+  state.currentView = 'auth';
+  state.lastAuthMode = mode;
   headerMeta.textContent = '';
   const signup = mode === 'signup';
+  const isRu = state.lang === 'ru';
   app.innerHTML = html`
     <div class="card">
-      <h2>${signup ? 'Create your account' : 'Welcome back'}</h2>
+      <h2>${signup ? (isRu ? 'Создать аккаунт' : 'Create your account') : (isRu ? 'С возвращением' : 'Welcome back')}</h2>
       <p class="muted">${signup
-        ? 'An account keeps your plan, your mastery and your mock history, and it is where the plan lives.'
-        : 'Log in to pick up exactly where you left off.'}</p>
+        ? (isRu ? 'Аккаунт сохраняет ваш план, прогресс и историю пробных тестов.' : 'An account keeps your plan, your mastery and your mock history, and it is where the plan lives.')
+        : (isRu ? 'Войдите, чтобы продолжить с того места, где остановились.' : 'Log in to pick up exactly where you left off.')}</p>
       ${error ? `<p class="muted note-error">${error}</p>` : ''}
-      <div class="label">Email</div>
+      <div class="label">${isRu ? 'Email' : 'Email'}</div>
       <input id="a-email" type="email" autocomplete="email" placeholder="you@example.com"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-      <div class="label">Password</div>
+      <div class="label">${isRu ? 'Пароль' : 'Password'}</div>
       <input id="a-password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}"
-        placeholder="At least 8 characters"
+        placeholder="${isRu ? 'Не менее 8 символов' : 'At least 8 characters'}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
       <p class="muted">${signup
-        ? 'Signing up never throws away work you have already done in this browser.'
-        : 'One account keeps one session, so opening the app elsewhere lands you in the same place.'}</p>
+        ? (isRu ? 'Регистрация сохраняет все задания, выполненные вами ранее в этом браузере.' : 'Signing up never throws away work you have already done in this browser.')
+        : (isRu ? 'Один аккаунт хранит прогресс везде, где бы вы ни открыли платформу.' : 'One account keeps one session, so opening the app elsewhere lands you in the same place.')}</p>
     </div>`;
   setActions([
-    { label: signup ? 'Create account' : 'Log in', variant: 'primary', onClick: () => submitAuth(mode) },
+    { label: signup ? (isRu ? 'Создать аккаунт' : 'Create account') : (isRu ? 'Войти' : 'Log in'), variant: 'primary', onClick: () => submitAuth(mode) },
     {
-      label: signup ? 'I already have an account' : 'Create an account instead',
+      label: signup ? (isRu ? 'У меня уже есть аккаунт' : 'I already have an account') : (isRu ? 'Создать аккаунт вместо входа' : 'Create an account instead'),
       onClick: () => showAuth(signup ? 'login' : 'signup'),
     },
-    { label: 'Back', onClick: () => (state.guest || state.accountId ? loadHome() : showLanding()) },
+    { label: isRu ? 'Назад' : 'Back', onClick: () => (state.guest || state.accountId ? loadHome() : showLanding()) },
   ]);
 }
 
@@ -1331,40 +1763,42 @@ async function doLogout() {
    no plan to manage and nothing to pay — an account exists so progress survives a
    new browser. */
 async function showAccount() {
+  state.currentView = 'account';
   setActiveNav('account');
   const data = await api('/api/account');
   const account = data.account;
   remember({ guest: data.guest, account });
-  headerMeta.textContent = 'Account';
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = isRu ? 'Аккаунт' : 'Account';
   const since = account && account.memberSince
-    ? new Date(account.memberSince * 1000).toLocaleDateString()
+    ? new Date(account.memberSince * 1000).toLocaleDateString(isRu ? 'ru-RU' : 'en-US')
     : null;
 
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>${account ? account.email : 'Guest'}</h2></div>
+      <div class="row"><h2>${account ? account.email : (isRu ? 'Гость' : 'Guest')}</h2></div>
       <p class="muted">${account
-        ? `Signed in${since ? ` since ${since}` : ''}. Your mastery, mock history and daily plan are saved to this account.`
-        : 'No account yet. Everything you do works, but it lives in this browser only — a cleared cache is a lost plan.'}</p>
+        ? (isRu ? `Вход выполнен${since ? ` с ${since}` : ''}. Ваш прогресс, история тестов и план сохранены в этом аккаунте.` : `Signed in${since ? ` since ${since}` : ''}. Your mastery, mock history and daily plan are saved to this account.`)
+        : (isRu ? 'Аккаунт еще не создан. Все функции работают, но данные хранятся только в этом браузере — очистка кэша сбросит план.' : 'No account yet. Everything you do works, but it lives in this browser only — a cleared cache is a lost plan.')}</p>
       ${state.notice ? `<p class="muted note-ok">${state.notice}</p>` : ''}
     </div>
 
     <div class="card">
-      <h2>Your numbers</h2>
-      <p class="muted">${data.progress.answered} questions answered · ${data.progress.correct} correct ·
-        accuracy ${pct(data.progress.accuracy)}</p>
-      <p class="muted">Mock papers: ${data.mocks.attempts
-        ? `${data.mocks.attempts} taken · best ${data.mocks.bestScore}%`
-        : 'none yet'} · ${data.mocks.available} papers available</p>
-      ${data.profile ? `<p class="muted">Target ${data.profile.targetScore}/100 · exam ${data.profile.examDate}</p>` : ''}
+      <h2>${isRu ? 'Ваша статистика' : 'Your numbers'}</h2>
+      <p class="muted">${data.progress.answered} ${isRu ? 'вопросов отвечено' : 'questions answered'} · ${data.progress.correct} ${isRu ? 'верно' : 'correct'} ·
+        ${isRu ? 'точность' : 'accuracy'} ${pct(data.progress.accuracy)}</p>
+      <p class="muted">${isRu ? 'Пробные тесты:' : 'Mock papers:'} ${data.mocks.attempts
+        ? `${data.mocks.attempts} ${isRu ? 'пройдено' : 'taken'} · ${isRu ? 'лучший' : 'best'} ${data.mocks.bestScore}%`
+        : (isRu ? 'пока нет' : 'none yet')} · ${data.mocks.available} ${isRu ? 'тестов доступно' : 'papers available'}</p>
+      ${data.profile ? `<p class="muted">${isRu ? 'Цель' : 'Target'} ${data.profile.targetScore}/100 · ${isRu ? 'экзамен' : 'exam'} ${data.profile.examDate}</p>` : ''}
     </div>
 
     ${account
-      ? '<div class="card"><button class="ghost" id="logout">Log out on this device</button></div>'
+      ? `<div class="card"><button class="ghost" id="logout">${isRu ? 'Выйти на этом устройстве' : 'Log out on this device'}</button></div>`
       : html`
         <div class="card">
-          <button class="primary" id="to-auth">Create an account</button>
-          <button class="ghost" id="to-login">I already have an account</button>
+          <button class="primary" id="to-auth">${isRu ? 'Создать аккаунт' : 'Create an account'}</button>
+          <button class="ghost" id="to-login">${isRu ? 'У меня уже есть аккаунт' : 'I already have an account'}</button>
         </div>`}`;
 
   const logoutButton = document.getElementById('logout');
@@ -1373,15 +1807,8 @@ async function showAccount() {
   if (toAuth) toAuth.onclick = () => showAuth('signup');
   const toLogin = document.getElementById('to-login');
   if (toLogin) toLogin.onclick = () => showAuth('login');
-
-  const buttons = [];
-  if (data.profile) buttons.push({ label: 'Back to plan', variant: 'primary', onClick: loadHome });
-  else buttons.push({ label: 'Back', variant: 'primary', onClick: () => (state.guest ? showOnboarding() : showLanding()) });
-  if (!account) buttons.push({ label: 'Log in', onClick: () => showAuth('login') });
-  setActions(buttons);
+  setActions([]);
 }
-
-/* ------------------------------------------------------------- diagnostic */
 
 async function startDiagnostic() {
   state.diagnostic = await api('/api/diagnostic');
@@ -1391,23 +1818,25 @@ async function startDiagnostic() {
 }
 
 function renderDiagnosticQuestion() {
+  state.currentView = 'diagnostic';
   const questions = state.diagnostic.questions;
-  const question = questions[state.cursor];
+  const rawQ = questions[state.cursor];
+  const question = tQ(rawQ);
   state.startedAt = Date.now();
   state.currentChoice = null;
   const progress = (state.cursor / questions.length) * 100;
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>Diagnostic</h2><span class="muted">${state.cursor + 1} / ${questions.length}</span></div>
+      <div class="row"><h2>${t('diagnostic_title', 'Diagnostic')}</h2><span class="muted">${state.cursor + 1} / ${questions.length}</span></div>
       <div class="bar"><i style="width:${progress}%"></i></div>
       <p class="qtext">${question.question}</p>
       <div id="options" class="option-card-list">
-        ${optionButtons(question.options)}
+        ${optionButtons(rawQ.options, { displayOptions: question.options })}
       </div>
-      <p class="muted">${question.topic} · ${question.skill.replace(/_/g, ' ')} · ${question.difficulty}</p>
+      <p class="muted">${tTopic(rawQ.topic)} · ${tSkill(rawQ.skill)} · ${tDifficulty(rawQ.difficulty)}</p>
     </div>`;
   bindOptions();
-  setActions([{ label: state.cursor + 1 === questions.length ? 'Finish diagnostic' : 'Next', variant: 'primary', disabled: true, onClick: nextDiagnosticQuestion }]);
+  setActions([{ label: state.cursor + 1 === questions.length ? t('finish_diagnostic', 'Finish diagnostic') : t('next', 'Next'), variant: 'primary', disabled: true, onClick: nextDiagnosticQuestion }]);
 }
 
 function nextDiagnosticQuestion() {
@@ -1436,117 +1865,138 @@ async function submitDiagnostic() {
 /* ------------------------------------------------------------- results */
 
 function showResults(data) {
+  state.currentView = 'results';
+  state.lastResults = data;
   const result = data.result;
-  headerMeta.textContent = `${result.daysLeft} days to exam`;
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = `${result.daysLeft} ${isRu ? 'дней до экзамена' : 'days to exam'}`;
   app.innerHTML = html`
     <div class="card">
       <div class="row">
-        <div><div class="label">Estimated score</div><div class="big">${result.estimatedScore}</div></div>
-        <div style="text-align:right"><div class="label">Target</div><div class="big">${result.targetScore}</div></div>
+        <div><div class="label">${isRu ? 'Ориентировочный балл' : 'Estimated score'}</div><div class="big">${result.estimatedScore}</div></div>
+        <div style="text-align:right"><div class="label">${isRu ? 'Целевой балл' : 'Target'}</div><div class="big">${result.targetScore}</div></div>
       </div>
-      <p class="muted">Gap to target: <b>${result.gap > 0 ? result.gap : 'on target'}</b> ·
+      <p class="muted">${isRu ? 'Отставание от цели:' : 'Gap to target:'} <b>${result.gap > 0 ? result.gap : (isRu ? 'в графике' : 'on target')}</b> ·
         ${result.levelDescription}</p>
     </div>
     <div class="card">
-      <h2>Study intensity</h2>
+      <h2>${isRu ? 'Интенсивность занятий' : 'Study intensity'}</h2>
       <p>${result.recommendedIntensity}</p>
-      <p class="muted">${result.recommendedMinutes} min per day keeps you on track.</p>
+      <p class="muted">${result.recommendedMinutes} ${isRu ? 'мин в день для достижения цели.' : 'min per day keeps you on track.'}</p>
     </div>
     <div class="card">
-      <h2>What to fix first</h2>
+      <h2>${isRu ? 'Что исправить в первую очередь' : 'What to fix first'}</h2>
       ${result.weakTopics.map((topic) => html`
         <div class="block">
-          <div class="row"><b>${topic.topic}</b>${statusPill(topic.status, topic.statusLabel)}</div>
-          <div class="meta muted">${pct(topic.score)} weighted accuracy · ${topic.attempts} questions in the diagnostic</div>
+          <div class="row"><b>${isRu ? tTopic(topic.topic) : topic.topic}</b>${statusPill(topic.status, isRu ? tStatus(topic.status) : topic.statusLabel)}</div>
+          <div class="meta muted">${pct(topic.score)} ${isRu ? 'точность' : 'weighted accuracy'} · ${topic.attempts} ${isRu ? 'вопросов в диагностике' : 'questions in the diagnostic'}</div>
         </div>`).join('')}
     </div>
     ${data.plan ? html`
     <div class="card">
-      <h2>Roadmap preview</h2>
+      <h2>${isRu ? 'План подготовки (превью)' : 'Roadmap preview'}</h2>
       ${(result.roadmapPreview || []).map((week) => html`
         <div class="block">
           <div class="row"><b>${week.label}</b><span class="muted">${week.start} → ${week.end}</span></div>
-          <div class="meta muted">Focus: ${week.focus} · Target: ${week.target}</div>
+          <div class="meta muted">${isRu ? 'Фокус:' : 'Focus:'} ${isRu ? tTopic(week.focus) : week.focus} · ${isRu ? 'Цель:' : 'Target:'} ${week.target}</div>
         </div>`).join('')}
     </div>
     <div class="card">
-      <h2>Today's plan — ${data.plan.totalMinutes} min</h2>
+      <h2>${isRu ? `План на сегодня — ${data.plan.totalMinutes} мин` : `Today's plan — ${data.plan.totalMinutes} min`}</h2>
       ${data.plan.blocks.map((block) => html`
         <div class="block">
-          <div class="row"><b>${block.title}</b><span class="muted">${block.minutes} min</span></div>
-          <div class="meta muted">${block.reason}</div>
+          <div class="row"><b>${tPlanBlockTitle(block.kind, block.title)}</b><span class="muted">${block.minutes} ${isRu ? 'мин' : 'min'}</span></div>
+          <div class="meta muted">${tPlanBlockReason(block.kind, block.reason, block)}</div>
         </div>`).join('')}
     </div>`
     : html`
     <div class="card" style="border-color: rgba(99, 102, 241, 0.35);">
       <div class="row" style="margin-bottom:6px;">
-        <span class="label" style="margin:0; color:#A5B4FC;">Your score above is yours either way</span>
+        <span class="label" style="margin:0; color:#A5B4FC;">${isRu ? 'Ваш текущий результат сохранен' : 'Your score above is yours either way'}</span>
       </div>
-      <h2>Keep the roadmap</h2>
+      <h2>${isRu ? 'Сохранить роадмап' : 'Keep the roadmap'}</h2>
       <p class="muted" style="margin:0 0 12px;">
-        The week-by-week roadmap and today's plan are built for students with a free account.
-        Sign up and we lay out the ${result.daysLeft} days left before the exam, module by module.
+        ${isRu
+          ? `Понедельный роадмап и план на сегодня формируются для учеников с бесплатным аккаунтом. Зарегистрируйтесь, и мы распишем оставшиеся ${result.daysLeft} дней до экзамена по темам.`
+          : `The week-by-week roadmap and today's plan are built for students with a free account. Sign up and we lay out the ${result.daysLeft} days left before the exam, module by module.`}
       </p>
-      <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">Create a free account</button>
+      <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">${isRu ? 'Создать бесплатный аккаунт' : 'Create a free account'}</button>
     </div>`}`;
   setActions([data.plan
-    ? { label: 'Start today’s plan', variant: 'primary', onClick: loadHome }
-    : { label: 'Practise without an account', variant: 'primary', onClick: showTopics }]);
+    ? { label: isRu ? 'Начать план на сегодня' : 'Start today’s plan', variant: 'primary', onClick: loadHome }
+    : { label: isRu ? 'Тренироваться без аккаунта' : 'Practise without an account', variant: 'primary', onClick: showTopics }]);
 }
 
-/* ------------------------------------------------------------ plan gates */
-
 function showPlanGate(gate) {
+  state.currentView = 'planGate';
+  state.lastGate = gate;
+  const isRu = state.lang === 'ru';
   // §7.5: the diagnostic, practice and mocks stay open; personalisation does not.
   const registration = gate === 'registration';
   setActiveNav('home');
-  headerMeta.textContent = registration ? 'Your plan' : 'Almost there';
+  headerMeta.textContent = registration ? (isRu ? 'Ваш план' : 'Your plan') : (isRu ? 'Почти готово' : 'Almost there');
   app.innerHTML = html`
     <div class="card" style="border-color: rgba(99, 102, 241, 0.35); background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%);">
       <div style="font-size:26px; margin-bottom:6px;">${registration ? '🗺️' : '🎯'}</div>
       <h1 style="font-size:22px; font-weight:800; margin:0 0 8px; color:var(--ink);">
-        ${registration ? 'Your study plan starts with a free account' : 'One answer and your plan is ready'}
+        ${registration
+          ? (isRu ? 'Персональный план доступен с бесплатным аккаунтом' : 'Your study plan starts with a free account')
+          : (isRu ? 'Ответьте на один вопрос, и план готов' : 'One answer and your plan is ready')}
       </h1>
       <p class="muted" style="margin:0 0 14px; line-height:1.55;">
         ${registration
-          ? 'The roadmap and today’s plan follow your own answers — they are personal, so they need a student account to follow. Everything else works right now: the diagnostic, practice and both mock papers.'
-          : 'The roadmap and today’s plan are built from your answer history, and there is nothing in it yet. Answer the first question — about a minute — and both pages appear.'}
+          ? (isRu
+            ? 'Роадмап и план на сегодня подстраиваются под ваши ответы — они персональные, поэтому требуют аккаунта. Всё остальное доступно сразу: диагностика, практика и оба пробных экзамена.'
+            : 'The roadmap and today’s plan follow your own answers — they are personal, so they need a student account to follow. Everything else works right now: the diagnostic, practice and both mock papers.')
+          : (isRu
+            ? 'Роадмап и план на сегодня строятся на истории ответов, но вы пока не ответили ни на один вопрос. Решите первую задачу (~1 мин), и обе страницы откроются.'
+            : 'The roadmap and today’s plan are built from your answer history, and there is nothing in it yet. Answer the first question — about a minute — and both pages appear.')}
       </p>
       <div class="block" style="border-top:1px solid var(--line); padding-top:12px;">
-        <div class="meta muted" style="margin-bottom:6px;"><b>What opens up</b></div>
-        <div class="meta muted">· Week-by-week roadmap with the exam weight of every module</div>
-        <div class="meta muted">· Today’s plan: ${registration ? 'a fixed daily budget of tasks you can finish' : 'broken into tasks that fit your daily minutes'}</div>
-        <div class="meta muted">· Missed days that shift the rest of the plan instead of piling up</div>
+        <div class="meta muted" style="margin-bottom:6px;"><b>${isRu ? 'Что открывает аккаунт' : 'What opens up'}</b></div>
+        <div class="meta muted">· ${isRu ? 'Понедельный роадмап с учетом веса каждого модуля' : 'Week-by-week roadmap with the exam weight of every module'}</div>
+        <div class="meta muted">· ${registration
+          ? (isRu ? 'План на сегодня: фиксированный объем задач по времени' : 'Today’s plan: a fixed daily budget of tasks you can finish')
+          : (isRu ? 'План на сегодня: разбит на задачи под выбранное время' : 'Today’s plan: broken into tasks that fit your daily minutes')}</div>
+        <div class="meta muted">· ${isRu ? 'Умный перенос пропущенных дней без накопления долгов' : 'Missed days that shift the rest of the plan instead of piling up'}</div>
       </div>
       <div class="row" style="margin-top:14px; gap:8px; flex-wrap:wrap;">
         <button class="primary" style="width:auto; margin:0;" onclick="${registration ? "showAuth('signup')" : 'showTopics()'}">
-          ${registration ? 'Create a free account' : 'Answer the first question →'}
+          ${registration ? (isRu ? 'Создать бесплатный аккаунт' : 'Create a free account') : (isRu ? 'Ответить на первый вопрос →' : 'Answer the first question →')}
         </button>
         ${registration ? html`
-          <button class="ghost" style="width:auto; margin:0;" onclick="showAuth('login')">I already have an account</button>
-          <button class="ghost" style="width:auto; margin:0;" onclick="showTopics()">Practise without an account</button>`
+          <button class="ghost" style="width:auto; margin:0;" onclick="showAuth('login')">${isRu ? 'У меня уже есть аккаунт' : 'I already have an account'}</button>
+          <button class="ghost" style="width:auto; margin:0;" onclick="showTopics()">${isRu ? 'Тренироваться без аккаунта' : 'Practise without an account'}</button>`
         : html`
-          <button class="ghost" style="width:auto; margin:0;" onclick="showMocks()">Take a full mock paper instead</button>`}
+          <button class="ghost" style="width:auto; margin:0;" onclick="showMocks()">${isRu ? 'Пройти полный пробный экзамен' : 'Take a full mock paper instead'}</button>`}
       </div>
     </div>`;
-  setActions([{ label: 'Back to the start', variant: 'ghost', onClick: showLanding }]);
+  setActions([{ label: isRu ? 'Вернуться в начало' : 'Back to the start', variant: 'ghost', onClick: showLanding }]);
 }
 
-/* ------------------------------------------------------------- home */
-
-function formatPlanDate(isoDateStr) {
+function formatPlanDate(isoDateStr, isRu = false) {
+  const locale = isRu ? 'ru-RU' : 'en-US';
   if (!isoDateStr) {
-    return new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    return new Date().toLocaleDateString(locale, { month: 'long', day: 'numeric' });
   }
   const parts = isoDateStr.split('-').map(Number);
   if (parts.length === 3) {
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    return d.toLocaleDateString(locale, { month: 'long', day: 'numeric' });
   }
   return isoDateStr;
 }
 
-function taskTypeLabel(kind) {
+function taskTypeLabel(kind, isRu = false) {
+  if (isRu) {
+    switch (kind) {
+      case 'fix_mistakes': return 'Разбор ошибок';
+      case 'topic_focus': return 'Изучение темы';
+      case 'targeted_practice': return 'Практика';
+      case 'quick_check': return 'Быстрый тест';
+      default: return 'Практика';
+    }
+  }
   switch (kind) {
     case 'fix_mistakes': return 'Review Mistakes';
     case 'topic_focus': return 'Topic Learn';
@@ -1557,12 +2007,14 @@ function taskTypeLabel(kind) {
 }
 
 async function loadHome() {
+  state.currentView = 'home';
   state.retry = loadHome;
   const data = await api('/api/state');
   remember(data);
   if (data.stage === 'landing') return showLanding();
   if (data.stage === 'onboarding') return showOnboarding();
   setActiveNav('home');
+  const isRu = state.lang === 'ru';
 
   // §7.5: no account (403-shaped gate) or an account with no answers yet (409).
   if (data.planGate) return showPlanGate(data.planGate);
@@ -1571,7 +2023,7 @@ async function loadHome() {
   const mastery = data.mastery;
   const topics = Object.values(mastery.topics || {});
   const weakest = topics.filter((topic) => topic.attempts).sort((a, b) => a.score - b.score)[0];
-  headerMeta.textContent = `${data.daysLeft} days to exam`;
+  headerMeta.textContent = `${data.daysLeft} ${isRu ? 'дней до экзамена' : 'days to exam'}`;
 
   const draft = data.mockDraft;
 
@@ -1580,25 +2032,25 @@ async function loadHome() {
   const nextTaskIndex = plan.blocks.findIndex((b) => !b.done);
   const isAllCompleted = completedTasks === totalTasks && totalTasks > 0;
   const completedMinutes = plan.blocks.filter((b) => b.done).reduce((acc, b) => acc + b.minutes, 0);
-  const planDateFormatted = formatPlanDate(plan.date);
+  const planDateFormatted = formatPlanDate(plan.date, isRu);
   const progressPct = totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
-  let motivationQuote = "You're making progress. Let's focus on today's goals.";
+  let motivationQuote = isRu ? "Вы уверенно двигаетесь вперед. Сосредоточимся на целях сегодняшнего дня." : "You're making progress. Let's focus on today's goals.";
   if (isAllCompleted) {
-    motivationQuote = "Today's plan is complete! Excellent work staying consistent.";
+    motivationQuote = isRu ? "План на сегодня выполнен! Отличная работа и регулярность." : "Today's plan is complete! Excellent work staying consistent.";
   } else if (completedTasks > 0) {
-    motivationQuote = "Great momentum so far. Let's finish the remaining tasks for today.";
+    motivationQuote = isRu ? "Отличный темп. Давайте закончим оставшиеся задачи на сегодня." : "Great momentum so far. Let's finish the remaining tasks for today.";
   } else {
-    motivationQuote = "Your personalized daily plan is ready. Clear, structured goals for today.";
+    motivationQuote = isRu ? "Ваш персональный план на сегодня готов. Четкие структурированные цели." : "Your personalized daily plan is ready. Clear, structured goals for today.";
   }
 
-  let primaryCtaLabel = "Start today's plan →";
+  let primaryCtaLabel = isRu ? "Начать план на сегодня →" : "Start today's plan →";
   let primaryCtaAction = startNext;
   if (isAllCompleted) {
-    primaryCtaLabel = "Review today's progress →";
+    primaryCtaLabel = isRu ? "Посмотреть прогресс →" : "Review today's progress →";
     primaryCtaAction = showProgress;
   } else if (completedTasks > 0) {
-    primaryCtaLabel = "Continue studying →";
+    primaryCtaLabel = isRu ? "Продолжить учебу →" : "Continue studying →";
     primaryCtaAction = startNext;
   }
 
@@ -1606,19 +2058,19 @@ async function loadHome() {
     ${draft ? html`
       <div class="card feedback-card-warning" style="margin-bottom:16px;">
         <div class="row">
-          <b style="color:var(--warning);">Mock in progress · ${draft.title}</b>
+          <b style="color:var(--warning);">${isRu ? 'Экзамен не завершен' : 'Mock in progress'} · ${draft.title}</b>
           <span class="${draft.expired ? 'note-error' : 'muted'}">${draft.expired
-            ? 'time ran out'
-            : `${clockLabel(draft.secondsLeft)} left`}</span>
+            ? (isRu ? 'время истекло' : 'time ran out')
+            : (isRu ? `осталось ${clockLabel(draft.secondsLeft)}` : `${clockLabel(draft.secondsLeft)} left`)}</span>
         </div>
-        <div class="meta muted" style="color:#FBBF24;">${draft.answered} of ${draft.total} answered · ${draft.expired
-          ? 'the hour is over — submit what you have or drop it'
-          : 'the clock kept running while you were away'}</div>
+        <div class="meta muted" style="color:#FBBF24;">${draft.answered} ${isRu ? 'из' : 'of'} ${draft.total} ${isRu ? 'отвечено' : 'answered'} · ${draft.expired
+          ? (isRu ? 'время вышло — отправьте работу или сбросьте' : 'the hour is over — submit what you have or drop it')
+          : (isRu ? 'таймер продолжал идти, пока вы отсутствовали' : 'the clock kept running while you were away')}</div>
         <div class="row" style="margin-top:10px; gap:8px;">
           <button class="primary" style="margin:0;" onclick="startMock('${draft.paperId}')">
-            ${draft.expired ? 'Finish it now' : 'Resume mock'}
+            ${draft.expired ? (isRu ? 'Завершить сейчас' : 'Finish it now') : (isRu ? 'Продолжить тест' : 'Resume mock')}
           </button>
-          <button class="ghost" style="margin:0; width:auto; border:1px solid rgba(245, 158, 11, 0.4);" onclick="discardMockDraft('${draft.paperId}', loadHome)">Discard</button>
+          <button class="ghost" style="margin:0; width:auto; border:1px solid rgba(245, 158, 11, 0.4);" onclick="discardMockDraft('${draft.paperId}', loadHome)">${isRu ? 'Сбросить' : 'Discard'}</button>
         </div>
       </div>` : ''}
 
@@ -1626,10 +2078,10 @@ async function loadHome() {
     <div class="daily-plan-header">
       <div class="title-row">
         <div>
-          <h1>Today's Plan</h1>
-          <div class="sub-context">${planDateFormatted} · ${plan.totalMinutes} min · ${totalTasks} tasks</div>
+          <h1>${isRu ? 'План на сегодня' : "Today's Plan"}</h1>
+          <div class="sub-context">${planDateFormatted} · ${plan.totalMinutes} ${isRu ? 'мин' : 'min'} · ${totalTasks} ${isRu ? 'задач' : 'tasks'}</div>
         </div>
-        <span class="pill free">${data.daysLeft}d to exam</span>
+        <span class="pill free">${data.daysLeft}${isRu ? ' дн. до экзамена' : 'd to exam'}</span>
       </div>
 
       <div class="motivation-quote">${motivationQuote}</div>
@@ -1637,8 +2089,8 @@ async function loadHome() {
       <!-- PROGRESS BAR & TIME COMPLETED -->
       <div class="progress-summary">
         <div class="progress-labels">
-          <span>${completedTasks} of ${totalTasks} completed</span>
-          <span>${completedMinutes} / ${plan.totalMinutes} min</span>
+          <span>${completedTasks} ${isRu ? 'из' : 'of'} ${totalTasks} ${isRu ? 'выполнено' : 'completed'}</span>
+          <span>${completedMinutes} / ${plan.totalMinutes} ${isRu ? 'мин' : 'min'}</span>
         </div>
         <div class="bar" style="margin: 4px 0 0;"><i style="width: ${progressPct}%;"></i></div>
       </div>
@@ -1649,13 +2101,13 @@ async function loadHome() {
       ${isAllCompleted ? html`
         <div class="card" style="border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.12); text-align: center; padding: 24px;">
           <div style="font-size: 28px; margin-bottom: 6px; color: #34D399;">✓</div>
-          <h2 style="color: #34D399; font-size: 20px; font-weight: 800; margin: 0 0 4px;">Today's plan complete!</h2>
+          <h2 style="color: #34D399; font-size: 20px; font-weight: 800; margin: 0 0 4px;">${isRu ? 'План на сегодня выполнен!' : "Today's plan complete!"}</h2>
           <p class="muted" style="color: #A7F3D0; margin: 0 0 16px; font-size: 14px;">
-            ${plan.totalMinutes} minutes studied · ${completedTasks} tasks completed today
+            ${plan.totalMinutes} ${isRu ? 'минут занятий' : 'minutes studied'} · ${completedTasks} ${isRu ? 'задач выполнено сегодня' : 'tasks completed today'}
           </p>
           <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-            <button class="primary" style="width: auto; margin: 0;" onclick="showProgress()">Review progress</button>
-            <button class="ghost" style="width: auto; margin: 0; background: #131927; border-color: rgba(16, 185, 129, 0.4); color: #34D399;" onclick="showTopics()">Extra topic drill</button>
+            <button class="primary" style="width: auto; margin: 0;" onclick="showProgress()">${isRu ? 'Посмотреть прогресс' : 'Review progress'}</button>
+            <button class="ghost" style="width: auto; margin: 0; background: #131927; border-color: rgba(16, 185, 129, 0.4); color: #34D399;" onclick="showTopics()">${isRu ? 'Дополнительная тренировка' : 'Extra topic drill'}</button>
           </div>
         </div>
       ` : ''}
@@ -1664,31 +2116,32 @@ async function loadHome() {
         const isActive = !block.done && index === nextTaskIndex;
         const numStr = String(index + 1).padStart(2, '0');
         const cardClass = block.done ? 'task-card task-done' : (isActive ? 'task-card task-active' : 'task-card');
+        const topicOrTitle = block.topic ? (isRu ? tTopic(block.topic) : block.topic) : tPlanBlockTitle(block.kind, block.title);
         return html`
           <div class="${cardClass}">
             <div class="task-card-header">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="task-num-badge">${numStr}</span>
-                <span class="task-type-chip">${taskTypeLabel(block.kind)}</span>
+                <span class="task-type-chip">${taskTypeLabel(block.kind, isRu)}</span>
               </div>
-              <span class="muted" style="font-size:12.5px; font-weight:600;">${block.minutes} min</span>
+              <span class="muted" style="font-size:12.5px; font-weight:600;">${block.minutes} ${isRu ? 'мин' : 'min'}</span>
             </div>
 
-            <div class="task-title">${block.topic || block.title}</div>
+            <div class="task-title">${topicOrTitle}</div>
             
-            <div class="task-reason-box">${block.reason}</div>
+            <div class="task-reason-box">${tPlanBlockReason(block.kind, block.reason, block)}</div>
 
             <div class="task-card-actions">
               ${block.done ? html`
                 <span style="font-size:13px; font-weight:700; color:var(--strong); display:inline-flex; align-items:center; gap:4px;">
-                  ✓ Completed
+                  ${isRu ? '✓ Выполнено' : '✓ Completed'}
                 </span>
-                <button class="ghost" style="width:auto; margin:0; font-size:12px; padding:4px 10px;" onclick="completeBlock('${block.kind}')">Undo</button>
+                <button class="ghost" style="width:auto; margin:0; font-size:12px; padding:4px 10px;" onclick="completeBlock('${block.kind}')">${isRu ? 'Отменить' : 'Undo'}</button>
               ` : html`
                 <button class="${isActive ? 'primary' : 'ghost'}" style="width:auto; margin:0; font-size:13.5px; padding:8px 18px;" onclick="startNext()">
-                  ${isActive ? 'Start task →' : 'Start'}
+                  ${isActive ? (isRu ? 'Начать задание →' : 'Start task →') : (isRu ? 'Начать' : 'Start')}
                 </button>
-                <button class="ghost" style="width:auto; margin:0; font-size:12px; padding:4px 10px;" onclick="completeBlock('${block.kind}')">Mark done</button>
+                <button class="ghost" style="width:auto; margin:0; font-size:12px; padding:4px 10px;" onclick="completeBlock('${block.kind}')">${isRu ? 'Отметить выполненным' : 'Mark done'}</button>
               `}
             </div>
           </div>`;
@@ -1705,14 +2158,14 @@ async function loadHome() {
     <!-- CONTEXT & EXAM PREPARATION PROGRESS -->
     <div class="dash-grid">
       <div class="dash-stat-card">
-        <div class="stat-label">Exam Countdown</div>
-        <div class="stat-value">${data.daysLeft}<span style="font-size:15px; font-weight:600; color:var(--muted);"> days</span></div>
-        <div class="stat-subtext">${data.profile ? `Target: ${data.profile.examDate}` : 'Exam set'}</div>
+        <div class="stat-label">${isRu ? 'До экзамена' : 'Exam Countdown'}</div>
+        <div class="stat-value">${data.daysLeft}<span style="font-size:15px; font-weight:600; color:var(--muted);"> ${isRu ? 'дней' : 'days'}</span></div>
+        <div class="stat-subtext">${data.profile ? `${isRu ? 'Экзамен:' : 'Target:'} ${data.profile.examDate}` : (isRu ? 'Экзамен назначен' : 'Exam set')}</div>
       </div>
       <div class="dash-stat-card">
-        <div class="stat-label">Current vs Target</div>
+        <div class="stat-label">${isRu ? 'Текущий результат / Цель' : 'Current vs Target'}</div>
         <div class="stat-value">${pct(mastery.overall.score)}</div>
-        <div class="stat-subtext">Target: <b>${data.profile.targetScore}/100</b></div>
+        <div class="stat-subtext">${isRu ? 'Цель:' : 'Target:'} <b>${data.profile.targetScore}/100</b></div>
       </div>
     </div>
 
@@ -1720,34 +2173,34 @@ async function loadHome() {
     ${weakest ? html`
       <div class="weak-card">
         <div class="row">
-          <span class="label" style="margin:0; color:#FBBF24;">Priority Topic</span>
-          ${statusPill(weakest.status, weakest.statusLabel)}
+          <span class="label" style="margin:0; color:#FBBF24;">${isRu ? 'Приоритетная тема' : 'Priority Topic'}</span>
+          ${statusPill(weakest.status, isRu ? tStatus(weakest.status) : weakest.statusLabel)}
         </div>
-        <h3 style="font-size:16px; font-weight:700; margin:6px 0 4px; color:#F9FAFB;">${weakest.key}</h3>
+        <h3 style="font-size:16px; font-weight:700; margin:6px 0 4px; color:#F9FAFB;">${isRu ? tTopic(weakest.key) : weakest.key}</h3>
         <p class="muted" style="color:#FCD34D; margin:0 0 12px; font-size:13px;">
-          Mastery score: <b>${pct(weakest.score)}</b> · ${weakest.attempts || 0} questions
+          ${isRu ? 'Освоение:' : 'Mastery score:'} <b>${pct(weakest.score)}</b> · ${weakest.attempts || 0} ${isRu ? 'заданий' : 'questions'}
         </p>
         <button class="ghost" style="background:#131927; border:1px solid rgba(245, 158, 11, 0.4); color:#FBBF24; margin:0; font-weight:600;" onclick="showTopicSetup('${weakest.key}')">
-          Drill ${weakest.key} →
+          ${isRu ? `Тренировать ${tTopic(weakest.key)} →` : `Drill ${weakest.key} →`}
         </button>
       </div>` : ''}
 
     <!-- PREPARATION SUMMARY & QUICK LINKS -->
     <div class="card">
-      <h2>Preparation summary</h2>
-      <p class="muted">${data.progress.answered} questions answered · ${data.progress.correct} correct ·
-        <b>${pct(data.progress.accuracy)} overall accuracy</b></p>
-      <p class="muted">Mock papers: ${data.mocks.available} available${
-        data.mocks.attempts ? ` · best score ${data.mocks.bestScore}%` : ''}</p>
+      <h2>${isRu ? 'Сводка подготовки' : 'Preparation summary'}</h2>
+      <p class="muted">${data.progress.answered} ${isRu ? 'ответов' : 'questions answered'} · ${data.progress.correct} ${isRu ? 'верно' : 'correct'} ·
+        <b>${pct(data.progress.accuracy)} ${isRu ? 'общая точность' : 'overall accuracy'}</b></p>
+      <p class="muted">${isRu ? 'Пробные тесты:' : 'Mock papers:'} ${data.mocks.available} ${isRu ? 'доступно' : 'available'}${
+        data.mocks.attempts ? ` · ${isRu ? 'лучший балл' : 'best score'} ${data.mocks.bestScore}%` : ''}</p>
 
-      <div class="label">Quick actions</div>
+      <div class="label">${isRu ? 'Быстрые действия' : 'Quick actions'}</div>
       <div class="quick-links">
-        <button class="quick-link-btn" onclick="showRoadmap()">Roadmap</button>
-        <button class="quick-link-btn" onclick="showProgress()">Progress</button>
-        <button class="quick-link-btn" onclick="showTopics()">Topic drills</button>
-        <button class="quick-link-btn" onclick="showMocks()">Mock tests</button>
-        <button class="quick-link-btn" onclick="showAccount()">Account</button>
-        <button class="quick-link-btn" onclick="missedDay()">Missed a day?</button>
+        <button class="quick-link-btn" onclick="showRoadmap()">${isRu ? 'Роадмап' : 'Roadmap'}</button>
+        <button class="quick-link-btn" onclick="showProgress()">${isRu ? 'Прогресс' : 'Progress'}</button>
+        <button class="quick-link-btn" onclick="showTopics()">${isRu ? 'Тренировки' : 'Topic drills'}</button>
+        <button class="quick-link-btn" onclick="showMocks()">${isRu ? 'Пробные тесты' : 'Mock tests'}</button>
+        <button class="quick-link-btn" onclick="showAccount()">${isRu ? 'Аккаунт' : 'Account'}</button>
+        <button class="quick-link-btn" onclick="missedDay()">${isRu ? 'Пропустили день?' : 'Missed a day?'}</button>
       </div>
     </div>`;
 
@@ -1755,7 +2208,7 @@ async function loadHome() {
   if (mainCta) mainCta.onclick = primaryCtaAction;
 
   const primary = data.stage === 'diagnostic'
-    ? { label: 'Take the diagnostic', onClick: startDiagnostic }
+    ? { label: isRu ? 'Пройти диагностику' : 'Take the diagnostic', onClick: startDiagnostic }
     : { label: primaryCtaLabel.replace(' →', ''), onClick: primaryCtaAction };
   setActions([{ ...primary, variant: 'primary' }]);
 }
@@ -1766,7 +2219,9 @@ async function completeBlock(kind) {
 }
 
 async function missedDay() {
-  const days = Number(window.prompt('How many days did you miss?', '1') || 0);
+  const isRu = state.lang === 'ru';
+  const promptText = isRu ? 'Сколько дней вы пропустили?' : 'How many days did you miss?';
+  const days = Number(window.prompt(promptText, '1') || 0);
   if (days > 0) await api('/api/plan/missed-day', { method: 'POST', body: JSON.stringify({ days }) });
   loadHome();
 }
@@ -1776,49 +2231,56 @@ async function missedDay() {
 async function startNext() {
   const task = await api('/api/next');
   if (!task.question) {
-    app.innerHTML = '<div class="card"><h2>Nothing left to practise</h2><p class="muted">You have covered the bank for today.</p></div>';
-    return setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+    const isRu = state.lang === 'ru';
+    app.innerHTML = html`<div class="card"><h2>${isRu ? 'На сегодня заданий больше нет' : 'Nothing left to practise'}</h2><p class="muted">${isRu ? 'Вы выполнили все запланированные задания из банка на сегодня.' : 'You have covered the bank for today.'}</p></div>`;
+    return setActions([{ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome }]);
   }
   state.mode = task.kind === 'twin_question' ? 'twin' : 'practice';
   renderQuestion(task.question, task);
 }
 
 function renderQuestion(question, context = {}) {
+  state.currentView = 'practiceQuestion';
+  state.lastQuestion = question;
+  state.lastContext = context;
+  const rawQ = question;
+  const q = tQ(question);
   state.startedAt = Date.now();
   state.currentChoice = null;
   const progress = context.progress;
+  const isRu = state.lang === 'ru';
   app.innerHTML = html`
     <div class="card">
       <div class="row" style="margin-bottom: 8px;">
         <span style="font-size:13px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em;">
-          ${context.title || 'Practice'}
+          ${context.title ? (isRu && I18N.ru[context.title] ? I18N.ru[context.title] : context.title) : t('nav_practice', 'Practice')}
         </span>
         <span class="muted" style="font-size:13px; font-weight:600;">
-          ${progress ? `Question ${progress.index + 1} of ${progress.total}` : `${question.estimatedTime}s target`}
+          ${progress ? (isRu ? `Вопрос ${progress.index + 1} из ${progress.total}` : `Question ${progress.index + 1} of ${progress.total}`) : `${rawQ.estimatedTime}s target`}
         </span>
       </div>
       ${progress ? `<div class="bar" style="margin:0 0 16px;"><i style="width:${Math.round(((progress.index + 1) / progress.total) * 100)}%"></i></div>` : ''}
       ${context.reason ? `<p class="muted" style="margin-bottom:12px;">${context.reason}</p>` : ''}
       
-      <p class="qtext">${question.question}</p>
+      <p class="qtext">${q.question}</p>
 
       <div id="options" class="option-card-list">
-        ${optionButtons(question.options)}
+        ${optionButtons(rawQ.options, { displayOptions: q.options })}
       </div>
 
       <div class="row" style="margin-top:14px; border-top:1px solid var(--line); padding-top:10px;">
         <span class="muted" style="font-size:12px; font-weight:500;">
-          ${question.topic} · ${question.skill.replace(/_/g, ' ')}
+          ${tTopic(rawQ.topic)} · ${tSkill(rawQ.skill)}
         </span>
-        <span class="pill">${question.difficulty}</span>
+        <span class="pill">${tDifficulty(rawQ.difficulty)}</span>
       </div>
     </div>`;
   bindOptions(null);
   setActions([{
-    label: 'Check answer →',
+    label: isRu ? 'Проверить ответ →' : 'Check answer →',
     variant: 'primary',
     disabled: true,
-    onClick: () => submitAnswer(question),
+    onClick: () => submitAnswer(rawQ),
   }]);
 }
 
@@ -1826,7 +2288,7 @@ function renderQuestion(question, context = {}) {
    mocks all render through this helper, and bindOptions() looks for exactly the
    class it produces — a second, diverging renderer once left the diagnostic
    options with no click handler bound at all. */
-function optionButtons(options, { states = null, selected = null } = {}) {
+function optionButtons(options, { states = null, selected = null, displayOptions = null } = {}) {
   return options.map((option, index) => {
     const classes = ['option-btn'];
     if (states) {
@@ -1836,9 +2298,10 @@ function optionButtons(options, { states = null, selected = null } = {}) {
       classes.push('selected');
     }
     const off = states ? ' disabled' : '';
+    const label = (displayOptions && displayOptions[index]) ? displayOptions[index] : option;
     return `<button class="${classes.join(' ')}" data-value="${option}"${off}>
       <span class="option-badge">${String.fromCharCode(65 + index)}</span>
-      <span>${option}</span>
+      <span>${label}</span>
     </button>`;
   }).join('');
 }
@@ -1876,8 +2339,10 @@ async function submitAnswer(question) {
 /* ------------------------------------------------------------- feedback */
 
 function optionStates(question, outcome) {
+  const trans = tQ(question);
   return optionButtons(question.options, {
     states: { correct: outcome.correctAnswer, chosen: outcome.chosen },
+    displayOptions: trans ? trans.options : null,
   });
 }
 
@@ -1898,89 +2363,118 @@ function solutionBlock(feedback, label = 'Step-by-step solution') {
 }
 
 function showCorrect(outcome, question) {
+  state.currentView = 'correct';
+  state.lastOutcome = outcome;
+  state.lastQuestion = question;
+  const isRu = state.lang === 'ru';
+  const qRu = (RU_DATA && RU_DATA.questions && RU_DATA.questions[question.id]) || null;
+  const skillName = isRu ? tSkill(outcome.masteryDelta.skill.key) : outcome.masteryDelta.skill.key.replace(/_/g, ' ');
+  const fb = outcome.feedback;
+  const stepList = (isRu && qRu && qRu.solutionSteps && qRu.solutionSteps.length) ? qRu.solutionSteps : (fb.solutionSteps || []);
+  const concept = (isRu && qRu && qRu.concept) ? qRu.concept : fb.concept;
+
   app.innerHTML = html`
     <div class="app-inner">
       <div class="card feedback-card-correct">
         <div class="row">
-          <h2 style="color: var(--success); margin:0;">✓ Correct</h2>
-          <span class="pill strong">${pct(outcome.masteryDelta.skill.after.score)} Mastery</span>
+          <h2 style="color: var(--success); margin:0;">${isRu ? '✓ Верно!' : '✓ Correct'}</h2>
+          <span class="pill strong">${pct(outcome.masteryDelta.skill.after.score)} ${isRu ? 'Освоение' : 'Mastery'}</span>
         </div>
-        <p class="muted" style="color:#A7F3D0; margin-top:4px;">Great job on “${outcome.masteryDelta.skill.key.replace(/_/g, ' ')}”.</p>
+        <p class="muted" style="color:#A7F3D0; margin-top:4px;">${isRu ? `Отличная работа по теме «${skillName}».` : `Great job on “${outcome.masteryDelta.skill.key.replace(/_/g, ' ')}”.`}</p>
         <div id="options" class="option-card-list" style="margin-top:12px;">${optionStates(question, outcome)}</div>
-        ${solutionBlock(outcome.feedback)}
-        ${outcome.feedback.concept ? `<div class="label" style="color:var(--success);">Core concept</div>
-        <p style="color:var(--ink); font-size:14.5px;">${outcome.feedback.concept}</p>` : ''}
+        ${solutionBlock({ ...fb, solutionSteps: stepList }, isRu ? 'Пошаговое решение' : 'Step-by-step solution')}
+        ${concept ? `<div class="label" style="color:var(--success);">${isRu ? 'Ключевая концепция' : 'Core concept'}</div>
+        <p style="color:var(--ink); font-size:14.5px;">${concept}</p>` : ''}
       </div>
     </div>`;
   setActions([{ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep }]);
 }
 
 function showFeedback(outcome, question) {
-  const pattern = outcome.feedback.likelyMistakePattern;
+  state.currentView = 'feedback';
+  state.lastOutcome = outcome;
+  state.lastQuestion = question;
+  const isRu = state.lang === 'ru';
+  const qRu = (RU_DATA && RU_DATA.questions && RU_DATA.questions[question.id]) || null;
+  const fb = outcome.feedback;
+  const pattern = fb.likelyMistakePattern;
   const delta = outcome.masteryDelta.skill;
+  
+  const stepList = (isRu && qRu && qRu.solutionSteps && qRu.solutionSteps.length) ? qRu.solutionSteps : (fb.solutionSteps || []);
+  const whyWrong = (isRu && qRu && qRu.commonMistake) ? `Ваш ответ: ${fb.yourAnswer}. ${qRu.commonMistake}` : fb.whyYourAnswerIsWrong;
+  const concept = (isRu && qRu && qRu.concept) ? qRu.concept : fb.concept;
+  const trap = (isRu && qRu && qRu.commonMistake) ? qRu.commonMistake : pattern.designedTrap;
+  const howToAvoid = (isRu && outcome.microLesson && outcome.microLesson.rememberThis) ? (tLesson(outcome.microLesson).rememberThis || fb.howToAvoid) : fb.howToAvoid;
+  const patternLabel = isRu ? tMistakeType(pattern.type) : pattern.label;
+
   app.innerHTML = html`
     <div class="app-inner">
       <div class="card feedback-card-wrong">
         <div class="row">
-          <h2 style="color: #F87171; margin:0;">Not quite</h2>
-          <span class="pill weak">${pct(delta.after.score)} Mastery</span>
+          <h2 style="color: #F87171; margin:0;">${t('not_quite', 'Not quite')}</h2>
+          <span class="pill weak">${pct(delta.after.score)} ${isRu ? 'Освоение' : 'Mastery'}</span>
         </div>
-        <p class="muted" style="color:#FCA5A5; margin-top:4px;">Let's learn from this mistake and fix the concept.</p>
+        <p class="muted" style="color:#FCA5A5; margin-top:4px;">${isRu ? 'Давайте разберем ошибку и закрепим концепцию.' : "Let's learn from this mistake and fix the concept."}</p>
         <div id="options" class="option-card-list" style="margin-top:12px;">${optionStates(question, outcome)}</div>
       </div>
       
       <div class="card">
-        <h2>Step-by-step explanation</h2>
-        ${solutionBlock(outcome.feedback, 'Correct reasoning')}
-        <div class="label">Why your option is wrong</div>
-        <p>${outcome.feedback.whyYourAnswerIsWrong}</p>
-        <div class="label">Core concept</div>
-        <p>${outcome.feedback.concept}</p>
+        <h2>${isRu ? 'Пошаговое объяснение' : 'Step-by-step explanation'}</h2>
+        ${solutionBlock({ ...fb, solutionSteps: stepList }, isRu ? 'Правильное решение' : 'Correct reasoning')}
+        <div class="label">${t('why_wrong', 'Why your option is wrong')}</div>
+        <p>${whyWrong}</p>
+        <div class="label">${t('core_concept', 'Core concept')}</div>
+        <p>${concept}</p>
       </div>
       
       <div class="card">
-        <h2>Mistake breakdown</h2>
-        <p style="margin:4px 0;">${statusPill('developing', pattern.label)}</p>
+        <h2>${t('mistake_breakdown', 'Mistake breakdown')}</h2>
+        <p style="margin:4px 0;">${statusPill('developing', patternLabel)}</p>
         <p class="muted">${pattern.reason}</p>
-        ${pattern.designedTrap ? `<div class="label">Common trap</div><p>${pattern.designedTrap}</p>` : ''}
-        <div class="label">How to avoid it</div>
-        <p>${outcome.feedback.howToAvoid}</p>
+        ${trap ? `<div class="label">${t('common_trap', 'Common trap')}</div><p>${trap}</p>` : ''}
+        <div class="label">${t('how_to_avoid', 'How to avoid it')}</div>
+        <p>${howToAvoid}</p>
       </div>
     </div>`;
 
   const buttons = [];
-  if (outcome.microLesson) buttons.push({ label: 'Open micro-lesson →', variant: 'primary', onClick: () => showLesson(outcome, question) });
+  if (outcome.microLesson) buttons.push({ label: isRu ? 'Изучить микроурок →' : 'Open micro-lesson →', variant: 'primary', onClick: () => showLesson(outcome, question) });
   else buttons.push({ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep });
   setActions(buttons);
 }
 
 function showLesson(outcome, question) {
-  const lesson = outcome.microLesson;
+  state.currentView = 'lesson';
+  state.lastOutcome = outcome;
+  state.lastQuestion = question;
+  const isRu = state.lang === 'ru';
+  const rawLesson = outcome.microLesson;
+  const lesson = tLesson(rawLesson);
   app.innerHTML = html`
     <div class="card">
       <div class="row">
         <h2>${lesson.title}</h2>
-        <span class="muted">${lesson.durationSeconds}s read</span>
+        <span class="muted">${lesson.durationSeconds || rawLesson.durationSeconds}${isRu ? ' сек чтения' : 's read'}</span>
       </div>
-      <p class="muted">${lesson.topic} · ${lesson.skill.replace(/_/g, ' ')}</p>
+      <p class="muted">${tTopic(rawLesson.topic)} · ${tSkill(rawLesson.skill)}</p>
       
-      <div class="label">Key idea</div><p>${lesson.keyIdea}</p>
-      ${lesson.formula ? `<div class="label">Formula</div><p><code>${lesson.formula}</code></p>` : ''}
-      <div class="label">Worked example</div><p>${lesson.example}</p>
-      <div class="label">Common trap</div><p>${lesson.trap}</p>
-      <div class="label">Remember this</div><p>${lesson.rememberThis}</p>
+      <div class="label">${isRu ? 'Ключевая идея' : 'Key idea'}</div><p>${lesson.keyIdea}</p>
+      ${lesson.formula ? `<div class="label">${isRu ? 'Формула' : 'Formula'}</div><p><code>${lesson.formula}</code></p>` : ''}
+      <div class="label">${isRu ? 'Пример решения' : 'Worked example'}</div><p>${lesson.example}</p>
+      <div class="label">${isRu ? 'Типичная ловушка' : 'Common trap'}</div><p>${lesson.trap}</p>
+      <div class="label">${isRu ? 'Запомните' : 'Remember this'}</div><p>${lesson.rememberThis}</p>
     </div>`;
 
   const buttons = [];
   if (outcome.twinQuestion) {
     buttons.push({
-      label: 'Try a similar question →',
+      label: isRu ? 'Решить задачу-близнеца →' : 'Try a similar question →',
       variant: 'primary',
       onClick: () => {
         state.mode = 'twin';
         renderQuestion(outcome.twinQuestion, {
-          title: 'Similar question',
-          reason: `Same skill: ${lesson.skill.replace(/_/g, ' ')}. Practice this concept again.`,
+          title: isRu ? 'Задача-близнец' : 'Similar question',
+          reason: isRu ? `Тот же навык: ${tSkill(rawLesson.skill)}. Закрепите концепцию еще раз.` : `Same skill: ${rawLesson.skill.replace(/_/g, ' ')}. Practice this concept again.`,
         });
       },
     });
@@ -1991,29 +2485,33 @@ function showLesson(outcome, question) {
 }
 
 function showTwinResult(outcome) {
+  state.currentView = 'twinResult';
+  state.lastOutcome = outcome;
+  const isRu = state.lang === 'ru';
   const result = outcome.twinResult;
   const delta = outcome.masteryDelta.skill;
   const cardClass = result.correct ? 'feedback-card-correct' : 'feedback-card-warning';
+  const skillName = isRu ? tSkill(delta.key) : delta.key.replace(/_/g, ' ');
+  const statusLabel = isRu ? tStatus(delta.after.status) : delta.after.statusLabel;
+
   app.innerHTML = html`
     <div class="app-inner">
       <div class="card ${cardClass}">
         <h2 style="color: ${result.correct ? 'var(--success)' : 'var(--warning)'}; margin:0 0 4px;">
-          ${result.correct ? '✓ Concept fixed!' : 'Still shaky'}
+          ${result.correct ? (isRu ? '✓ Тема усвоена!' : '✓ Concept fixed!') : (isRu ? 'Требует внимания' : 'Still shaky')}
         </h2>
-        <p style="color: var(--ink); margin:0 0 12px;">${result.message}</p>
-        <div class="label">Updated Mastery: ${delta.key.replace(/_/g, ' ')}</div>
-        <p class="muted">${pct(delta.before.score)} → <b>${pct(delta.after.score)}</b> · ${delta.after.statusLabel}</p>
-        ${solutionBlock(outcome.feedback, 'Reasoning')}
+        <p style="color: var(--ink); margin:0 0 12px;">${isRu ? (result.correct ? 'Вы успешно решили задачу-близнеца и закрыли ошибку!' : 'Решение пока дается неуверенно. Мы вернем эту тему в план повторения.') : result.message}</p>
+        <div class="label">${isRu ? `Обновленное освоение: ${skillName}` : `Updated Mastery: ${delta.key.replace(/_/g, ' ')}`}</div>
+        <p class="muted">${pct(delta.before.score)} → <b>${pct(delta.after.score)}</b> · ${statusLabel}</p>
+        ${solutionBlock(outcome.feedback, isRu ? 'Решение' : 'Reasoning')}
       </div>
     </div>`;
   setActions([{
-    label: state.session ? 'Continue the drill →' : 'Next task →',
+    label: isRu ? (state.session ? 'Продолжить тренировку →' : 'Следующее задание →') : (state.session ? 'Continue the drill →' : 'Next task →'),
     variant: 'primary',
     onClick: nextPracticeStep,
   }]);
 }
-
-/* ------------------------------------------------------------ topic drill */
 
 function nextPracticeStep() {
   if (state.session) return advanceSession();
@@ -2021,14 +2519,14 @@ function nextPracticeStep() {
 }
 
 function nextStepLabel() {
+  const isRu = state.lang === 'ru';
   const session = state.session;
-  if (!session) return 'Next question →';
-  return session.index + 1 >= session.questions.length ? 'Finish drill →' : 'Next question →';
+  if (!session) return isRu ? 'Следующее задание →' : 'Next question →';
+  return session.index + 1 >= session.questions.length
+    ? (isRu ? 'Завершить тренировку →' : 'Finish drill →')
+    : (isRu ? 'Следующий вопрос →' : 'Next question →');
 }
 
-// ТЗ §6: a topic session never offers fewer than 10 questions. The list below is
-// only the offline fallback — the engine sends the real one from /api/practice
-// ("drillSizes"/"sessionMin"), so the buttons and the floor cannot drift apart.
 const DRILL_SIZES_FALLBACK = [10, 15, 20, 25];
 let drillSizes = [...DRILL_SIZES_FALLBACK];
 let sessionMin = 10;
@@ -2040,28 +2538,28 @@ const DRILL_LEVELS = [
 ];
 
 async function showTopics() {
+  state.currentView = 'topics';
   setActiveNav('practice');
   const mastery = await api('/api/mastery');
   const practiceData = await api('/api/practice?count=0');
   state.topics = practiceData.topics || [];
   state.topicSkills = practiceData.topicSkills || {};
   state.examShares = practiceData.examShares || {};
-  // The engine is the authority on session sizes (ТЗ §6): take its list when it
-  // arrives and keep the built-in one only if this response predates it.
   if (Array.isArray(practiceData.drillSizes) && practiceData.drillSizes.length) {
     drillSizes = practiceData.drillSizes;
   }
   if (Number.isFinite(practiceData.sessionMin)) sessionMin = practiceData.sessionMin;
   const shares = state.examShares;
+  const isRu = state.lang === 'ru';
   
   const byKey = Object.fromEntries(Object.values(mastery.topics || {}).map((t) => [t.key, t]));
   const weakTopics = Object.values(mastery.topics || {})
     .filter((t) => t.attempts && t.score < 0.70)
     .sort((a, b) => a.score - b.score);
 
-  headerMeta.textContent = 'Topic Practice';
+  headerMeta.textContent = isRu ? 'Практика по темам' : 'Topic Practice';
 
-  const topicMeta = {
+  const topicMetaEn = {
     'Sets and Inequalities': {
       desc: 'Set operations, roster form, intervals, quadratic and rational inequalities.',
       icon: '📐',
@@ -2080,28 +2578,49 @@ async function showTopics() {
     },
   };
 
+  const topicMetaRu = {
+    'Sets and Inequalities': {
+      desc: 'Операции над множествами, перечисление элементов, интервалы, квадратные и дробно-рациональные неравенства.',
+      icon: '📐',
+    },
+    'Functions': {
+      desc: 'Область определения и значений, четность, композиция, обратные функции, прогрессии и тригонометрия.',
+      icon: '📈',
+    },
+    'Geometry and Algebra': {
+      desc: 'Координатная геометрия, угловой коэффициент, формулы расстояния, уравнения прямых, окружности и векторы.',
+      icon: '📏',
+    },
+    'Probability and Statistics': {
+      desc: 'Классическая вероятность, независимые события, математическое ожидание, среднее значение, дисперсия.',
+      icon: '📊',
+    },
+  };
+
+  const topicMeta = isRu ? topicMetaRu : topicMetaEn;
+
   app.innerHTML = html`
     <!-- TOP HEADER -->
     <div style="margin-bottom: 20px;">
       <div class="row" style="align-items:flex-start;">
         <div>
-          <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0 0 4px;">Independent Practice</h1>
-          <p class="muted" style="margin:0;">Deliberately practice any syllabus topic or skill independently — without prerequisites.</p>
+          <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0 0 4px;">${isRu ? 'Свободная практика' : 'Independent Practice'}</h1>
+          <p class="muted" style="margin:0;">${isRu ? 'Тренируйте любой модуль или навык силлабуса независимо и без ограничений.' : 'Deliberately practice any syllabus topic or skill independently — without prerequisites.'}</p>
         </div>
-        <span class="pill free">Full Syllabus</span>
+        <span class="pill free">${isRu ? 'Весь силлабус' : 'Full Syllabus'}</span>
       </div>
     </div>
 
     <!-- QUICK PRACTICE HERO -->
     <div class="practice-hero">
       <div class="row" style="margin-bottom:6px;">
-        <span class="pill free" style="background:rgba(99,102,241,0.2); color:#A5B4FC; border-color:rgba(99,102,241,0.35);">QUICK PRACTICE</span>
-        <span class="muted" style="font-size:12.5px;">10 Questions · ~12 min</span>
+        <span class="pill free" style="background:rgba(99,102,241,0.2); color:#A5B4FC; border-color:rgba(99,102,241,0.35);">${isRu ? 'БЫСТРАЯ ПРАКТИКА' : 'QUICK PRACTICE'}</span>
+        <span class="muted" style="font-size:12.5px;">${isRu ? '10 вопросов · ~12 мин' : '10 Questions · ~12 min'}</span>
       </div>
-      <div class="practice-hero-title">Mixed Topic Practice Drill</div>
-      <div class="practice-hero-meta">Start a mixed session across all CSCA topics immediately. Weak areas come first, then the questions are weighted the way the exam weights the modules — Functions and Geometry and Algebra take most of a mixed drill, and every module gets a look-in.</div>
+      <div class="practice-hero-title">${isRu ? 'Смешанная тренировка по всем темам' : 'Mixed Topic Practice Drill'}</div>
+      <div class="practice-hero-meta">${isRu ? 'Быстрая сессия по всем темам CSCA. Сначала слабые места, затем вопросы распределяются по реальным весам экзамена: Функции и Геометрия занимают большую часть, и каждый модуль обязательно представлен.' : 'Start a mixed session across all CSCA topics immediately. Weak areas come first, then the questions are weighted the way the exam weights the modules — Functions and Geometry and Algebra take most of a mixed drill, and every module gets a look-in.'}</div>
       <button class="dash-cta-btn" onclick="startDrill('Mathematics', 10, 'any', '')">
-        Start mixed drill (10 questions) →
+        ${isRu ? 'Начать смешанную тренировку (10 вопросов) →' : 'Start mixed drill (10 questions) →'}
       </button>
     </div>
 
@@ -2109,22 +2628,22 @@ async function showTopics() {
     ${weakTopics.length ? html`
       <div class="card feedback-card-warning" style="margin-bottom:20px;">
         <div class="row" style="margin-bottom:8px;">
-          <h2 style="font-size:16px; font-weight:700; margin:0; color:#F59E0B;">Priority Focus Areas</h2>
-          <span class="pill weak">Needs Attention</span>
+          <h2 style="font-size:16px; font-weight:700; margin:0; color:#F59E0B;">${isRu ? 'Приоритетные темы' : 'Priority Focus Areas'}</h2>
+          <span class="pill weak">${isRu ? 'Требует внимания' : 'Needs Attention'}</span>
         </div>
         <p class="muted" style="color:#FBBF24; margin:0 0 12px; font-size:13.5px;">
-          Topics where your current accuracy is below 70%. Drilling these yields the fastest score improvements:
+          ${isRu ? 'Темы, где точность ниже 70%. Их отработка дает самый быстрый прирост баллов:' : 'Topics where your current accuracy is below 70%. Drilling these yields the fastest score improvements:'}
         </p>
         ${weakTopics.slice(0, 3).map((item) => html`
           <div class="block" style="border-color:rgba(245, 158, 11, 0.25);">
             <div class="row">
-              <b style="color:var(--ink);">${item.key}</b>
+              <b style="color:var(--ink);">${isRu ? tTopic(item.key) : item.key}</b>
               <span style="font-size:13.5px; font-weight:700; color:#FBBF24;">${pct(item.score)}</span>
             </div>
-            <div class="meta muted" style="margin-top:2px;">${item.attempts} attempts · ${item.correct} correct</div>
+            <div class="meta muted" style="margin-top:2px;">${item.attempts} ${isRu ? 'ответов' : 'attempts'} · ${item.correct} ${isRu ? 'верно' : 'correct'}</div>
             <div style="margin-top:8px;">
               <button class="ghost" style="width:auto; margin:0; background:rgba(245, 158, 11, 0.15); border:1px solid rgba(245, 158, 11, 0.35); color:#FBBF24; font-weight:600; padding:6px 14px; font-size:13px;" onclick="showTopicSetup('${item.key}')">
-                Drill ${item.key} →
+                ${isRu ? `Тренировать ${tTopic(item.key)} →` : `Drill ${item.key} →`}
               </button>
             </div>
           </div>
@@ -2134,18 +2653,19 @@ async function showTopics() {
 
     <!-- ALL SYLLABUS TOPICS -->
     <div class="card" style="margin-bottom:20px;">
-      <h2 style="font-size:18px; margin:0 0 6px;">CSCA Exam Modules</h2>
-      <p class="muted" style="margin-bottom:16px;">Listed heaviest first, by how much each module is worth in the exam. Select a module to start a topic drill or focus on a specific skill:</p>
+      <h2 style="font-size:18px; margin:0 0 6px;">${isRu ? 'Модули экзамена CSCA' : 'CSCA Exam Modules'}</h2>
+      <p class="muted" style="margin-bottom:16px;">${isRu ? 'Расположены по весу на экзамене. Выберите модуль для тренировки или перейдите к конкретному навыку:' : 'Listed heaviest first, by how much each module is worth in the exam. Select a module to start a topic drill or focus on a specific skill:'}</p>
 
       <div class="syllabus-grid">
         ${state.topics.map((name) => {
           const stats = byKey[name];
           const scorePct = stats && stats.attempts ? Math.round(stats.score * 100) : 0;
           const statusTag = stats && stats.attempts
-            ? statusPill(stats.status, stats.statusLabel)
-            : '<span class="pill">Not started</span>';
-          const meta = topicMeta[name] || { desc: 'Practice questions covering the competencies of this CSCA syllabus topic.', icon: '📚' };
+            ? statusPill(stats.status, isRu ? tStatus(stats.status) : stats.statusLabel)
+            : `<span class="pill">${isRu ? 'Не начато' : 'Not started'}</span>`;
+          const meta = topicMeta[name] || { desc: isRu ? 'Практические задания по силлабусу CSCA.' : 'Practice questions covering the competencies of this CSCA syllabus topic.', icon: '📚' };
           const skills = (state.topicSkills && state.topicSkills[name]) || [];
+          const topicDisplayName = isRu ? tTopic(name) : name;
 
           return html`
             <div class="syllabus-card">
@@ -2153,7 +2673,7 @@ async function showTopics() {
                 <div class="syllabus-card-header">
                   <div>
                     <span style="font-size:20px; margin-right:6px;">${meta.icon}</span>
-                    <h3 class="syllabus-card-title" style="display:inline;">${name}</h3>
+                    <h3 class="syllabus-card-title" style="display:inline;">${topicDisplayName}</h3>
                   </div>
                   ${statusTag}
                 </div>
@@ -2161,21 +2681,21 @@ async function showTopics() {
                 ${stats && stats.attempts ? html`
                   <div class="bar" style="margin:8px 0 6px;"><i style="width:${scorePct}%;"></i></div>
                   <div class="syllabus-card-meta">
-                    <span>${scorePct}% mastery score</span>
-                    <span>${stats.attempts} answered (${stats.correct} correct)</span>
-                    <span>Exam share: ~${shares[name] ?? 0}%</span>
+                    <span>${scorePct}% ${isRu ? 'освоение' : 'mastery score'}</span>
+                    <span>${stats.attempts} ${isRu ? 'ответов' : 'answered'} (${stats.correct} ${isRu ? 'верно' : 'correct'})</span>
+                    <span>${isRu ? 'Вес на экзамене: ~' : 'Exam share: ~'}${shares[name] ?? 0}%</span>
                   </div>
                 ` : html`
                   <div class="syllabus-card-meta">
-                    <span>${skills.length ? `${skills.length} skills in module` : 'Full question bank'}</span>
-                    <span>Exam share: ~${shares[name] ?? 0}%</span>
+                    <span>${skills.length ? (isRu ? `${skills.length} навыков в модуле` : `${skills.length} skills in module`) : (isRu ? 'Полный банк задач' : 'Full question bank')}</span>
+                    <span>${isRu ? 'Вес на экзамене: ~' : 'Exam share: ~'}${shares[name] ?? 0}%</span>
                   </div>
                 `}
               </div>
 
               <div class="syllabus-card-actions" style="margin-top:10px;">
                 <button class="primary" style="flex:1;" onclick="showTopicSetup('${name}')">
-                  Practice Topic →
+                  ${isRu ? 'Тренировать тему →' : 'Practice Topic →'}
                 </button>
               </div>
             </div>`;
@@ -2183,64 +2703,71 @@ async function showTopics() {
       </div>
     </div>`;
 
-  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  setActions([{ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 
 function showTopicSetup(topic, size = sessionMin, difficulty = 'any', skill = '') {
+  state.currentView = 'topicSetup';
+  state.selectedTopic = topic;
   setActiveNav('practice');
   const estMinutes = Math.round(size * 1.2);
   const skills = (state.topicSkills && state.topicSkills[topic]) || [];
+  const isRu = state.lang === 'ru';
+  const topicTitle = isRu ? tTopic(topic) : topic;
 
   app.innerHTML = html`
     <div class="app-inner">
       <div class="card">
         <div class="row" style="margin-bottom:8px;">
           <div>
-            <h2 style="font-size:22px; margin:0 0 4px;">${topic}</h2>
-            <div class="muted" style="font-size:13.5px;">Configure your independent topic drill session.</div>
+            <h2 style="font-size:22px; margin:0 0 4px;">${topicTitle}</h2>
+            <div class="muted" style="font-size:13.5px;">${isRu ? 'Настройка индивидуальной тренировки.' : 'Configure your independent topic drill session.'}</div>
           </div>
-          <span class="pill free">Topic Drill</span>
+          <span class="pill free">${isRu ? 'Тренировка темы' : 'Topic Drill'}</span>
         </div>
 
         <!-- SKILL SELECTION FILTER -->
         ${skills.length ? html`
-          <div class="label">Specific Skill / Competency</div>
+          <div class="label">${isRu ? 'Конкретный навык / компетенция' : 'Specific Skill / Competency'}</div>
           <select id="drill-skill-select" style="margin-bottom:16px;">
-            <option value="" ${skill === '' ? 'selected' : ''}>All skills in ${topic} (${skills.length} skills)</option>
+            <option value="" ${skill === '' ? 'selected' : ''}>${isRu ? `Все навыки в «${topicTitle}» (${skills.length} навыков)` : `All skills in ${topic} (${skills.length} skills)`}</option>
             ${skills.map((s) => `
-              <option value="${s}" ${skill === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>
+              <option value="${s}" ${skill === s ? 'selected' : ''}>${isRu ? tSkill(s) : s.replace(/_/g, ' ')}</option>
             `).join('')}
           </select>
         ` : ''}
 
         <!-- QUESTION COUNT -->
-        <div class="label">Question Count</div>
+        <div class="label">${isRu ? 'Количество вопросов' : 'Question Count'}</div>
         <div class="chips" id="drill-size" style="margin-bottom:16px;">
           ${drillSizes.map((val) => `
             <button class="chip ${val === size ? 'on' : ''}" data-size="${val}">
-              ${val} questions (~${Math.round(val * 1.2)} min)
+              ${val} ${isRu ? 'вопросов' : 'questions'} (~${Math.round(val * 1.2)} ${isRu ? 'мин' : 'min'})
             </button>
           `).join('')}
         </div>
 
         <!-- DIFFICULTY LEVEL -->
-        <div class="label">Difficulty</div>
+        <div class="label">${isRu ? 'Сложность' : 'Difficulty'}</div>
         <div class="chips" id="drill-level" style="margin-bottom:20px;">
-          ${DRILL_LEVELS.map((lvl) => `
+          ${DRILL_LEVELS.map((lvl) => {
+            const lvlLabel = isRu ? (lvl.key === 'any' ? 'Любая' : lvl.key === 'easy' ? 'Легкая' : lvl.key === 'medium' ? 'Средняя' : 'Высокая') : lvl.label;
+            return `
             <button class="chip ${lvl.key === difficulty ? 'on' : ''}" data-level="${lvl.key}">
-              ${lvl.label}
-            </button>
-          `).join('')}
+              ${lvlLabel}
+            </button>`;
+          }).join('')}
         </div>
 
         <div style="background:var(--surface-raised); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:13px; color:var(--muted);">Estimated Duration:</span>
-            <span style="font-size:14px; font-weight:700; color:var(--ink);">~${estMinutes} minutes</span>
+            <span style="font-size:13px; color:var(--muted);">${isRu ? 'Примерная длительность:' : 'Estimated Duration:'}</span>
+            <span style="font-size:14px; font-weight:700; color:var(--ink);">~${estMinutes} ${isRu ? 'минут' : 'minutes'}</span>
           </div>
           <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-            Target pace: ~70-90s per question. A session never drops below ${sessionMin} questions, so one broad
-            module is practised through several sub-types, not through one lucky pattern.
+            ${isRu
+              ? `Темп: ~70–90 сек на задачу. Сессия не может содержать менее ${sessionMin} вопросов, чтобы охватить различные типы задач выбранной темы.`
+              : `Target pace: ~70-90s per question. A session never drops below ${sessionMin} questions, so one broad module is practised through several sub-types, not through one lucky pattern.`}
           </div>
         </div>
       </div>
@@ -2261,138 +2788,98 @@ function showTopicSetup(topic, size = sessionMin, difficulty = 'any', skill = ''
 
   setActions([
     {
-      label: `Start practice · ${size} questions →`,
+      label: isRu ? `Начать практику · ${size} вопросов →` : `Start practice · ${size} questions →`,
       variant: 'primary',
       onClick: () => startDrill(topic, size, difficulty, skill),
     },
-    { label: 'Back to topics', onClick: showTopics },
+    { label: isRu ? 'К выбору тем' : 'Back to topics', onClick: showTopics },
   ]);
 }
 
-async function startDrill(topic, size, difficulty, skill = '') {
-  setActiveNav('running');
-  const query = new URLSearchParams({ topic, count: String(size) });
-  if (difficulty && difficulty !== 'any') query.set('difficulty', difficulty);
-  if (skill) query.set('skill', skill);
-  
-  const data = await api(`/api/practice?${query.toString()}`);
-  if (!data.questions || !data.questions.length) {
-    app.innerHTML = html`
-      <div class="app-inner">
-        <div class="card">
-          <h2>No matching questions found</h2>
-          <p class="muted">No questions available for ${topic}${skill ? ` (${skill.replace(/_/g, ' ')})` : ''} at the selected difficulty.</p>
-        </div>
-      </div>`;
-    return setActions([{ label: 'Change filters', variant: 'primary', onClick: () => showTopicSetup(topic, size, difficulty, skill) }]);
-  }
-  
-  state.session = {
-    topic,
-    mixed: topic === 'Mathematics',
-    difficulty,
-    skill,
-    questions: data.questions,
-    index: 0,
-    correct: 0,
-    results: [],
-  };
-  headerMeta.textContent = state.session.mixed ? 'Mixed Drill' : 'Topic Drill';
-  renderSessionQuestion();
-}
-
 function renderSessionQuestion() {
+  state.currentView = 'drillQuestion';
   const session = state.session;
   const question = session.questions[session.index];
-  const note = `${session.correct} correct so far`;
+  const isRu = state.lang === 'ru';
+  const note = isRu ? `${session.correct} верно` : `${session.correct} correct so far`;
+  const diffLabel = session.difficulty === 'any' ? '' : ` · ${tDifficulty(session.difficulty)}`;
+  const skillLabel = session.skill ? ` · ${tSkill(session.skill)}` : '';
+  const drillTitle = session.mixed ? (isRu ? 'Смешанная тренировка' : 'Mixed drill') : (isRu ? `Тренировка: ${tTopic(session.topic)}` : `${session.topic} drill`);
+
   renderQuestion(question, {
-    title: session.topic,
-    reason: `${session.mixed ? 'Mixed drill' : 'Topic drill'} · ${note}${session.difficulty === 'any' ? '' : ` · ${session.difficulty}`}${session.skill ? ` · ${session.skill.replace(/_/g, ' ')}` : ''}`,
+    title: drillTitle,
+    reason: `${drillTitle} · ${note}${diffLabel}${skillLabel}`,
     progress: { index: session.index, total: session.questions.length },
   });
 }
 
-function recordSessionAnswer(question, outcome) {
-  const session = state.session;
-  if (!session) return;
-  const current = session.questions[session.index];
-  if (!current || current.id !== question.id) return;
-  session.results.push({
-    question: question.question,
-    skill: question.skill,
-    correct: Boolean(outcome.correct),
-    chosen: outcome.chosen ?? null,
-    correctAnswer: outcome.correctAnswer,
-  });
-  if (outcome.correct) session.correct += 1;
-}
-
-function advanceSession() {
-  const session = state.session;
-  session.index += 1;
-  if (session.index >= session.questions.length) return showDrillSummary();
-  renderSessionQuestion();
-}
-
 function showDrillSummary() {
+  state.currentView = 'drillSummary';
   setActiveNav('practice');
   const session = state.session;
   const answered = session.results.length;
   const total = session.questions.length;
   const accuracyPct = pct(answered ? session.correct / answered : 0);
+  const isRu = state.lang === 'ru';
+  const topicName = isRu ? tTopic(session.topic) : session.topic;
 
-  headerMeta.textContent = `${session.correct} / ${answered} correct`;
+  headerMeta.textContent = isRu ? `${session.correct} из ${answered} верно` : `${session.correct} / ${answered} correct`;
   app.innerHTML = html`
     <div class="app-inner">
       <!-- CELEBRATORY SUMMARY CARD (DARK THEME) -->
       <div class="card feedback-card-correct" style="text-align:center; padding:28px 24px; margin-bottom:16px;">
         <div style="font-size:32px; margin-bottom:6px; color:var(--success);">✓</div>
-        <h2 style="color:var(--ink); font-size:22px; font-weight:800; margin:0 0 4px;">Practice session complete!</h2>
+        <h2 style="color:var(--ink); font-size:22px; font-weight:800; margin:0 0 4px;">${isRu ? 'Тренировка завершена!' : 'Practice session complete!'}</h2>
         <p class="muted" style="color:#A7F3D0; margin:0 0 16px; font-size:15px;">
-          ${session.correct} of ${answered} correct (<b>${accuracyPct} accuracy</b>) · ${session.topic}
+          ${session.correct} ${isRu ? 'из' : 'of'} ${answered} ${isRu ? 'верно' : 'correct'} (<b>${accuracyPct} ${isRu ? 'точность' : 'accuracy'}</b>) · ${topicName}
         </p>
 
         <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
           <button class="primary" style="width:auto; margin:0; padding:10px 20px;" onclick="startDrill('${session.topic}', ${total}, '${session.difficulty}', '${session.skill || ''}')">
-            Drill this topic again →
+            ${isRu ? 'Повторить эту тему →' : 'Drill this topic again →'}
           </button>
           <button class="ghost" style="width:auto; margin:0; border:1px solid var(--line-light);" onclick="showTopics()">
-            Choose another topic
+            ${isRu ? 'Выбрать другую тему' : 'Choose another topic'}
           </button>
           <button class="ghost" style="width:auto; margin:0; border:1px solid var(--line-light);" onclick="showProgress()">
-            Review progress
+            ${isRu ? 'Посмотреть прогресс' : 'Review progress'}
           </button>
         </div>
       </div>
 
       <!-- QUESTION BY QUESTION BREAKDOWN -->
       <div class="card">
-        <h2 style="font-size:18px; margin:0 0 12px;">Question Breakdown</h2>
+        <h2 style="font-size:18px; margin:0 0 12px;">${isRu ? 'Разбор заданий' : 'Question Breakdown'}</h2>
         ${session.results.length === 0
-          ? '<p class="muted">No questions answered.</p>'
-          : session.results.map((entry, index) => html`
+          ? `<p class="muted">${isRu ? 'Нет отвеченных заданий.' : 'No questions answered.'}</p>`
+          : session.results.map((entry, index) => {
+            const qRu = (RU_DATA && RU_DATA.questions && RU_DATA.questions[entry.id]) || null;
+            const qText = (isRu && qRu && qRu.question) ? qRu.question : entry.question;
+            const skillTitle = isRu ? tSkill(entry.skill) : entry.skill.replace(/_/g, ' ');
+            return html`
             <div class="block" style="padding-top:12px; margin-top:12px;">
               <div class="row" style="margin-bottom:4px;">
                 <b style="color:${entry.correct ? 'var(--success)' : 'var(--error)'}; font-size:14.5px;">
-                  ${index + 1}. ${entry.correct ? '✓ Correct' : '✕ Mistake'}
+                  ${index + 1}. ${entry.correct ? (isRu ? '✓ Верно' : '✓ Correct') : (isRu ? '✕ Ошибка' : '✕ Mistake')}
                 </b>
-                <span class="muted" style="font-size:12px;">${entry.skill.replace(/_/g, ' ')}</span>
+                <span class="muted" style="font-size:12px;">${skillTitle}</span>
               </div>
               <div style="font-size:13.5px; color:var(--ink); margin-bottom:4px;">
-                ${entry.question.length > 110 ? `${entry.question.slice(0, 110)}…` : entry.question}
+                ${qText.length > 110 ? `${qText.slice(0, 110)}…` : qText}
               </div>
               ${entry.correct ? '' : html`
                 <div class="meta muted" style="color:#F87171; font-size:12.5px;">
-                  You chose: ${entry.chosen ?? 'Nothing'} · Correct answer: <b>${entry.correctAnswer}</b>
+                  ${isRu ? 'Ваш ответ:' : 'You chose:'} ${entry.chosen ?? (isRu ? 'Нет ответа' : 'Nothing')} · ${isRu ? 'Правильный ответ:' : 'Correct answer:'} <b>${entry.correctAnswer}</b>
                 </div>
               `}
-            </div>`).join('')}
+            </div>`;
+          }).join('')}
       </div>
     </div>`;
 
   setActions([
-    { label: 'Drill topic again →', variant: 'primary', onClick: () => startDrill(session.topic, total, session.difficulty, session.skill || '') },
-    { label: 'Back to topics', onClick: showTopics },
+    { label: isRu ? 'Повторить тему →' : 'Drill topic again →', variant: 'primary', onClick: () => startDrill(session.topic, total, session.difficulty, session.skill || '') },
+    { label: isRu ? 'К выбору тем' : 'Back to topics', onClick: showTopics },
   ]);
   state.session = null;
 }
@@ -2419,53 +2906,55 @@ function renderMockClock() {
 }
 
 async function showMocks() {
+  state.currentView = 'mocks';
   setActiveNav('mocks');
   state.retry = showMocks;
   stopMockTimer();
   const data = await api('/api/mocks');
   remember(data);
   const history = (data.mocks.history || []).slice().reverse();
-  headerMeta.textContent = 'Mock tests';
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = isRu ? 'Пробные экзамены' : 'Mock tests';
   app.innerHTML = html`
     <div class="card">
-      <h2>Mock tests</h2>
-      <p class="muted">Full exam simulation: a timer, no hints, a score and a full review afterwards.
-        ${data.mocks.attempts ? `Best score so far: ${data.mocks.bestScore}%.` : 'Your mistakes from a mock go straight into the next daily plan.'}</p>
-      <p class="muted">${data.papers.length} papers available — the whole library is open.</p>
+      <h2>${isRu ? 'Пробные экзамены' : 'Mock tests'}</h2>
+      <p class="muted">${isRu ? 'Полная симуляция экзамена: таймер, без подсказок, расчет баллов и подробный разбор.' : 'Full exam simulation: a timer, no hints, a score and a full review afterwards.'}
+        ${data.mocks.attempts ? (isRu ? `Лучший результат: ${data.mocks.bestScore}%.` : `Best score so far: ${data.mocks.bestScore}%.`) : (isRu ? 'Ошибки из пробного экзамена сразу попадают в ваш ежедневный план.' : 'Your mistakes from a mock go straight into the next daily plan.')}</p>
+      <p class="muted">${data.papers.length} ${isRu ? 'тестов доступно — вся библиотека открыта.' : 'papers available — the whole library is open.'}</p>
       ${data.papers.map((paper) => html`
         <div class="block">
           <div class="row">
             <b>${paper.title}</b>
-            <span class="muted">${paper.questionCount} q · ${paper.durationMinutes} min</span>
+            <span class="muted">${paper.questionCount} ${isRu ? 'вопр.' : 'q'} · ${paper.durationMinutes} ${isRu ? 'мин' : 'min'}</span>
           </div>
           <div class="meta muted">${paper.description}</div>
           <div class="meta muted">${paper.attempts
-            ? `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`
-            : 'Not taken yet'}</div>
-          ${paper.draft ? `<div class="meta note-${paper.draft.expired ? 'error' : 'ok'}">Unfinished run ·
-            ${paper.draft.answered} of ${paper.draft.total} answered ·
-            ${paper.draft.expired ? 'time ran out' : `${clockLabel(paper.draft.secondsLeft)} left`}</div>` : ''}
+            ? (isRu ? `Пройден ${paper.attempts} раз · лучший ${paper.bestScore}/${paper.totalScore} · последний ${paper.lastScore}/${paper.totalScore}` : `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`)
+            : (isRu ? 'Еще не пройден' : 'Not taken yet')}</div>
+          ${paper.draft ? `<div class="meta note-${paper.draft.expired ? 'error' : 'ok'}">${isRu ? 'Незавершенная попытка' : 'Unfinished run'} ·
+            ${paper.draft.answered} ${isRu ? 'из' : 'of'} ${paper.draft.total} ${isRu ? 'отвечено' : 'answered'} ·
+            ${paper.draft.expired ? (isRu ? 'время истекло' : 'time ran out') : (isRu ? `осталось ${clockLabel(paper.draft.secondsLeft)}` : `${clockLabel(paper.draft.secondsLeft)} left`)}</div>` : ''}
           <button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
-            ${paper.draft ? 'Resume' : paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
+            ${paper.draft ? (isRu ? 'Продолжить' : 'Resume') : paper.attempts ? (isRu ? 'Пересдать' : 'Retake') : (isRu ? 'Начать' : 'Start')} · ${paper.durationMinutes} ${isRu ? 'мин' : 'min'}
           </button>${paper.draft ? `
-            <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${paper.id}', showMocks)">Discard draft</button>
-            <button class="ghost" style="margin-top:8px" onclick="restartMock('${paper.id}')">Start over</button>` : ''}
+            <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${paper.id}', showMocks)">${isRu ? 'Удалить черновик' : 'Discard draft'}</button>
+            <button class="ghost" style="margin-top:8px" onclick="restartMock('${paper.id}')">${isRu ? 'Начать заново' : 'Start over'}</button>` : ''}
         </div>`).join('')}
     </div>
     ${history.length ? html`
       <div class="card">
-        <h2>Your mock scores</h2>
+        <h2>${isRu ? 'История пробных экзаменов' : 'Your mock scores'}</h2>
         ${history.map((item) => html`
           <div class="block">
             <div class="row">
               <b>${item.score} / ${item.maxScore}</b>
-              <span class="muted">${new Date(item.submittedAt * 1000).toLocaleDateString()}</span>
+              <span class="muted">${new Date(item.submittedAt * 1000).toLocaleDateString(isRu ? 'ru-RU' : 'en-US')}</span>
             </div>
-            <div class="meta muted">${item.correct} of ${item.total} correct</div>
-            <button class="ghost" style="margin-top:8px" onclick="showMockReview('${item.id}')">Review answers</button>
+            <div class="meta muted">${item.correct} ${isRu ? 'из' : 'of'} ${item.total} ${isRu ? 'верно' : 'correct'}</div>
+            <button class="ghost" style="margin-top:8px" onclick="showMockReview('${item.id}')">${isRu ? 'Посмотреть разбор' : 'Review answers'}</button>
           </div>`).join('')}
       </div>` : ''}`;
-  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  setActions([{ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 
 /* An interrupted mock lives on the server (PRD §30), so the run screen restores
@@ -2565,43 +3054,47 @@ async function saveMockDraft() {
 
 function mockProgressLabel() {
   const mock = state.mock;
+  const isRu = state.lang === 'ru';
   const answered = Object.keys(mock.choice).length;
-  return `${mock.paper.title} · ${answered} of ${mock.questions.length} answered`;
+  return `${mock.paper.title} · ${answered} ${isRu ? 'из' : 'of'} ${mock.questions.length} ${isRu ? 'отвечено' : 'answered'}`;
 }
 
 function renderMockQuestion() {
+  state.currentView = 'mockQuestion';
   const mock = state.mock;
-  const question = mock.questions[mock.cursor];
-  const chosen = mock.choice[question.id];
+  const rawQ = mock.questions[mock.cursor];
+  const question = tQ(rawQ);
+  const chosen = mock.choice[rawQ.id];
   const resumed = Boolean(mock.resumed);
+  const isRu = state.lang === 'ru';
   mock.resumed = false;
   mock.questionStartedAt = Date.now();
   headerMeta.textContent = mock.paper.title;
   app.innerHTML = html`
     <div class="card">
       <div class="row">
-        <h2>Question ${mock.cursor + 1} / ${mock.questions.length}</h2>
+        <h2>${isRu ? `Вопрос ${mock.cursor + 1} / ${mock.questions.length}` : `Question ${mock.cursor + 1} / ${mock.questions.length}`}</h2>
         <span class="timer" id="clock">${clockLabel(mock.left)}</span>
       </div>
       <div class="bar"><i style="width:${((mock.cursor + 1) / mock.questions.length) * 100}%"></i></div>
       <p class="qtext">${question.question}</p>
       <div id="options" class="option-card-list">
-        ${optionButtons(question.options, { selected: chosen })}
+        ${optionButtons(rawQ.options, { selected: chosen, displayOptions: question.options })}
       </div>
       <p class="muted" id="mockMeta">${mockProgressLabel()}</p>
-      <div class="label">Jump to a question</div>
+      <div class="label">${isRu ? 'Перейти к вопросу' : 'Jump to a question'}</div>
       <div class="jump">
         ${mock.questions.map((item, index) => `<button
           class="cell ${index === mock.cursor ? 'current' : ''} ${mock.choice[item.id] ? 'answered' : ''}"
           onclick="mockGoTo(${index})">${index + 1}</button>`).join('')}
       </div>
-      <p class="muted">${resumed ? 'Resumed from your saved answers — the clock kept running. ' : ''}Exam conditions: the timer keeps running while you navigate${chosen ? ' · tap another option to change your answer' : ''}.</p>
+      <p class="muted">${resumed ? (isRu ? 'Восстановлено из сохраненных ответов — таймер продолжал идти. ' : 'Resumed from your saved answers — the clock kept running. ') : ''}${isRu ? 'Условия экзамена: таймер идет непрерывно во время перемещения по вопросам' : 'Exam conditions: the timer keeps running while you navigate'}${chosen ? (isRu ? ' · нажмите другой вариант, чтобы изменить ответ' : ' · tap another option to change your answer') : ''}.</p>
     </div>`;
   const container = document.getElementById('options');
   const optionNodes = container.querySelectorAll('.option-btn, button[data-value]');
   optionNodes.forEach((button) => {
     button.onclick = () => {
-      mock.choice[question.id] = button.dataset.value;
+      mock.choice[rawQ.id] = button.dataset.value;
       optionNodes.forEach((other) => other.classList.remove('selected'));
       button.classList.add('selected');
       const cell = document.querySelectorAll('.jump .cell')[mock.cursor];
@@ -2611,13 +3104,13 @@ function renderMockQuestion() {
     };
   });
   const buttons = [
-    { label: 'Previous', onClick: () => mockGoTo(mock.cursor - 1), disabled: mock.cursor === 0 },
+    { label: isRu ? 'Назад' : 'Previous', onClick: () => mockGoTo(mock.cursor - 1), disabled: mock.cursor === 0 },
   ];
   if (mock.cursor + 1 < mock.questions.length) {
-    buttons.push({ label: 'Next', variant: 'primary', onClick: () => mockGoTo(mock.cursor + 1) });
+    buttons.push({ label: isRu ? 'Далее' : 'Next', variant: 'primary', onClick: () => mockGoTo(mock.cursor + 1) });
   }
   buttons.push({
-    label: 'Submit test',
+    label: isRu ? 'Завершить экзамен' : 'Submit test',
     variant: mock.cursor + 1 === mock.questions.length ? 'primary' : undefined,
     onClick: () => submitMock(false),
   });
@@ -2636,11 +3129,14 @@ function mockGoTo(index) {
 async function submitMock(auto) {
   const mock = state.mock;
   if (!mock) return;
+  const isRu = state.lang === 'ru';
   const unanswered = mock.questions.length - Object.keys(mock.choice).length;
   if (!auto) {
     const prompt = unanswered
-      ? `Submit with ${unanswered} question${unanswered === 1 ? '' : 's'} unanswered? They count as mistakes.`
-      : 'Submit the test?';
+      ? (isRu
+        ? `Завершить экзамен? У вас осталось ${unanswered} неотвеченных вопросов — они будут засчитаны как ошибки.`
+        : `Submit with ${unanswered} question${unanswered === 1 ? '' : 's'} unanswered? They count as mistakes.`)
+      : (isRu ? 'Завершить экзамен и проверить результаты?' : 'Submit the test?');
     if (!window.confirm(prompt)) return;
   }
   stopMockTimer();
@@ -2655,7 +3151,7 @@ async function submitMock(auto) {
     chosen: mock.choice[question.id] ?? null,
     elapsed: Math.max(0, Math.round(mock.spent[question.id] || 0)),
   }));
-  app.innerHTML = '<p class="muted">Scoring your mock…</p>';
+  app.innerHTML = `<p class="muted">${isRu ? 'Оценка результатов экзамена…' : 'Scoring your mock…'}</p>`;
   setActions([]);
   const data = await api(`/api/mocks/${mock.paper.id}/submit`, {
     method: 'POST',
@@ -2666,86 +3162,97 @@ async function submitMock(auto) {
 }
 
 function showMockResult(data) {
+  state.currentView = 'mockResult';
+  state.lastMockResultData = data;
   stopMockTimer();
   const result = data.result;
   const target = result.vsTarget;
   const gap = target ? Math.abs(target.difference) : 0;
+  const isRu = state.lang === 'ru';
   headerMeta.textContent = `${result.score} / ${result.maxScore}`;
   app.innerHTML = html`
     <div class="card">
       <div class="row">
-        <div><div class="label">Mock score</div><div class="big">${result.score}</div></div>
-        <div style="text-align:right"><div class="label">Out of</div><div class="big">${result.maxScore}</div></div>
+        <div><div class="label">${isRu ? 'Балл за экзамен' : 'Mock score'}</div><div class="big">${result.score}</div></div>
+        <div style="text-align:right"><div class="label">${isRu ? 'Из возможных' : 'Out of'}</div><div class="big">${result.maxScore}</div></div>
       </div>
-      <p class="muted">${result.correct} of ${result.total} correct (${pct(result.percentage)}) ·
-        ${Math.round(result.elapsed / 60)} of ${result.durationMinutes} min used${result.timedOut ? ' · time ran out' : ''}</p>
+      <p class="muted">${result.correct} ${isRu ? 'из' : 'of'} ${result.total} ${isRu ? 'верно' : 'correct'} (${pct(result.percentage)}) ·
+        ${Math.round(result.elapsed / 60)} ${isRu ? 'из' : 'of'} ${result.durationMinutes} ${isRu ? 'мин использовано' : 'min used'}${result.timedOut ? (isRu ? ' · время истекло' : ' · time ran out') : ''}</p>
       ${target ? `<p class="muted">${target.onTarget
-        ? `On target — your target is ${target.target}.`
-        : `${gap} point${gap === 1 ? '' : 's'} below your target of ${target.target}.`}</p>` : ''}
+        ? (isRu ? `В графике — ваша цель: ${target.target}.` : `On target — your target is ${target.target}.`)
+        : (isRu ? `На ${gap} баллов ниже цели (${target.target}).` : `${gap} point${gap === 1 ? '' : 's'} below your target of ${target.target}.`)}</p>` : ''}
       ${result.improvement === undefined ? '' : `<p class="muted">${result.improvement > 0
-        ? `Up ${result.improvement} point${result.improvement === 1 ? '' : 's'} from your best mock (${result.previousBest}).`
+        ? (isRu ? `На ${result.improvement} баллов выше лучшего результата (${result.previousBest}).` : `Up ${result.improvement} point${result.improvement === 1 ? '' : 's'} from your best mock (${result.previousBest}).`)
         : result.improvement === 0
-          ? `Same as your best mock (${result.previousBest}).`
-          : `${Math.abs(result.improvement)} below your best mock (${result.previousBest}).`}</p>`}
-      ${result.unanswered ? `<p class="muted">${result.unanswered} unanswered — those are counted as mistakes.</p>` : ''}
+          ? (isRu ? `На уровне лучшего результата (${result.previousBest}).` : `Same as your best mock (${result.previousBest}).`)
+          : (isRu ? `На ${Math.abs(result.improvement)} ниже лучшего результата (${result.previousBest}).` : `${Math.abs(result.improvement)} below your best mock (${result.previousBest}).`)}</p>`}
+      ${result.unanswered ? `<p class="muted">${result.unanswered} ${isRu ? 'без ответа — они засчитаны как ошибки.' : 'unanswered — those are counted as mistakes.'}</p>` : ''}
     </div>
     <div class="card">
-      <h2>Topic breakdown</h2>
+      <h2>${isRu ? 'Результаты по темам' : 'Topic breakdown'}</h2>
       ${result.perTopic.map((topic) => html`
         <div class="block">
-          <div class="row"><b>${topic.topic}</b>${statusPill(topic.status, topic.statusLabel)}</div>
-          <div class="meta muted">${topic.correct} / ${topic.total} correct · ${pct(topic.accuracy)}</div>
+          <div class="row"><b>${isRu ? tTopic(topic.topic) : topic.topic}</b>${statusPill(topic.status, isRu ? tStatus(topic.status) : topic.statusLabel)}</div>
+          <div class="meta muted">${topic.correct} / ${topic.total} ${isRu ? 'верно' : 'correct'} · ${pct(topic.accuracy)}</div>
         </div>`).join('')}
     </div>
     <div class="card">
-      <h2>What now</h2>
+      <h2>${isRu ? 'Что дальше' : 'What now'}</h2>
       <p>${data.nextTask.title}</p>
       <p class="muted">${data.nextTask.reason}</p>
-      <p class="muted">Every mock mistake is already classified and waiting in today's plan.</p>
+      <p class="muted">${isRu ? 'Каждая ошибка из пробного теста уже проанализирована и добавлена в план занятий на сегодня.' : "Every mock mistake is already classified and waiting in today's plan."}</p>
     </div>`;
   setActions([
-    { label: 'Review answers', variant: 'primary', onClick: () => showMockReview(result.attemptId) },
-    { label: 'Back to plan', onClick: loadHome },
+    { label: isRu ? 'Разобрать ответы' : 'Review answers', variant: 'primary', onClick: () => showMockReview(result.attemptId) },
+    { label: isRu ? 'Назад к плану' : 'Back to plan', onClick: loadHome },
   ]);
 }
 
 async function showMockReview(attemptId, onlyMistakes = true) {
+  state.currentView = 'mockReview';
+  state.lastMockReviewAttempt = attemptId;
+  state.lastMockReviewOnlyMistakes = onlyMistakes;
   stopMockTimer();
+  const isRu = state.lang === 'ru';
   const data = await api(`/api/mocks/attempts/${attemptId}`);
   const entries = onlyMistakes ? data.mistakes : data.questions;
   headerMeta.textContent = `${data.score} / ${data.maxScore}`;
   app.innerHTML = html`
     <div class="card">
-      <h2>Review · ${data.title}</h2>
-      <p class="muted">${data.correct} of ${data.total} correct · ${pct(data.correct / data.total)}</p>
+      <h2>${isRu ? 'Разбор' : 'Review'} · ${data.title}</h2>
+      <p class="muted">${data.correct} ${isRu ? 'из' : 'of'} ${data.total} ${isRu ? 'верно' : 'correct'} · ${pct(data.correct / data.total)}</p>
       ${data.perTopic.map((topic) => html`
-        <div class="meta muted">${topic.topic}: ${topic.correct} / ${topic.total} · ${topic.statusLabel}</div>`).join('')}
+        <div class="meta muted">${isRu ? tTopic(topic.topic) : topic.topic}: ${topic.correct} / ${topic.total} · ${isRu ? tStatus(topic.status) : topic.statusLabel}</div>`).join('')}
     </div>
-    ${entries.length === 0 ? '<div class="card"><p class="muted">No mistakes in this mock.</p></div>' : ''}
-    ${entries.map((entry) => html`
+    ${entries.length === 0 ? `<div class="card"><p class="muted">${isRu ? 'В этом тесте нет ошибок.' : 'No mistakes in this mock.'}</p></div>` : ''}
+    ${entries.map((entry) => {
+      const qRu = tQ(entry);
+      const isCorrect = entry.correct;
+      return html`
       <div class="card">
         <div class="row">
-          <h2>${entry.correct ? 'Correct' : 'Mistake'} · ${entry.topic}</h2>
-          <span class="muted">${entry.difficulty} · ${entry.elapsed}s</span>
+          <h2>${isCorrect ? (isRu ? 'Верно' : 'Correct') : (isRu ? 'Ошибка' : 'Mistake')} · ${isRu ? tTopic(entry.topic) : entry.topic}</h2>
+          <span class="muted">${isRu ? tDifficulty(entry.difficulty) : entry.difficulty} · ${entry.elapsed}${isRu ? ' сек' : 's'}</span>
         </div>
-        <p class="qtext">${entry.question}</p>
+        <p class="qtext">${qRu.question}</p>
         <div class="option-card-list">
-          ${optionButtons(entry.options, { states: { correct: entry.correctAnswer, chosen: entry.chosen } })}
+          ${optionButtons(entry.options, { states: { correct: entry.correctAnswer, chosen: entry.chosen }, displayOptions: qRu.options })}
         </div>
-        <p class="muted">${entry.chosen ? `You chose: ${entry.chosen}` : 'You left this unanswered'} ·
-          correct answer: ${entry.correctAnswer}</p>
-        <div class="label">Why</div><p>${entry.explanation}</p>
+        <p class="muted">${entry.chosen ? (isRu ? `Ваш ответ: ${entry.chosen}` : `You chose: ${entry.chosen}`) : (isRu ? 'Вы оставили вопрос без ответа' : 'You left this unanswered')} ·
+          ${isRu ? 'правильный ответ:' : 'correct answer:'} <b>${entry.correctAnswer}</b></p>
+        <div class="label">${isRu ? 'Объяснение' : 'Why'}</div><p>${isRu && qRu.explanation ? qRu.explanation : entry.explanation}</p>
         ${entry.feedback ? html`
-          <div class="label">Why your answer was wrong</div><p>${entry.feedback.whyYourAnswerIsWrong}</p>
-          <div class="label">Mistake type</div>
-          <p>${statusPill('developing', entry.mistakeType.label)}
+          <div class="label">${isRu ? 'Почему ваш ответ неверен' : 'Why your answer was wrong'}</div><p>${(isRu && qRu.commonMistake) ? `Ваш ответ: ${entry.chosen}. ${qRu.commonMistake}` : entry.feedback.whyYourAnswerIsWrong}</p>
+          <div class="label">${isRu ? 'Тип ошибки' : 'Mistake type'}</div>
+          <p>${statusPill('developing', isRu ? tMistakeType(entry.mistakeType.type) : entry.mistakeType.label)}
             <span class="muted">${entry.mistakeType.reason}</span></p>
-          ${entry.mistakeType.designedTrap ? `<div class="label">Common trap</div><p>${entry.mistakeType.designedTrap}</p>` : ''}
-          <div class="label">How to avoid it</div><p>${entry.feedback.howToAvoid}</p>` : ''}
-      </div>`).join('')}`;
+          ${entry.mistakeType.designedTrap ? `<div class="label">${isRu ? 'Типичная ловушка' : 'Common trap'}</div><p>${isRu && qRu.commonMistake ? qRu.commonMistake : entry.mistakeType.designedTrap}</p>` : ''}
+          <div class="label">${isRu ? 'Как избежать ошибки' : 'How to avoid it'}</div><p>${entry.feedback.howToAvoid}</p>` : ''}
+      </div>`;
+    }).join('')}`;
   setActions([
-    { label: onlyMistakes ? 'Show all questions' : 'Show only mistakes', variant: 'primary', onClick: () => showMockReview(attemptId, !onlyMistakes) },
-    { label: 'Back to plan', onClick: loadHome },
+    { label: onlyMistakes ? (isRu ? 'Показать все вопросы' : 'Show all questions') : (isRu ? 'Показать только ошибки' : 'Show only mistakes'), variant: 'primary', onClick: () => showMockReview(attemptId, !onlyMistakes) },
+    { label: isRu ? 'Назад к плану' : 'Back to plan', onClick: loadHome },
   ]);
 }
 
@@ -2756,17 +3263,19 @@ const clip = (value, limit) => {
   return text.length > limit ? `${text.slice(0, limit)}…` : text;
 };
 
-const trendBadge = (trend) => {
+const trendBadge = (trend, isRu = false) => {
   const points = Math.abs(Math.round((trend.delta || 0) * 100));
-  if (trend.direction === 'up') return `<span class="pill strong">up ${points} pts</span>`;
-  if (trend.direction === 'down') return `<span class="pill weak">down ${points} pts</span>`;
-  return '<span class="pill">steady</span>';
+  if (trend.direction === 'up') return `<span class="pill strong">${isRu ? `+${points} п.` : `up ${points} pts`}</span>`;
+  if (trend.direction === 'down') return `<span class="pill weak">${isRu ? `-${points} п.` : `down ${points} pts`}</span>`;
+  return `<span class="pill">${isRu ? 'стабильно' : 'steady'}</span>`;
 };
 
 const scorePercent = (item) => (item && item.maxScore ? Math.round((item.score / item.maxScore) * 100) : 0);
 
 async function showProgress() {
+  state.currentView = 'progress';
   setActiveNav('progress');
+  const isRu = state.lang === 'ru';
   const data = await api('/api/analytics');
   remember(data);
   const trend = data.trend || { points: [], direction: 'flat', delta: 0, headline: '' };
@@ -2779,16 +3288,16 @@ async function showProgress() {
 
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>Am I improving?</h2><div>${trendBadge(trend)}</div></div>
+      <div class="row"><h2>${isRu ? 'Растет ли мой результат?' : 'Am I improving?'}</h2><div>${trendBadge(trend, isRu)}</div></div>
       <div class="row">
-        <div><div class="label">Accuracy</div><div class="big">${pct(data.accuracy)}</div></div>
+        <div><div class="label">${isRu ? 'Точность' : 'Accuracy'}</div><div class="big">${pct(data.accuracy)}</div></div>
         <div style="text-align:right">
-          <div class="label">Exam in</div>
-          <div class="big">${data.daysLeft != null ? `${data.daysLeft}d` : '—'}</div>
+          <div class="label">${isRu ? 'Экзамен через' : 'Exam in'}</div>
+          <div class="big">${data.daysLeft != null ? `${data.daysLeft}${isRu ? ' дн.' : 'd'}` : '—'}</div>
         </div>
       </div>
-      <p class="muted">${data.correct} / ${data.answered} correct · ${data.mistakes} mistakes ·
-        target ${data.targetScore ?? '—'}${data.examDate ? ` · ${data.examDate}` : ''}</p>
+      <p class="muted">${data.correct} / ${data.answered} ${isRu ? 'верно' : 'correct'} · ${data.mistakes} ${isRu ? 'ошибок' : 'mistakes'} ·
+        ${isRu ? 'цель' : 'target'} ${data.targetScore ?? '—'}${data.examDate ? ` · ${data.examDate}` : ''}</p>
       ${trend.points.length ? html`
         <div class="spark">
           ${trend.points.map((point, index) => `<i class="${index === trend.points.length - 1 ? 'now' : ''}"
@@ -2799,100 +3308,90 @@ async function showProgress() {
     </div>
 
     <div class="card">
-      <h2>Mock scores</h2>
+      <h2>${isRu ? 'Баллы за пробные экзамены' : 'Mock scores'}</h2>
       ${history.length ? html`
         <div class="row">
-          <div><div class="label">Best</div><div class="big">${scorePercent(best)}%</div></div>
-          <div style="text-align:right"><div class="label">Last</div><div class="big">${scorePercent(last)}%</div></div>
+          <div><div class="label">${isRu ? 'Лучший' : 'Best'}</div><div class="big">${scorePercent(best)}%</div></div>
+          <div style="text-align:right"><div class="label">${isRu ? 'Последний' : 'Last'}</div><div class="big">${scorePercent(last)}%</div></div>
         </div>
-        <p class="muted">${history.length} of ${data.mocks.available} papers taken ·
-          best run ${best.score}/${best.maxScore} points</p>
+        <p class="muted">${history.length} ${isRu ? 'из' : 'of'} ${data.mocks.available} ${isRu ? 'тестов пройдено' : 'papers taken'} ·
+          ${isRu ? 'лучший результат' : 'best run'} ${best.score}/${best.maxScore} ${isRu ? 'баллов' : 'points'}</p>
         ${history.slice(-3).reverse().map((item) => html`
           <div class="block">
             <div class="row"><b>${item.paperId}</b><span class="muted">${item.score} / ${item.maxScore}</span></div>
-            <div class="meta muted">${new Date((item.submittedAt || 0) * 1000).toLocaleDateString()} ·
-              ${item.correct}/${item.total} correct</div>
+            <div class="meta muted">${new Date((item.submittedAt || 0) * 1000).toLocaleDateString(isRu ? 'ru-RU' : 'en-US')} ·
+              ${item.correct}/${item.total} ${isRu ? 'верно' : 'correct'}</div>
           </div>`).join('')}` : html`
-        <p class="muted">No mock test yet. A full paper with a timer is the honest check of where you stand.</p>
-        <button class="ghost" id="open-mocks">Open the mock library</button>`}
+        <p class="muted">${isRu ? 'Пробных тестов пока нет. Полный экзамен на время — самая надежная проверка вашей готовности.' : 'No mock test yet. A full paper with a timer is the honest check of where you stand.'}</p>
+        <button class="ghost" id="open-mocks">${isRu ? 'Открыть библиотеку тестов' : 'Open the mock library'}</button>`}
     </div>
 
     <div class="card">
-      <h2>What to work on next</h2>
+      <h2>${isRu ? 'Над чем поработать дальше' : 'What to work on next'}</h2>
       ${(data.weakTopics || []).length ? data.weakTopics.map((item) => html`
         <div class="block">
-          <div class="row"><b>${item.key}</b>
-            <span class="muted">${pct(item.score)} ${statusPill(item.status, item.label)}</span></div>
-          <div class="meta muted">${item.attempts} answered · ${item.repeatedMistakes || 0} repeated misses</div>
-          <button class="chip" style="margin-top:8px" data-topic="${item.key}">Drill this topic</button>
-        </div>`).join('') : '<p class="muted">Nothing looks weak right now — keep to the plan and the mock tests.</p>'}
+          <div class="row"><b>${isRu ? tTopic(item.key) : item.key}</b>
+            <span class="muted">${pct(item.score)} ${statusPill(item.status, isRu ? tStatus(item.status) : item.label)}</span></div>
+          <div class="meta muted">${item.attempts} ${isRu ? 'ответов' : 'answered'} · ${item.repeatedMistakes || 0} ${isRu ? 'повторных ошибок' : 'repeated misses'}</div>
+          <button class="chip" style="margin-top:8px" data-topic="${item.key}">${isRu ? `Тренировать ${tTopic(item.key)}` : 'Drill this topic'}</button>
+        </div>`).join('') : `<p class="muted">${isRu ? 'Слабых тем не обнаружено — придерживайтесь ежедневного плана и проходите пробные экзамены.' : 'Nothing looks weak right now — keep to the plan and the mock tests.'}</p>`}
       ${(data.weakSkills || []).length ? html`
-        <div class="label">Weakest skills</div>
+        <div class="label">${isRu ? 'Слабые навыки' : 'Weakest skills'}</div>
         <table>
           ${data.weakSkills.map((item) => html`
-            <tr><td>${item.key.replace(/_/g, ' ')}</td>
-              <td>${pct(item.score)} ${statusPill(item.status, item.statusLabel)}</td></tr>`).join('')}
+            <tr><td>${isRu ? tSkill(item.key) : item.key.replace(/_/g, ' ')}</td>
+              <td>${pct(item.score)} ${statusPill(item.status, isRu ? tStatus(item.status) : item.statusLabel)}</td></tr>`).join('')}
         </table>` : ''}
       ${(data.repeatedConcepts || []).length ? html`
-        <div class="label">Repeated mistakes</div>
+        <div class="label">${isRu ? 'Повторяющиеся ошибки' : 'Repeated mistakes'}</div>
         <ul>${data.repeatedConcepts.map((concept) => `<li>${concept}</li>`).join('')}</ul>` : ''}
     </div>
 
     <div class="card">
-      <h2>Topic mastery</h2>
+      <h2>${isRu ? 'Освоение тем силлабуса' : 'Topic mastery'}</h2>
       ${(data.topics || []).length ? html`
-        <table id="progress-topics">
-          ${data.topics.map((item) => html`
-            <tr><td>${item.key}</td>
-              <td>${pct(item.score)} ${statusPill(item.status, item.label)}</td>
-              <td><button class="chip" data-topic="${item.key}">Drill</button></td></tr>`).join('')}
-        </table>
-        <p class="muted">Drill a topic to attack it directly — answers still feed mastery, mistakes and the daily plan.</p>`
-        : '<p class="muted">Answer a few questions and topic mastery appears here.</p>'}
+        ${data.topics.map((t) => html`
+          <div class="block">
+            <div class="row">
+              <b>${isRu ? tTopic(t.topic) : t.topic}</b>
+              ${statusPill(t.status, isRu ? tStatus(t.status) : t.statusLabel)}
+            </div>
+            <div class="bar" style="margin:6px 0;"><i style="width:${Math.round(t.score * 100)}%;"></i></div>
+            <div class="meta muted">${pct(t.score)} ${isRu ? 'освоение' : 'mastery'} · ${t.attempts} ${isRu ? 'ответов' : 'answered'} (${t.correct} ${isRu ? 'верно' : 'correct'})</div>
+          </div>
+        `).join('')}
+      ` : `<p class="muted">${isRu ? 'Нет данных' : 'No data'}</p>`}
     </div>
 
     <div class="card">
-      <h2>Mistake breakdown</h2>
-      ${(depth.mistakeTypes || []).length ? html`
-        <div class="label">By type</div>
-        <table>${depth.mistakeTypes.map((row) => html`
-          <tr><td>${row.label}</td><td>${row.count}</td></tr>`).join('')}</table>` : ''}
-      ${(depth.difficulty || []).length ? html`
-        <div class="label">By difficulty</div>
-        <table>${depth.difficulty.map((row) => html`
-          <tr><td>${row.difficulty}</td>
-            <td>${pct(row.accuracy)} of ${row.answered}</td></tr>`).join('')}</table>` : ''}
-      ${(depth.mistakeTypes || []).length || (depth.difficulty || []).length
-        ? '' : '<p class="muted">Answer a few questions and the shape of your mistakes appears here.</p>'}
-    </div>
-
-    <div class="card">
-      <h2>Recent mistakes</h2>
+      <h2>${isRu ? 'Недавние ошибки' : 'Recent mistakes'}</h2>
       ${(data.recentMistakes || []).length ? data.recentMistakes.map((item) => html`
         <div class="block">
-          <div class="row"><b>${item.skill.replace(/_/g, ' ')}</b>
-            <span class="muted">${new Date((item.at || 0) * 1000).toLocaleDateString()}</span></div>
+          <div class="row"><b>${isRu ? tSkill(item.skill) : item.skill.replace(/_/g, ' ')}</b>
+            <span class="muted">${new Date((item.at || 0) * 1000).toLocaleDateString(isRu ? 'ru-RU' : 'en-US')}</span></div>
           <div class="meta muted">${clip(item.question, 110)}</div>
-          <div class="meta muted">You chose ${item.chosen ?? 'nothing'} · correct: ${item.correctAnswer ?? '—'}</div>
-        </div>`).join('') : '<p class="muted">No mistakes recorded yet.</p>'}
+          <div class="meta muted">${isRu ? `Ваш ответ: ${item.chosen ?? 'нет'} · верно: ${item.correctAnswer ?? '—'}` : `You chose ${item.chosen ?? 'nothing'} · correct: ${item.correctAnswer ?? '—'}`}</div>
+        </div>`).join('') : `<p class="muted">${isRu ? 'Ошибок пока не зафиксировано.' : 'No mistakes recorded yet.'}</p>`}
     </div>`;
+
   app.querySelectorAll('[data-topic]').forEach((button) => {
     button.onclick = () => showTopicSetup(button.dataset.topic);
   });
   const openMocks = document.getElementById('open-mocks');
   if (openMocks) openMocks.onclick = showMocks;
   const buttons = [];
-  if (weak) buttons.push({ label: `Drill ${weak.key}`, variant: 'primary', onClick: () => showTopicSetup(weak.key) });
-  else buttons.push({ label: 'Back to plan', variant: 'primary', onClick: loadHome });
+  if (weak) buttons.push({ label: isRu ? `Тренировать ${tTopic(weak.key)}` : `Drill ${weak.key}`, variant: 'primary', onClick: () => showTopicSetup(weak.key) });
+  else buttons.push({ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome });
   buttons.push(history.length
-    ? { label: 'Back to plan', onClick: loadHome }
-    : { label: 'Take a mock test', onClick: showMocks });
+    ? { label: isRu ? 'Назад к плану' : 'Back to plan', onClick: loadHome }
+    : { label: isRu ? 'Пройти пробный экзамен' : 'Take a mock test', onClick: showMocks });
   setActions(buttons);
 }
 
 async function showRoadmap() {
   setActiveNav('roadmap');
-  headerMeta.textContent = 'Roadmap';
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = isRu ? 'Роадмап' : 'Roadmap';
   let data;
   try {
     data = await api('/api/roadmap');
@@ -2908,45 +3407,47 @@ async function showRoadmap() {
     <div style="margin-bottom: 16px;">
       <div class="row" style="align-items:flex-start;">
         <div>
-          <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0 0 4px;">Personalized Roadmap</h1>
-          <p class="muted" style="margin:0;">Dynamic preparation path to your target score by ${data.examDate || 'exam day'}.</p>
+          <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0 0 4px;">${isRu ? 'Персональный роадмап' : 'Personalized Roadmap'}</h1>
+          <p class="muted" style="margin:0;">${isRu ? `Динамический маршрут подготовки к целевому баллу к дате ${data.examDate || 'экзамена'}.` : `Dynamic preparation path to your target score by ${data.examDate || 'exam day'}.`}</p>
         </div>
-        <span class="pill free">${data.daysLeft}d to exam</span>
+        <span class="pill free">${data.daysLeft}${isRu ? ' дн. до экзамена' : 'd to exam'}</span>
       </div>
     </div>
 
     <!-- RATIONALE CARD -->
     <div class="card" style="border-color: rgba(99, 102, 241, 0.3); background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%);">
       <div class="row" style="margin-bottom: 6px;">
-        <span class="label" style="margin:0; color:#A5B4FC;">Adaptive Strategy</span>
-        <span class="muted" style="font-size:12.5px;">${data.dailyMinutes} min / day</span>
+        <span class="label" style="margin:0; color:#A5B4FC;">${isRu ? 'Адаптивная стратегия' : 'Adaptive Strategy'}</span>
+        <span class="muted" style="font-size:12.5px;">${data.dailyMinutes} ${isRu ? 'мин / день' : 'min / day'}</span>
       </div>
       <p style="color: #F9FAFB; font-size:14.5px; margin:0 0 8px; line-height:1.5; font-weight:500;">
         ${data.rationale}
       </p>
       <p class="muted" style="font-size:12.5px; margin:0;">
-        Rebuilt automatically from your latest attempts. Missed days adjust future weeks so you never get overwhelmed.
+        ${isRu ? 'Автоматически перестраивается на основе последних ответов. Пропущенные дни корректируют будущие недели, исключая перегрузку.' : 'Rebuilt automatically from your latest attempts. Missed days adjust future weeks so you never get overwhelmed.'}
       </p>
     </div>
 
     <!-- WHY EVERY MODULE GETS ITS WEEKS (ТЗ §7.3) -->
     ${(data.topicPlan || []).length ? html`
       <div class="card">
-        <h2 style="font-size:16px; font-weight:700; margin:0 0 10px;">Where the weeks go</h2>
-        <p class="muted" style="margin-bottom:14px; font-size:13px;">Exam weight first, then how far your own accuracy still is from the target — every module explains its slot:</p>
+        <h2 style="font-size:16px; font-weight:700; margin:0 0 10px;">${isRu ? 'Распределение недель по темам' : 'Where the weeks go'}</h2>
+        <p class="muted" style="margin-bottom:14px; font-size:13px;">${isRu ? 'Сначала вес темы на экзамене, затем текущая точность решения — каждая тема обоснована:' : 'Exam weight first, then how far your own accuracy still is from the target — every module explains its slot:'}</p>
         ${data.topicPlan.map((row) => {
           const sharePct = Math.max(6, Math.round(row.examShare));
+          const topicName = isRu ? tTopic(row.topic) : row.topic;
+          const statusLabel = isRu ? tStatus(row.status) : row.statusLabel;
           return html`
             <div class="block" style="border-top:1px solid var(--line); padding-top:10px; margin-top:10px;">
               <div class="row">
-                <b>${row.rank}. ${row.topic}</b>
-                ${statusPill(row.status, row.statusLabel)}
+                <b>${row.rank}. ${topicName}</b>
+                ${statusPill(row.status, statusLabel)}
               </div>
               <div class="bar" style="margin:6px 0 4px;"><i style="width:${sharePct}%;"></i></div>
               <div class="meta muted" style="line-height:1.5;">${row.reason}</div>
               <div class="meta muted" style="display:flex; justify-content:space-between; font-size:12px;">
-                <span>Exam weight: <b>~${Math.round(row.examShare)}% of the paper</b></span>
-                <span>${row.weeks ? `${Number(row.studyHours)} h planned` : 'support only'}</span>
+                <span>${isRu ? 'Вес темы (Exam weight):' : 'Exam weight:'} <b>~${Math.round(row.examShare)}% ${isRu ? 'экзамена' : 'of the paper'}</b></span>
+                <span>${row.weeks ? `${Number(row.studyHours)} ${isRu ? 'ч запланировано' : 'h planned'}` : (isRu ? 'только повторение' : 'support only')}</span>
               </div>
             </div>`;
         }).join('')}
@@ -2954,48 +3455,59 @@ async function showRoadmap() {
 
     <!-- WEEKLY TIMELINE SCHEDULE -->
     <div class="card">
-      <h2 style="font-size:18px; font-weight:700; margin:0 0 14px;">Weekly Schedule</h2>
+      <h2 style="font-size:18px; font-weight:700; margin:0 0 14px;">${isRu ? 'Понедельный график' : 'Weekly Schedule'}</h2>
       ${(data.weeks || []).map((week, index) => {
         const isCurrent = index === 0;
+        const focusTopic = isRu ? tTopic(week.focus) : week.focus;
+        const supportTopics = (week.support || []).map(s => isRu ? tTopic(s) : s);
         return html`
           <div class="block" style="background:${isCurrent ? 'rgba(99, 102, 241, 0.08)' : 'transparent'}; border:${isCurrent ? '1px solid rgba(99, 102, 241, 0.3)' : 'none'}; border-radius:${isCurrent ? 'var(--radius)' : '0'}; padding:${isCurrent ? '14px' : '12px 0'}; margin-top:${isCurrent ? '12px' : '10px'};">
             <div class="row" style="margin-bottom:6px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <b>${week.label}</b>
-                ${isCurrent ? '<span class="pill free" style="font-size:11px; padding:2px 8px;">CURRENT WEEK</span>' : ''}
+                ${isCurrent ? `<span class="pill free" style="font-size:11px; padding:2px 8px;">${isRu ? 'ТЕКУЩАЯ НЕДЕЛЯ' : 'CURRENT WEEK'}</span>` : ''}
               </div>
               <span class="muted" style="font-size:12.5px; font-weight:500;">${week.start} → ${week.end}</span>
             </div>
 
             <div style="font-size:15px; font-weight:700; color:var(--ink); margin-bottom:6px;">
-              Primary Focus: <span style="color:#818CF8;">${week.focus}</span>
+              ${isRu ? 'Основной фокус:' : 'Primary Focus:'} <span style="color:#818CF8;">${focusTopic}</span>
             </div>
 
             <div class="meta muted" style="margin-bottom:4px;">
-              🎯 Target Goal: <b style="color:var(--ink);">${week.target}</b>
+              🎯 ${isRu ? 'Цель недели:' : 'Target Goal:'} <b style="color:var(--ink);">${week.target}</b>
             </div>
 
-            ${week.support && week.support.length ? html`
+            ${supportTopics.length ? html`
               <div class="meta muted">
-                🔄 Supporting Review: ${week.support.join(', ')}
+                🔄 ${isRu ? 'Повторение:' : 'Supporting Review:'} ${supportTopics.join(', ')}
               </div>` : ''}
 
             <div class="meta muted" style="margin-top:6px; font-size:12px; color:var(--muted);">
-              ⏱ Allocation: ${week.minutesPerDay} min/day · ${week.minutesPerDay * 7} min total
+              ⏱ ${isRu ? 'Нагрузка:' : 'Allocation:'} ${week.minutesPerDay} ${isRu ? 'мин/день' : 'min/day'} · ${week.minutesPerDay * 7} ${isRu ? 'мин всего' : 'min total'}
             </div>
           </div>`;
       }).join('')}
     </div>`;
 
-  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  setActions([{ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 
 /* ------------------------------------------------------------- boot */
 
 (async function boot() {
+  if (state.lang === 'ru') {
+    await loadRuData();
+  } else {
+    loadRuData();
+  }
+  updateNavLabels();
+  updateLangButtons();
   try {
     const data = await api('/api/state');
     remember(data);
+    updateLangButtons();
+    updateNavLabels();
 
     // Support hash routing; default for any visitor opening the site is the landing page
     const hash = (window.location.hash || '').toLowerCase();
@@ -3020,7 +3532,8 @@ async function showRoadmap() {
       showLanding();
     }
   } catch (error) {
-    app.innerHTML = `<div class="card"><h2>Something went wrong</h2><p class="muted">${error.message}</p></div>`;
+    const isRu = (state && state.lang === 'ru');
+    app.innerHTML = `<div class="card"><h2>${isRu ? 'Что-то пошло не так' : 'Something went wrong'}</h2><p class="muted">${error.message}</p></div>`;
   }
 })();
 

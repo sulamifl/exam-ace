@@ -144,6 +144,22 @@ def index() -> FileResponse:
     return FileResponse(INDEX_FILE)
 
 
+@app.get("/translations_ru.json", include_in_schema=False)
+def translations_ru_file() -> FileResponse:
+    target = WEB_DIR / "translations_ru.json"
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Translations file missing.")
+    return FileResponse(target, media_type="application/json")
+
+
+@app.get("/api/translations/ru")
+def api_translations_ru() -> dict:
+    target = WEB_DIR / "translations_ru.json"
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Translations file missing.")
+    return json.loads(target.read_text(encoding="utf-8"))
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {
