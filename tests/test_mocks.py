@@ -7,7 +7,8 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import mocks, plans, server
+from app import mocks, server
+from app.accounts import UserStore
 from app.loop import Session
 from app.mistakes import classify
 from app.planner import pending_mistakes
@@ -17,6 +18,7 @@ from app.store import SessionStore
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "store", SessionStore(server.bank, tmp_path))
+    monkeypatch.setattr(server, "users", UserStore(tmp_path / "users.json"))
     with TestClient(server.app) as test_client:
         yield test_client
 
@@ -36,8 +38,13 @@ def wrong_answer_for(question_id: str) -> str:
 
 
 def studying_student(client) -> None:
-    """Onboarding plus a perfect diagnostic: the student is ready for a mock."""
+    """Onboarding plus a perfect diagnostic: the student is ready for a mock.
+
+    The account comes first because the daily plan is a registered-student
+    feature (ТЗ §7.5) and these tests read it.
+    """
     client.post("/api/onboarding", json=onboarding_payload())
+    client.post("/api/auth/signup", json={"email": "mocks@example.com", "password": "correct-horse"})
     answers = [
         {"questionId": question.id, "chosen": question.correct_answer, "elapsed": 45}
         for question in server.bank.diagnostic_questions()
@@ -280,7 +287,7 @@ def test_mock_library_lists_papers_with_history(client):
 
 def test_full_mock_run_through_the_api(client):
     studying_student(client)
-    # A paper the free plan opens: the third one is Premium (PRD §22, test_accounts).
+    # Every paper is open now, so this walks one of them end to end (ТЗ §4).
     run = client.get("/api/mocks/mock-2").json()
     answers = []
     for index, question in enumerate(run["questions"]):
@@ -326,6 +333,29 @@ def test_full_mock_run_through_the_api(client):
     assert mistake["commonMistake"] is not None
 
     assert client.get("/api/mocks/attempts/does-not-exist").status_code == 404
+
+
+def test_every_paper_is_open_to_a_guest(client):
+    """ТЗ §4: the whole library is open to guests and accounts alike."""
+    client.post("/api/session/guest")
+    studying_student(client)
+
+    for paper_id in ("mock-1", "mock-2", "mock-3"):
+        run = client.get(f"/api/mocks/{paper_id}")
+        assert run.status_code == 200
+        assert len(run.json()["questions"]) == 48
+        assert run.json()["draft"] is None
+
+    library = client.get("/api/mocks").json()
+    assert library["mocks"]["available"] == library["mocks"]["unlocked"] == 3
+    assert library["mocks"]["lockedPapers"] == []
+
+    submitted = client.post(
+        "/api/mocks/mock-3/submit",
+        json={"answers": mock_answers("mock-3", correct_count=48), "elapsed": 1500},
+    )
+    assert submitted.status_code == 200
+    assert submitted.json()["result"]["score"] == 100
 
 
 def test_retaking_a_mock_keeps_both_attempts(client):
@@ -439,13 +469,6 @@ def test_only_one_mock_can_be_in_flight():
     assert session.mocks_summary()["draft"] is None
 
 
-def test_drafting_a_locked_paper_is_refused():
-    session = Session(bank=server.bank)
-    session.onboard(onboarding_payload())
-    with pytest.raises(plans.PremiumRequired):
-        session.save_mock_draft("mock-3", [], elapsed=10)
-
-
 def test_a_draft_must_match_the_paper_it_claims():
     session = Session(bank=server.bank)
     session.onboard(onboarding_payload())
@@ -484,11 +507,6 @@ def test_interrupted_mock_through_the_api(client):
     assert state["mockDraft"]["answered"] == 7
     assert state["mockDraft"]["title"] == mocks.find(server.bank, "mock-1").title
     assert client.get("/api/mocks/mock-1").json()["draft"]["cursor"] == 7
-
-    # A locked paper is refused with the same reason as starting it.
-    locked = client.post("/api/mocks/mock-3/draft", json={"answers": [], "elapsed": 1})
-    assert locked.status_code == 402
-    assert "Premium" in locked.json()["detail"]
 
     # A payload from another paper is a bad request, not a silent overwrite.
     foreign = client.post("/api/mocks/mock-1/draft", json={"answers": [{"questionId": "nope"}], "elapsed": 1})

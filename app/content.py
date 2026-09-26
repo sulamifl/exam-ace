@@ -11,7 +11,7 @@ from a temporary directory without touching the real content.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,6 +27,38 @@ TOPIC_ORDER = [
     "Geometry and Algebra",
     "Probability and Statistics",
 ]
+
+# How much each syllabus module is worth in the real exam (ТЗ §7). The landing
+# page, the roadmap and the daily plan all read this table, so "prioritise what
+# the exam actually asks" has one definition instead of three guesses.
+EXAM_SHARES = {
+    "Sets and Inequalities": 0.125,
+    "Functions": 0.48,
+    "Geometry and Algebra": 0.355,
+    "Probability and Statistics": 0.04,
+}
+
+
+# A module the syllabus table does not know about still gets some scale.
+DEFAULT_EXAM_SHARE = 0.05
+
+
+def exam_share(topic: str, default: float = DEFAULT_EXAM_SHARE) -> float:
+    """Exam weight of a module; the fallback for labels outside the table."""
+    return EXAM_SHARES.get(topic, default)
+
+
+def exam_share_percent(topic: str) -> float:
+    """Exam weight as a percentage, rounded for display (48.0, 12.5, …)."""
+    return round(exam_share(topic) * 100, 1)
+
+
+def exam_share_label(topic: str) -> str:
+    """The same weight inside a sentence: ``48%``, not ``48.0%``."""
+    share = f"{exam_share_percent(topic):.1f}"
+    if share.endswith(".0"):
+        share = share[:-2]
+    return f"{share}%"
 
 
 @dataclass(frozen=True)
@@ -48,6 +80,7 @@ class Question:
     estimated_time: int
     tags: tuple[str, ...]
     related_ids: tuple[str, ...]
+    option_rationales: dict[str, str] = field(default_factory=dict)
 
     @property
     def difficulty_rank(self) -> int:
@@ -117,6 +150,7 @@ def _question(raw: dict) -> Question:
         estimated_time=int(raw.get("estimatedTime") or 60),
         tags=tuple(raw.get("tags", ())),
         related_ids=tuple(raw.get("relatedQuestionIds", ())),
+        option_rationales=dict(raw.get("optionRationales") or {}),
     )
 
 

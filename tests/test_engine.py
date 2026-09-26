@@ -222,6 +222,32 @@ def test_feedback_has_all_five_parts():
     assert payload["likelyMistakePattern"]["type"] in MISTAKE_TYPES
 
 
+def test_feedback_names_the_trap_of_the_chosen_option():
+    """PRD §13: the wrong-answer note explains the option the student picked."""
+    question = make_question(
+        option_rationales={"1": "You kept the endpoint that must be excluded."}
+    )
+    result = classify(question, "1", 60)
+    payload = feedback(question, "1", result, lesson=None)
+    assert "endpoint that must be excluded" in payload["whyYourAnswerIsWrong"]
+    assert "Sign slip when expanding." not in payload["whyYourAnswerIsWrong"]
+
+
+def test_feedback_falls_back_to_the_question_trap_without_rationales():
+    question = make_question()
+    result = classify(question, "1", 60)
+    payload = feedback(question, "1", result, lesson=None)
+    assert "Sign slip when expanding." in payload["whyYourAnswerIsWrong"]
+
+
+def test_bank_carries_per_option_rationales(bank):
+    authored = [q for q in bank.questions.values() if q.option_rationales]
+    assert authored, "no question carries per-option rationales"
+    for question in authored:
+        assert set(question.option_rationales) <= set(question.options) - {question.correct_answer}
+        assert all(reason.strip() for reason in question.option_rationales.values())
+
+
 # ---------------------------------------------------------------- practice
 
 
@@ -231,6 +257,48 @@ def test_selection_prioritises_the_weak_topic(bank):
     top = candidates[0]
     assert top.question.topic == "Functions"
     assert any("weak topic" in reason for reason in top.reasons)
+
+
+def test_topic_drill_holds_ten_questions(bank):
+    """ТЗ §6: a topic session is a full drill, not a five-question taster."""
+    selection = practice.select(bank, [], count=10, topic="Functions")
+    assert len(selection) == 10
+
+
+def test_topic_drill_spreads_over_the_subtopics(bank):
+    for topic in bank.topics():
+        selection = practice.select(bank, [], count=10, topic=topic)
+        subtopics = {candidate.question.subtopic for candidate in selection}
+        available = {question.subtopic for question in bank.by_topic(topic)}
+        assert len(subtopics) >= min(3, len(available)), topic
+
+
+def test_drill_keeps_the_best_question_first(bank):
+    selection = practice.select(bank, [], count=10, topic="Functions")
+    best = practice.ranked(bank, [], bank.by_topic("Functions"))[0]
+    assert selection[0].question.id == best.question.id
+
+
+def test_mixed_drill_touches_every_module(bank):
+    selection = practice.select(bank, [], count=10, topic="mathematics")
+    assert len({candidate.question.topic for candidate in selection}) == len(bank.topics())
+
+
+def test_mixed_drill_budget_follows_exam_share():
+    """The hero copy promises exam weighting; the split is pinned here (ТЗ §6/§7)."""
+    topics = ["Functions", "Geometry and Algebra", "Sets and Inequalities", "Probability and Statistics"]
+    assert practice.exam_quotas(topics, 10) == {
+        "Functions": 4,
+        "Geometry and Algebra": 4,
+        "Sets and Inequalities": 1,
+        "Probability and Statistics": 1,
+    }
+    assert practice.exam_quotas(topics, 25) == {
+        "Functions": 12,
+        "Geometry and Algebra": 9,
+        "Sets and Inequalities": 3,
+        "Probability and Statistics": 1,
+    }
 
 
 def test_selection_prefers_unseen_questions(bank):
@@ -350,7 +418,9 @@ def test_completing_a_block_updates_the_plan_state(bank):
 
 
 def test_vertical_slice_walks_the_whole_loop(bank):
-    session = Session(bank=bank)
+    # The roadmap and the daily plan are registered-student features (ТЗ §7.5), so
+    # the session that expects them has to be an account, not a guest.
+    session = Session(bank=bank, account_id="acct-test")
     onboard = session.onboard(
         {
             "subject": "mathematics",

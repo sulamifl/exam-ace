@@ -20,7 +20,7 @@ from datetime import date
 
 from . import analytics as analytics_module
 from . import diagnostic as diagnostic_module
-from . import mocks, planner, plans, practice
+from . import mocks, planner, practice
 from . import roadmap as roadmap_module
 from .content import ContentBank
 from .mastery import Attempt, Mastery, snapshot, topic_mastery, skill_mastery
@@ -28,6 +28,21 @@ from .mistakes import Classification, classify, feedback
 from .profile import Profile
 
 MISTAKE_STEPS = ("explanation", "mistake_type", "micro_lesson", "twin_question", "mastery_update")
+
+# The roadmap and the daily plan are the only part of the app that needs an
+# account and at least one real answer (ТЗ §7.4–§7.5). Everything else — the
+# diagnostic test and unlimited practice — stays open to guests (ТЗ §4).
+PERSONALISATION_GATES = {
+    "registration": (
+        "The roadmap and the daily plan open after you create an account: they are "
+        "personal to you and have to survive a device change. The diagnostic test and "
+        "unlimited practice stay open to guests."
+    ),
+    "no_data": (
+        "The roadmap and the daily plan appear once there is something to personalise: "
+        "take the diagnostic test, or answer a few practice questions."
+    ),
+}
 
 
 @dataclass
@@ -86,7 +101,6 @@ class Session:
     done_blocks: dict[str, list[str]] = field(default_factory=dict)
     guest: bool = False
     account_id: str | None = None
-    subscription: str = plans.FREE
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
     roadmap: roadmap_module.Roadmap | None = None
@@ -127,16 +141,29 @@ class Session:
         self.diagnostic_done = True
         self.session_ids = []
         result = diagnostic_module.evaluate(self.bank, self.profile, self.diagnostic_attempts, today=today)
-        self.roadmap = roadmap_module.build(self.bank, self.profile, self.attempts, today=today)
-        self.plan = planner.build(self.bank, self.profile, self.attempts, today=today)
+        gate = self.plan_gate()
+        if gate is None:
+            self.roadmap = roadmap_module.build(self.bank, self.profile, self.attempts, today=today)
+            self.plan = planner.build(self.bank, self.profile, self.attempts, today=today)
         self._touch()
-        return {
-            "result": {**result.public(), "roadmapPreview": self.roadmap.preview()},
-            "roadmap": self.roadmap.public(),
-            "plan": self.plan.public(),
+        payload = {
+            "result": {
+                **result.public(),
+                # §7.5: a guest gets the score and the weak spots, not a slice of the
+                # roadmap they have not unlocked yet — the account gate would look
+                # like a pay-wall-with-a-lie if the preview still arrived.
+                "roadmapPreview": [] if gate else self.roadmap.preview(),
+            },
             "mastery": self.mastery().public(),
             "nextTask": self.next_task(today=today),
         }
+        if gate is None:
+            payload["roadmap"] = self.roadmap.public()
+            payload["plan"] = self.plan.public()
+        else:
+            payload["gate"] = gate
+            payload["gateMessage"] = PERSONALISATION_GATES[gate]
+        return payload
 
     def _attempts_from(self, answers: list[dict]) -> list[Attempt]:
         now = time.time()
@@ -151,6 +178,14 @@ class Session:
         return attempts
 
     # -- daily plan ------------------------------------------------------
+
+    def plan_gate(self) -> str | None:
+        """``None`` when the roadmap may be shown, otherwise why it may not (ТЗ §7)."""
+        if self.account_id is None:
+            return "registration"
+        if not self.attempts:
+            return "no_data"
+        return None
 
     def today_plan(self, today: date | None = None) -> planner.DailyPlan:
         if self.profile is None:
@@ -322,19 +357,16 @@ class Session:
                     "lastScore": history[-1].get("score") if history else None,
                     "lastAttemptId": history[-1].get("id") if history else None,
                     "lastTakenAt": history[-1].get("submittedAt") if history else None,
-                    "locked": plans.mock_is_locked(self.subscription, paper.id, paper_ids),
                     "draft": self.mock_draft_payload(paper.id),
                 }
             )
         return library
 
     def mocks_summary(self) -> dict:
-        access = plans.mock_access(self.subscription, self.mock_ids())
         return {
             "available": len(self.mock_ids()),
-            "unlocked": access["unlocked"],
-            "lockedPapers": access["locked"],
-            "plan": plans.normalise(self.subscription),
+            "unlocked": len(self.mock_ids()),
+            "lockedPapers": [],
             "draft": self.mock_draft_payload(),
             "attempts": len(self.mock_attempts),
             "bestScore": mocks.best_score(self.mock_attempts),
@@ -358,7 +390,6 @@ class Session:
         paper = mocks.find(self.bank, paper_id)
         if paper is None:
             raise ValueError(f"Unknown mock test: {paper_id}")
-        plans.require_mock(self.subscription, paper.id, self.mock_ids())
         return {
             **mocks.start(self.bank, paper),
             "attempts": len([item for item in self.mock_attempts if item.get("paperId") == paper.id]),
@@ -424,7 +455,6 @@ class Session:
         paper = mocks.find(self.bank, paper_id)
         if paper is None:
             raise ValueError(f"Unknown mock test: {paper_id}")
-        plans.require_mock(self.subscription, paper.id, self.mock_ids())
         valid_ids = set(paper.question_ids)
         stored: list[dict] = []
         for raw in answers:
@@ -471,7 +501,6 @@ class Session:
         paper = mocks.find(self.bank, paper_id)
         if paper is None:
             raise ValueError(f"Unknown mock test: {paper_id}")
-        plans.require_mock(self.subscription, paper.id, self.mock_ids())
         at = at or time.time()
         given = {answer.get("questionId"): answer for answer in answers}
         wrong_skills = [attempt.skill for attempt in self.attempts if not attempt.correct]
@@ -580,35 +609,26 @@ class Session:
             profile=self.profile,
             mocks=self.mocks_summary(),
             today=today or date.today(),
-            plan=self.subscription,
         )
 
-    # -- account & plan (PRD §6 items 2 and 20, §22) ----------------------
+    # -- account (PRD §6 items 2 and 20) ----------------------------------
 
     def start_as_guest(self) -> None:
         """Skip the landing screen without an account (PRD §7)."""
         self.guest = True
         self._touch()
 
-    def attach_account(self, account_id: str, subscription: str) -> None:
-        """Bind this session to an account and adopt the account's plan."""
+    def attach_account(self, account_id: str) -> None:
+        """Bind this session to an account, so its progress survives a new browser."""
         self.account_id = account_id
-        self.subscription = plans.normalise(subscription)
         self.guest = False
         self._touch()
 
-    def entitlements(self) -> dict:
-        return plans.entitlements(self.subscription)
-
-    def is_premium(self) -> bool:
-        return plans.is_premium(self.subscription)
-
     def account_payload(self, account: dict | None = None) -> dict:
-        """Everything the Account screen shows: identity, plan, and progress."""
+        """Everything the Account screen shows: identity and progress."""
         return {
             "account": account,
             "guest": account is None,
-            "entitlements": self.entitlements(),
             "profile": self.profile.public() if self.profile else None,
             "progress": self.progress(),
             "mocks": self.mocks_summary(),
@@ -627,10 +647,10 @@ class Session:
                 "profile": None,
                 "guest": self.guest,
                 "accountId": self.account_id,
-                "entitlements": self.entitlements(),
                 "content": self.content_summary(),
             }
-        plan = self.plan or self.today_plan(today=today)
+        gate = self.plan_gate()
+        plan = None if gate else (self.plan or self.today_plan(today=today))
         return {
             "id": self.id,
             "stage": "diagnostic" if not self.diagnostic_done else "studying",
@@ -638,10 +658,11 @@ class Session:
             "daysLeft": self.profile.days_left(today),
             "guest": self.guest,
             "accountId": self.account_id,
-            "entitlements": self.entitlements(),
             "content": self.content_summary(),
-            "plan": plan.public(),
-            "roadmap": self.roadmap.public() if self.roadmap else None,
+            "plan": plan.public() if plan else None,
+            "roadmap": self.roadmap.public() if (self.roadmap and not gate) else None,
+            "planGate": gate,
+            "planGateMessage": PERSONALISATION_GATES[gate] if gate else None,
             "mastery": self.mastery().public(),
             "progress": self.progress(),
             "mocks": self.mocks_summary(),
@@ -673,7 +694,6 @@ class Session:
             "doneBlocks": {key: list(value) for key, value in self.done_blocks.items()},
             "guest": self.guest,
             "accountId": self.account_id,
-            "subscription": self.subscription,
             "createdAt": self.created_at,
             "updatedAt": self.updated_at,
         }
@@ -692,7 +712,6 @@ class Session:
             done_blocks={key: list(value) for key, value in (raw.get("doneBlocks") or {}).items()},
             guest=bool(raw.get("guest")),
             account_id=raw.get("accountId"),
-            subscription=plans.normalise(raw.get("subscription")),
             created_at=float(raw.get("createdAt") or time.time()),
             updated_at=float(raw.get("updatedAt") or time.time()),
         )

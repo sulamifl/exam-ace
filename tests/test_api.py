@@ -13,6 +13,7 @@ from app.mistakes import MISTAKE_TYPES
 from app.store import SessionStore
 
 JOURNEY_STEPS = ["explanation", "mistake_type", "micro_lesson", "twin_question", "mastery_update"]
+PASSWORD = "correct-horse"
 
 
 @pytest.fixture
@@ -65,7 +66,6 @@ def test_a_new_visitor_starts_at_the_landing_screen(client):
     assert state["stage"] == "landing"
     assert state["profile"] is None
     assert state["account"] is None
-    assert state["entitlements"]["plan"] == "free"
     assert state["content"]["diagnosticQuestions"] == 28
     assert state["content"]["lessons"] == 66
 
@@ -129,11 +129,68 @@ def test_mixed_drill_covers_every_topic(client):
     assert {question["topic"] for question in scoped["questions"]} == {"Functions"}
 
 
+def sign_up(client, email: str = "student@example.com") -> dict:
+    """Roadmap and plan need an account (ТЗ §7.5); everything else works as a guest."""
+    response = client.post("/api/auth/signup", json={"email": email, "password": PASSWORD})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_roadmap_and_the_plan_need_an_account(client):
+    # §7.5: the diagnostic and practice stay open to guests, the roadmap does not.
+    client.post("/api/onboarding", json=onboarding_payload())
+    assert client.get("/api/plan").status_code == 403
+    assert client.get("/api/roadmap").status_code == 403
+    assert client.post("/api/plan/complete", json={"kind": "topic_focus"}).status_code == 403
+
+    state = client.get("/api/state").json()
+    assert state["planGate"] == "registration"
+    assert state["plan"] is None and state["roadmap"] is None
+    assert state["nextTask"]["question"] is not None  # practising still works
+
+    diagnostic = client.get("/api/diagnostic").json()
+    assert len(diagnostic["questions"]) == 28
+    question = server.bank.diagnostic_questions()[0]
+    submitted = client.post(
+        "/api/diagnostic/submit",
+        json={"answers": [{"questionId": question.id, "chosen": "__wrong__", "elapsed": 20}]},
+    ).json()
+    assert submitted["gate"] == "registration"
+    assert "roadmap" not in submitted and "plan" not in submitted
+    assert submitted["result"]["roadmapPreview"] == [], "no roadmap sliver for a guest"
+    assert submitted["result"]["estimatedScore"] == 0
+
+
+def test_the_roadmap_and_the_plan_need_some_data(client):
+    # §7.4: an account with nothing to personalise gets no roadmap at all.
+    client.post("/api/onboarding", json=onboarding_payload())
+    sign_up(client)
+    assert client.get("/api/plan").status_code == 409
+    assert client.get("/api/roadmap").status_code == 409
+    assert client.get("/api/state").json()["planGate"] == "no_data"
+
+    # One answered question is enough: the plan and the roadmap open with it.
+    task = client.get("/api/next").json()
+    question_id = task["question"]["id"]
+    client.post(
+        "/api/answer",
+        json={"questionId": question_id, "chosen": wrong_answer_for(question_id), "elapsed": 20},
+    )
+    assert client.get("/api/plan").status_code == 200
+    roadmap = client.get("/api/roadmap").json()
+    assert roadmap["weeks"]
+    # §7.3: every module in the roadmap explains itself (share, accuracy, time).
+    assert roadmap["topicPlan"]
+    assert all(row["reason"] and row["examShare"] > 0 for row in roadmap["topicPlan"])
+    assert any(row["weeks"] for row in roadmap["topicPlan"])
+
+
 def test_full_student_journey(client):
-    # 1. Onboarding
+    # 1. Onboarding, then an account: the roadmap and the plan are for students (ТЗ §7.5).
     onboarded = client.post("/api/onboarding", json=onboarding_payload()).json()
     assert onboarded["profile"]["targetScore"] == 75
     assert onboarded["diagnostic"]["totalQuestions"] == 28
+    sign_up(client)
 
     # 2. Diagnostic
     diagnostic = client.get("/api/diagnostic").json()
@@ -228,8 +285,10 @@ def test_session_resumes_with_the_same_cookie(tmp_path, monkeypatch):
 
 def test_missed_days_survive_a_reload(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "store", SessionStore(server.bank, tmp_path))
+    monkeypatch.setattr(server, "users", UserStore(tmp_path / "users.json"))
     with TestClient(server.app) as client:
         client.post("/api/onboarding", json=onboarding_payload())
+        sign_up(client)
         client.post("/api/diagnostic/submit", json={"answers": diagnostic_answers()})
         client.post("/api/plan/missed-day", json={"days": 4})
         session_id = client.cookies.get("csca_session")

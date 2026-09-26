@@ -260,7 +260,7 @@ def test_analytics_picks_up_mock_scores(client):
         ]},
     )
 
-    # mock-2: the third paper is Premium (PRD §22), see tests/test_accounts.py
+    # mock-2: any paper from the open library (ТЗ §4).
     paper = find(server.bank, "mock-2")
     answers = []
     for index, question in enumerate(questions(server.bank, paper)):

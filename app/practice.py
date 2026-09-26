@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .content import DIFFICULTY_RANK, ContentBank, Question
+from .content import DIFFICULTY_RANK, EXAM_SHARES, ContentBank, Question, exam_share, exam_share_label
 from .mastery import Attempt, Mastery, repeated_concepts, skill_mastery, topic_mastery
 
 WEAK_TOPIC_BONUS = 40
@@ -24,6 +24,9 @@ DIFFICULTY_MATCH_BONUS = 15
 DIFFICULTY_NEIGHBOUR_BONUS = 6
 TWIN_BONUS = 10
 NEW_QUESTION_BONUS = 14
+# Points per unit of exam share: a 48%-of-the-paper module earns 10 points, 4%
+# earns 1, so mixed practice leans the same way the real paper does (ТЗ §7).
+EXAM_SHARE_SCALE = 20
 SEEN_PENALTY = 30
 SOLVED_PENALTY = 20
 
@@ -67,6 +70,10 @@ def score_question(
     else:
         score += UNKNOWN_TOPIC_BONUS
         reasons.append(f"review topic: {question.topic}")
+
+    if question.topic in EXAM_SHARES:
+        score += round(exam_share(question.topic) * EXAM_SHARE_SCALE)
+        reasons.append(f"exam weight: ~{exam_share_label(question.topic)} of the paper")
 
     if question.skill in high_value:
         score += HIGH_VALUE_SKILL_BONUS
@@ -136,6 +143,66 @@ def twin_ids(bank: ContentBank, attempts: list[Attempt]) -> set[str]:
     return result
 
 
+def exam_quotas(topics: list[str], count: int) -> dict[str, int]:
+    """Question budget per module for a *mixed* drill, split by exam share.
+
+    Ten mixed questions and a 48/35.5/12.5/4 paper give roughly 5/4/1/0 — the
+    largest-remainder rule keeps the total equal to ``count`` (ТЗ §7). Breadth
+    wins over the pure share when the drill is long enough to afford it: a mixed
+    drill that never shows a module is a worse answer than one that spends a
+    question away from Functions.
+    """
+    weights = {topic: exam_share(topic) for topic in topics}
+    total = sum(weights.values()) or 1.0
+    exact = {topic: weights[topic] / total * count for topic in topics}
+    quotas = {topic: int(exact[topic]) for topic in topics}
+    remainder = sorted(topics, key=lambda topic: (-(exact[topic] - quotas[topic]), topic))
+    for topic in remainder[: count - sum(quotas.values())]:
+        quotas[topic] += 1
+
+    if count >= len(topics):
+        for topic in topics:
+            if quotas[topic]:
+                continue
+            donor = max(topics, key=lambda name: (quotas[name], exam_share(name)))
+            if quotas[donor] <= 1:
+                break
+            quotas[donor] -= 1
+            quotas[topic] = 1
+    return quotas
+
+
+def spread(candidates: list[Candidate], count: int) -> list[Candidate]:
+    """Interleave the ranked candidates so one drill covers the whole module.
+
+    Round-robin over the subtopics (and, for mixed practice, the modules) keeps
+    the best-scoring question first while stopping a single sub-topic from
+    swallowing a ten-question session (ТЗ §6). A mixed pool is additionally
+    budgeted by exam share, so "10 mixed questions" is about half Functions
+    instead of a quarter of every module (ТЗ §7).
+    """
+    groups: dict[tuple[str, str], list[Candidate]] = {}
+    for candidate in candidates:
+        key = (candidate.question.topic, candidate.question.subtopic or candidate.question.skill)
+        groups.setdefault(key, []).append(candidate)
+    order = list(groups)
+    topics = list(dict.fromkeys(candidate.question.topic for candidate in candidates))
+    quotas = exam_quotas(topics, count) if len(topics) > 1 else None
+    picked: list[Candidate] = []
+    index = 0
+    while len(picked) < count and any(groups[key] for key in order):
+        key = order[index % len(order)]
+        index += 1
+        if not groups[key]:
+            continue
+        if quotas is not None and quotas.get(key[0], 0) <= 0:
+            continue
+        picked.append(groups[key].pop(0))
+        if quotas is not None:
+            quotas[key[0]] -= 1
+    return picked
+
+
 def select(
     bank: ContentBank,
     attempts: list[Attempt],
@@ -162,7 +229,7 @@ def select(
         filtered = [question for question in pool if question.difficulty == difficulty]
         pool = filtered or pool
     pool = [question for question in pool if question.id not in exclude]
-    return ranked(bank, attempts, pool)[:count]
+    return spread(ranked(bank, attempts, pool), count)
 
 
 def next_question(

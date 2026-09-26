@@ -17,7 +17,6 @@ model or the mistake classifier shows up here for free.
 
 from __future__ import annotations
 
-from . import plans as plans_module
 from .content import ContentBank
 from .mastery import (
     STATUS_LABELS,
@@ -34,8 +33,7 @@ from .mistakes import TYPE_LABELS
 TREND_BLOCK = 10   # answers per trend point
 TREND_POINTS = 6   # how many points fit on the progress screen
 TREND_FLAT = 0.05  # below this the trend is "holding steady"
-RECENT_MISTAKES = 8
-FULL_MISTAKE_HISTORY = 50  # the Premium history is long, not literally endless
+RECENT_MISTAKES = 8  # how many recent mistakes the Progress screen lists
 WEAK_SKILLS = 5
 WEAK_TOPICS = 3
 REPEATED_CONCEPTS = 5
@@ -181,24 +179,18 @@ def difficulty_rows(attempts: list[Attempt]) -> list[dict]:
     return rows
 
 
-def depth(bank: ContentBank, attempts: list[Attempt], plan: str | None) -> dict:
-    """The part of Progress that Premium unlocks (PRD §22).
+def depth(attempts: list[Attempt]) -> dict:
+    """The breakdown behind the headline numbers (PRD §21).
 
-    Free still gets every headline number; the *breakdown* of the mistakes — by
-    type and by difficulty — is the deeper layer. A locked block explains itself
-    instead of returning empty lists, so the screen never looks broken.
+    Every student sees all of it, because nothing here is rationed (ТЗ §4): the
+    kinds of mistakes being made, how accuracy splits across difficulty, and how
+    many mistakes there are in total.
     """
-    unlocked = plans_module.deep_analytics(plan)
     mistakes = sum(1 for attempt in attempts if not attempt.correct)
-    limit = plans_module.mistake_limit(plan)
     return {
-        "locked": not unlocked,
-        "reason": None if unlocked else plans_module.ANALYTICS_LOCK_REASON,
-        "mistakeTypes": mistake_breakdown(attempts) if unlocked else [],
-        "difficulty": difficulty_rows(attempts) if unlocked else [],
+        "mistakeTypes": mistake_breakdown(attempts),
+        "difficulty": difficulty_rows(attempts),
         "mistakes": mistakes,
-        "shown": min(mistakes, limit) if limit is not None else mistakes,
-        "limit": limit,
     }
 
 
@@ -208,17 +200,12 @@ def build(
     profile=None,
     mocks: dict | None = None,
     today=None,
-    plan: str | None = None,
 ) -> dict:
-    """The whole Progress payload (PRD §21, plan-aware per PRD §22)."""
+    """The whole Progress payload (PRD §21)."""
     total = len(attempts)
     correct = sum(1 for attempt in attempts if attempt.correct)
     overall_mastery = overall(attempts)
-    limit = plans_module.mistake_limit(plan)
-    history_cap = FULL_MISTAKE_HISTORY if limit is None else limit
     return {
-        "plan": plans_module.normalise(plan),
-        "entitlements": plans_module.entitlements(plan),
         "answered": total,
         "correct": correct,
         "accuracy": round(correct / total, 3) if total else 0.0,
@@ -233,7 +220,7 @@ def build(
         "weakSkills": [item.public() for item in weakest_skills(attempts, WEAK_SKILLS)],
         "repeatedConcepts": repeated_concepts(attempts)[:REPEATED_CONCEPTS],
         "mocks": mocks or {"available": 0, "attempts": 0, "bestScore": 0.0, "lastScore": None, "history": []},
-        "depth": depth(bank, attempts, plan),
-        "recentMistakes": recent_mistakes(bank, attempts, history_cap),
+        "depth": depth(attempts),
+        "recentMistakes": recent_mistakes(bank, attempts),
         "statusLabels": STATUS_LABELS,
     }

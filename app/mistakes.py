@@ -142,8 +142,12 @@ def feedback(
 ) -> dict:
     """The five parts PRD §13 asks for after a wrong answer."""
     given = chosen if chosen else "no answer"
+    # PRD §13: explain why the option the student actually picked is wrong. The
+    # authored per-option rationale wins; the question's designed trap is the
+    # fallback for items that do not carry one.
     why_wrong = (
-        question.common_mistake
+        question.option_rationales.get(chosen or "")
+        or question.common_mistake
         or f"{given} is not the result the question asks for."
     )
     how_to_avoid = (
