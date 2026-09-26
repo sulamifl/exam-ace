@@ -227,6 +227,21 @@ def check_question(name: str, q: dict) -> None:
     if isinstance(q.get("explanation"), str) and len(q["explanation"]) < 40:
         warn(f"{where}: explanation looks too short for PRD §13")
 
+    rationales = q.get("optionRationales")
+    if rationales is not None:
+        choices = options if isinstance(options, list) else []
+        if not isinstance(rationales, dict):
+            error(f"{where}: optionRationales must map an option to a reason")
+        else:
+            for option, reason in rationales.items():
+                if option not in choices:
+                    error(f"{where}: optionRationales names {option!r}, which is not one of the options")
+                elif not isinstance(reason, str) or len(reason.strip()) < 15:
+                    warn(f"{where}: the rationale for {option!r} is too thin to teach anything")
+            missing = [o for o in choices if o != q.get("correctAnswer") and o not in rationales]
+            if missing:
+                warn(f"{where}: optionRationales cover {len(choices) - 1 - len(missing)} of {len(choices) - 1} distractors")
+
     if not q.get("relatedQuestionIds"):
         warn(f"{where}: no twin questions linked (PRD §16)")
 

@@ -44,6 +44,8 @@ Concretely:
 - Options (distractors) are rebuilt from the specific misconceptions the item is
   designed to detect.
 - Every item carries its own explanation written for this bank.
+- Items that need it carry `optionRationales`, a per-distractor reason used by the
+  wrong-answer screen (PRD §13) to explain the option the student actually picked.
 
 This produces valid, exam-realistic practice material that does not reproduce
 copyrighted examination content.
@@ -92,6 +94,7 @@ Each question object follows the PRD model (extended fields included):
 | `options`         | string[] | Exactly four options (single correct answer). |
 | `correctAnswer`   | string   | Must equal one entry of `options`. |
 | `explanation`     | string   | Full reasoning, not just the letter of the answer. |
+| `optionRationales`| object   | Optional map `option → why that distractor is wrong`. When present, the wrong-answer screen quotes the reason for the picked option instead of the generic `commonMistake`. |
 | `commonMistake`   | string   | The most likely wrong-answer trap. |
 | `mistakeType`     | string   | Rule-based category (see §5). |
 | `estimatedTime`   | number   | Target solving time in seconds. |
