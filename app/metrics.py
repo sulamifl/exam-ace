@@ -1,7 +1,7 @@
 """Product metrics (PRD §31).
 
 The PRD asks the platform to watch four families of numbers — activation,
-engagement, learning and monetization. The MVP keeps every student on disk:
+engagement and learning. The MVP keeps every student on disk:
 accounts in ``data/users.json`` and one JSON file per session in
 ``data/sessions/``. Everything below is derived from those two sources, so the
 report needs no analytics service, no event pipeline and no new data
@@ -35,15 +35,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import plans
 from .accounts import DEFAULT_PATH as DEFAULT_USERS, Account, UserStore
-from .billing import ACTIVE_STATUSES
 from .store import DEFAULT_DIR as DEFAULT_SESSIONS
-
-#: ``ACTIVE_STATUSES`` is the *access* rule and includes ``past_due``, because a
-#: student must not lose Premium to a bank hiccup on renewal day. Revenue is the
-#: stricter question, so it asks for the statuses Stripe itself calls paid.
-PAID_STATUSES = frozenset(ACTIVE_STATUSES - {"past_due"})
 
 #: A session needs at least this many practice answers before its first half and
 #: its second half say anything about improvement.
@@ -279,152 +272,10 @@ def learning(sessions: list[dict]) -> list[dict]:
     ]
 
 
-# --------------------------------------------------------------- monetization
-
-
-def is_paid(account) -> bool:
-    """Whether money actually moved for this account's subscription (PRD §23).
-
-    A ``stripe_subscription_id`` alone is not enough: a subscription that lapsed
-    keeps the status of its last failure, and only the statuses Stripe calls paid
-    mean the money arrived. ``None`` — an account that is not there at all — pays
-    nothing.
-    """
-    if account is None:
-        return False
-    status = (account.subscription_status or "").lower()
-    return bool(account.stripe_subscription_id) and status in PAID_STATUSES
-
-
-def monetization(accounts: list, sessions: list[dict], now: float | None = None) -> list[dict]:
-    """Conversion, first payment, retention and revenue per user (PRD §23, §31)."""
-    now = float(now if now is not None else datetime.now(tz=timezone.utc).timestamp())
-    premium = [account for account in accounts if plans.is_premium(account.plan)]
-    paid = [account for account in premium if is_paid(account)]
-    local = [account for account in premium if not account.stripe_subscription_id]
-    past_due = [
-        account for account in premium if (account.subscription_status or "").lower() == "past_due"
-    ]
-    cancelling = [account for account in premium if account.cancel_at_period_end]
-    paid_at = [float(account.subscribed_at) for account in premium if account.subscribed_at]
-    mrr = round(len(paid) * plans.MONTHLY_PRICE, 2)
-
-    by_account: dict[str, float] = {}
-    for row in sessions:
-        account_id = row.get("accountId")
-        if account_id:
-            by_account[account_id] = max(by_account.get(account_id, 0.0), float(row.get("updatedAt") or 0))
-
-    mature = [
-        account
-        for account in accounts
-        if account.created_at and now - float(account.created_at) >= RETENTION_DAYS * SECONDS_PER_DAY
-    ]
-    retained = 0
-    for account in mature:
-        last = by_account.get(account.id, 0.0)
-        if last and last - float(account.created_at) >= RETENTION_DAYS * SECONDS_PER_DAY:
-            retained += 1
-
-    return [
-        _metric(
-            "conversion",
-            "Free → Premium conversion",
-            _share(len(premium), len(accounts)),
-            "share",
-            len(accounts),
-            "Premium accounts over accounts, whatever opened them: paid and local access are added "
-            "together here, and the two lines below split them.",
-        ),
-        _metric(
-            "activeSubscriptions",
-            "Active subscriptions",
-            len(premium),
-            "accounts",
-            len(accounts),
-            f"One plan at ${plans.MONTHLY_PRICE} / month (PRD §23).",
-        ),
-        _metric(
-            "payingSubscriptions",
-            "Paying subscriptions",
-            len(paid),
-            "accounts",
-            len(premium),
-            "The Premium accounts Stripe reports as paid (active or trialing): the only ones that "
-            "are revenue.",
-        ),
-        _metric(
-            "localPremium",
-            "Premium without a subscription",
-            len(local),
-            "accounts",
-            len(premium),
-            "Switched on by hand — the plan switch a server without Stripe keys still allows. Full "
-            "access, no revenue, so it is never counted in MRR.",
-        ),
-        _metric(
-            "cancellingAtPeriodEnd",
-            "Cancelling at the period end",
-            len(cancelling),
-            "accounts",
-            len(premium),
-            "Already stopped, still paid for until the current period ends: expected churn next "
-            "month, revenue this month.",
-        ),
-        _metric(
-            "pastDueSubscriptions",
-            "Past due subscriptions",
-            len(past_due),
-            "accounts",
-            len(premium),
-            "Stripe is retrying the card. Access continues while it does (PRD §23), but the money "
-            "did not arrive, so these are not counted as paying.",
-        ),
-        _metric(
-            "mrr",
-            "Monthly recurring revenue",
-            mrr,
-            "USD",
-            len(paid),
-            "Paid subscriptions at the launch price, not every Premium account: local access is not "
-            "revenue. No annual or exam-until plans yet.",
-        ),
-        _metric(
-            "revenuePerUser",
-            "Revenue per user",
-            round(mrr / len(accounts), 2) if accounts else None,
-            "USD",
-            len(accounts),
-            "Monthly recurring revenue spread over every account, free ones included.",
-        ),
-        _metric(
-            "firstPayment",
-            "First payment",
-            _day(min(paid_at)) if paid_at else None,
-            "date",
-            len(paid_at),
-            "The earliest Premium on record, paid or local."
-            if paid_at
-            else "Nobody has upgraded yet.",
-        ),
-        _metric(
-            "monthlyRetention",
-            "Monthly retention",
-            _share(retained, len(mature)),
-            "share",
-            len(mature),
-            f"Accounts older than {RETENTION_DAYS} days that were still active after that mark; "
-            "computed from session files, so an account without a session cannot be counted."
-            if mature
-            else f"No account is {RETENTION_DAYS} days old yet.",
-        ),
-    ]
-
-
 # --------------------------------------------------------------- report
 
 
-GROUPS = ("activation", "engagement", "learning", "monetization")
+GROUPS = ("activation", "engagement", "learning")
 
 
 def report(
@@ -433,7 +284,7 @@ def report(
     session_dir: Path | str = DEFAULT_SESSIONS,
     now: float | None = None,
 ) -> dict:
-    """The whole §31 payload: four named groups, each with its metrics."""
+    """The whole §31 payload: the named groups, each with its metrics."""
     users = users or UserStore()
     rows = read_sessions(session_dir) if sessions is None else sessions
     accounts = users.all()
@@ -442,7 +293,6 @@ def report(
             float(now if now is not None else datetime.now(tz=timezone.utc).timestamp()),
             tz=timezone.utc,
         ).isoformat(timespec="seconds"),
-        "price": plans.MONTHLY_PRICE,
         "totals": {
             "accounts": len(accounts),
             "sessions": len(rows),
@@ -452,7 +302,6 @@ def report(
             {"key": "activation", "title": "Activation", "metrics": activation(accounts, rows)},
             {"key": "engagement", "title": "Engagement", "metrics": engagement(rows)},
             {"key": "learning", "title": "Learning", "metrics": learning(rows)},
-            {"key": "monetization", "title": "Monetization", "metrics": monetization(accounts, rows, now=now)},
         ],
     }
 

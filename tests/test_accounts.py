@@ -1,4 +1,10 @@
-"""Accounts (PRD §6, §7) and the free/premium split (PRD §12, §22, §23)."""
+"""Accounts (PRD §6 items 2 and 20, §7, §26).
+
+An account exists for one reason only — so a student's progress survives a new
+browser (ТЗ §4): every account gets the whole product, exactly like a guest.
+These tests cover sign-up, log-in, the session hand-off and the public shape of
+the account; the account screen promises nothing the product does not give.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +13,7 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import mocks, plans, server
+from app import mocks, server
 from app.accounts import AccountError, UserStore, verify_password
 from app.content import ContentBank
 from app.loop import Session
@@ -70,67 +76,31 @@ def test_login_rejects_a_wrong_password(tmp_path):
         store.login("nobody@example.com", PASSWORD)
 
 
-def test_the_session_and_the_plan_are_kept_on_the_account(tmp_path):
+def test_the_session_is_kept_on_the_account(tmp_path):
     store = UserStore(tmp_path / "users.json")
     account = store.signup(EMAIL, PASSWORD, "session-a")
     assert store.get(account.id).session_id == "session-a"
 
     moved = store.attach_session(account, "session-b")
+    assert moved.session_id == "session-b"
     assert store.get(account.id).session_id == "session-b"
 
-    upgraded = store.set_plan(moved, "premium")
-    assert upgraded.plan == "premium"
-    assert upgraded.subscribed_at is not None
-    assert store.get(account.id).plan == "premium"
 
-    downgraded = store.set_plan(upgraded, "free")
-    assert downgraded.subscribed_at is None
+def test_the_public_account_is_identity_only(tmp_path):
+    """The API shape of an account: the email and when it was created, nothing else (ТЗ §4)."""
+    store = UserStore(tmp_path / "users.json")
+    account = store.signup(EMAIL, PASSWORD, "session-a")
 
-
-# ---------------------------------------------------------------------- plans
-
-
-def test_free_opens_the_first_two_papers_only():
-    ids = ["mock-1", "mock-2", "mock-3"]
-    assert plans.mock_is_locked("free", "mock-1", ids) is False
-    assert plans.mock_is_locked("free", "mock-2", ids) is False
-    assert plans.mock_is_locked("free", "mock-3", ids) is True
-    assert plans.mock_is_locked("premium", "mock-3", ids) is False
-    assert plans.mock_access("free", ids) == {"available": 3, "unlocked": 2, "locked": ["mock-3"]}
-    assert plans.mock_access("premium", ids) == {"available": 3, "unlocked": 3, "locked": []}
+    public = account.public()
+    assert public["email"] == EMAIL
+    assert public["memberSince"] == account.created_at
+    assert set(public) == {"email", "memberSince"}
 
 
-def test_entitlements_describe_both_plans():
-    free = plans.entitlements("free")
-    premium = plans.entitlements("premium")
-    assert (free["mockPapers"], free["mistakeHistory"], free["deepAnalytics"]) == (2, 8, False)
-    assert (premium["mockPapers"], premium["mistakeHistory"], premium["deepAnalytics"]) == (None, None, True)
-    assert premium["benefits"] and free["plan"] == "free"
-    assert plans.entitlements("nonsense")["plan"] == "free"
-
-
-def test_a_free_session_cannot_start_the_third_paper():
-    session = Session(bank=ContentBank.load())
-    papers = {paper["id"]: paper for paper in session.mock_papers()}
-    assert papers["mock-1"]["locked"] is False
-    assert papers["mock-3"]["locked"] is True
-    assert session.mocks_summary()["unlocked"] == 2
-
-    with pytest.raises(plans.PremiumRequired):
-        session.start_mock("mock-3")
-
-    session.attach_account("account-1", "premium")
-    assert session.is_premium() is True
-    assert all(not paper["locked"] for paper in session.mock_papers())
-    assert session.mocks_summary()["unlocked"] == 3
-    assert len(session.start_mock("mock-3")["questions"]) == 48
-
-
-def test_a_new_session_has_no_account_and_no_plan():
+def test_a_new_session_has_no_account():
     session = Session(bank=ContentBank.load())
     assert session.account_id is None
     assert session.guest is False
-    assert session.entitlements()["plan"] == "free"
     assert session.account_payload()["guest"] is True
 
 
@@ -148,7 +118,7 @@ def test_signup_keeps_the_work_already_done(client):
 
     signed_up = client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD}).json()
     assert signed_up["account"]["email"] == EMAIL
-    assert signed_up["account"]["plan"] == "free"
+    assert set(signed_up["account"]) == {"email", "memberSince"}
 
     state = client.get("/api/state").json()
     assert state["account"]["email"] == EMAIL
@@ -166,7 +136,6 @@ def test_signup_rejects_a_second_account_on_the_same_email(client):
 def test_login_restores_the_accounts_own_session(client):
     client.post("/api/onboarding", json=onboarding_payload())
     client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD})
-    client.post("/api/account/plan", json={"plan": "premium"})
 
     wrong = client.post("/api/auth/login", json={"email": EMAIL, "password": "nope"})
     assert wrong.status_code == 401
@@ -174,11 +143,11 @@ def test_login_restores_the_accounts_own_session(client):
     with TestClient(server.app) as other_browser:
         assert other_browser.get("/api/state").json()["stage"] == "landing"
         signed_in = other_browser.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD}).json()
-        assert signed_in["account"]["plan"] == "premium"
+        assert signed_in["account"]["email"] == EMAIL
         assert signed_in["state"]["stage"] == "diagnostic"
         account = other_browser.get("/api/account").json()
         assert account["account"]["email"] == EMAIL
-        assert account["entitlements"]["premium"] is True
+        assert account["progress"]["answered"] == 0
 
 
 def test_logout_returns_the_student_to_the_landing_screen(client):
@@ -191,101 +160,15 @@ def test_logout_returns_the_student_to_the_landing_screen(client):
     assert client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code == 200
 
 
-def test_changing_the_plan_needs_an_account(client):
-    assert client.post("/api/account/plan", json={"plan": "premium"}).status_code == 401
-    client.post("/api/session/guest")
-    assert client.post("/api/account/plan", json={"plan": "premium"}).status_code == 401
-
-
-def test_an_unknown_plan_is_rejected(client):
-    client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD})
-    assert client.post("/api/account/plan", json={"plan": "enterprise"}).status_code == 400
-    assert client.post("/api/account/plan", json={"plan": "premium"}).status_code == 200
-
-
-def test_the_guest_account_screen_is_honest_about_the_plan(client):
-    client.post("/api/session/guest")
-    account = client.get("/api/account").json()
-    assert account["account"] is None
-    assert account["guest"] is True
-    assert account["entitlements"]["plan"] == "free"
-    assert account["entitlements"]["mockPapers"] == 2
-    assert len(account["entitlements"]["benefits"]) >= 2
-
-
-def test_the_third_mock_opens_after_the_upgrade(client):
-    client.post("/api/session/guest")
-    studying(client)
-
-    assert client.get("/api/mocks/mock-1").status_code == 200
-    locked = client.get("/api/mocks/mock-3")
-    assert locked.status_code == 402
-    assert plans.MOCK_LOCK_REASON in locked.json()["detail"]
-
-    library = client.get("/api/mocks").json()
-    assert [paper["locked"] for paper in library["papers"]] == [False, False, True]
-
-    client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD})
-    client.post("/api/account/plan", json={"plan": "premium"})
-
-    assert client.get("/api/mocks/mock-3").status_code == 200
-    assert all(not paper["locked"] for paper in client.get("/api/mocks").json()["papers"])
-    assert client.get("/api/state").json()["entitlements"]["premium"] is True
-
-
-def test_the_mocks_screen_payload_carries_the_plan(client):
-    """The library screen marks locked papers, so the payload must say which plan it is (PRD §22)."""
-    client.post("/api/session/guest")
-    studying(client)
-
-    library = client.get("/api/mocks").json()
-    assert library["entitlements"]["plan"] == "free"
-    assert library["entitlements"]["premium"] is False
-    assert library["entitlements"]["mockPapers"] == 2
-    assert library["mocks"]["unlocked"] == 2
-    assert sorted(library["mocks"]["lockedPapers"]) == ["mock-3"]
-    assert library["guest"] is True
-    assert library["accountId"] is None
-
-
-def test_submitting_a_locked_paper_is_refused(client):
-    client.post("/api/session/guest")
-    studying(client)
-    response = client.post(
-        "/api/mocks/mock-3/submit",
-        json={"answers": mock_answers("mock-3", correct_count=0), "elapsed": 600},
-    )
-    assert response.status_code == 402
-
-
-def test_free_analytics_keeps_the_headlines_and_hides_the_breakdown(client):
+def test_analytics_explains_the_mistakes_for_everyone(client):
+    """PRD §21: the breakdown is part of the product, not behind a switch (ТЗ §4)."""
     client.post("/api/session/guest")
     studying(client)
     submit_all_wrong(client, "mock-1")
 
     analytics = client.get("/api/analytics").json()
     assert analytics["answered"] >= 48
-    assert analytics["depth"]["locked"] is True
-    assert analytics["depth"]["reason"] == plans.ANALYTICS_LOCK_REASON
-    assert analytics["depth"]["mistakeTypes"] == []
-    assert analytics["depth"]["difficulty"] == []
-    assert analytics["depth"]["limit"] == plans.FREE_MISTAKE_HISTORY
-    assert len(analytics["recentMistakes"]) == plans.FREE_MISTAKE_HISTORY
-    assert analytics["topics"]
-
-
-def test_premium_analytics_explains_the_mistakes(client):
-    client.post("/api/session/guest")
-    studying(client)
-    client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD})
-    client.post("/api/account/plan", json={"plan": "premium"})
-    submit_all_wrong(client, "mock-1")
-
-    analytics = client.get("/api/analytics").json()
-    assert analytics["plan"] == "premium"
-    assert analytics["depth"]["locked"] is False
-    assert analytics["depth"]["limit"] is None
-    assert len(analytics["recentMistakes"]) == 48
+    assert analytics["recentMistakes"]
     assert sum(row["count"] for row in analytics["depth"]["mistakeTypes"]) == 48
     rows = analytics["depth"]["difficulty"]
     assert {row["difficulty"] for row in rows} == {"easy", "medium", "hard"}
@@ -293,6 +176,7 @@ def test_premium_analytics_explains_the_mistakes(client):
     assert sum(row["answered"] for row in rows) == analytics["answered"]
     assert all(0.0 <= row["accuracy"] <= 1.0 and row["answered"] > 0 for row in rows)
     assert any(row["accuracy"] > 0 for row in rows)
+    assert analytics["topics"]
 
 
 # --------------------------------------------------------------------- helpers
