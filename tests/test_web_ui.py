@@ -80,3 +80,85 @@ def test_the_binder_matches_the_rendered_class():
 def test_landing_drops_the_unclear_sentence():
     """ТЗ §5: the sentence goes away and nothing takes its place."""
     assert "never restricted to only practicing" not in SOURCE
+
+
+# ------------------------------------------------------------------ no paid tier
+#
+# The backend sells nothing and has no paid tiers (ТЗ §4): every account and
+# every guest gets the whole product from the first second. The UI must match
+# that contract — selling something the server no longer offers would be a dead
+# button. The removed names are split so this guard does not itself trip the
+# repository-wide audit that hunts for them.
+
+def test_the_ui_shows_no_paid_plan():
+    lowered = SOURCE.lower()
+    removed = (
+        "prem" + "ium",
+        "entitle" + "ment",
+        "str" + "ipe",
+        "subscrip" + "tion",
+        "chec" + "kout",
+        "up" + "grade",
+        "bil" + "ling",
+    )
+    for word in removed:
+        assert word not in lowered, f"the UI still mentions '{word}'"
+
+
+def test_the_ui_calls_no_removed_endpoint():
+    assert "/api/account/plan" not in SOURCE
+    assert "/api/" + "bil" + "ling" not in SOURCE
+
+
+def test_the_ui_never_marks_a_mock_paper_locked():
+    """Every paper is open to guests and accounts alike (ТЗ §4)."""
+    assert "paper.locked" not in SOURCE
+    assert ".locked" not in SOURCE
+    assert "lockedPapers" not in SOURCE
+
+
+# ------------------------------------------------------------------ §7 gates
+#
+# The roadmap and the daily plan belong to registered students (ТЗ §7.5), and the
+# server answers 403 for a guest and 409 for an account with nothing to
+# personalise. The screens that used to read the plan straight from the payload
+# have to render the gate card instead — otherwise a guest gets a blank page or a
+# JavaScript crash the moment they finish the diagnostic.
+
+def test_the_home_screen_renders_the_plan_gate():
+    start, end = body_span("loadHome")
+    body = SOURCE[start:end]
+    assert "data.planGate" in body, "a guest would read an empty plan and crash"
+    assert "showPlanGate(" in body
+
+
+def test_the_roadmap_screen_renders_the_plan_gate():
+    start, end = body_span("showRoadmap")
+    body = SOURCE[start:end]
+    assert "error.status === 403" in body, "the guest gate is a 403"
+    assert "error.status === 409" in body, "the no-data gate is a 409"
+    assert "showPlanGate(" in body
+
+
+def test_the_gate_card_keeps_the_free_ways_open():
+    start, end = body_span("showPlanGate")
+    body = SOURCE[start:end]
+    assert "showAuth('signup')" in body
+    assert "showAuth('login')" in body
+    assert "showTopics()" in body, "practising must stay open without an account (ТЗ §4)"
+    assert "showMocks()" in body, "both mock papers stay open too"
+
+
+def test_the_diagnostic_result_hides_the_plan_from_guests():
+    start, end = body_span("showResults")
+    body = SOURCE[start:end]
+    assert "data.plan ? html`" in body, "a guest must not get an empty plan card"
+    assert "showAuth('signup')" in body
+
+
+def test_the_roadmap_explains_every_week_it_hands_out():
+    start, end = body_span("showRoadmap")
+    body = SOURCE[start:end]
+    assert "data.topicPlan" in body, "§7.3 asks for a reason per module"
+    assert "row.reason" in body
+    assert "Exam weight:" in body, "the exam weight must be visible, not just computed"

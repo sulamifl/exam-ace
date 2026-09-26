@@ -142,9 +142,7 @@
   .pill.weak { background: var(--weak-bg); color: #F87171; border-color: rgba(239, 68, 68, 0.3); }
   .pill.developing { background: var(--developing-bg); color: #FBBF24; border-color: rgba(245, 158, 11, 0.3); }
   .pill.strong { background: var(--strong-bg); color: #34D399; border-color: rgba(16, 185, 129, 0.3); }
-  .pill.premium { background: var(--secondary-accent); color: #FFFFFF; border-color: var(--secondary-accent); }
   .pill.free { background: rgba(99, 102, 241, 0.18); color: #A5B4FC; border: 1px solid rgba(99, 102, 241, 0.35); }
-  .block.locked { opacity: .6; }
   .note-error { color: #F87171; font-weight: 500; }
   .note-ok { color: #34D399; font-weight: 500; }
   
@@ -594,14 +592,6 @@
   .step-title { font-size: 15px; font-weight: 700; color: var(--ink); margin: 0 0 3px; }
   .step-desc { font-size: 13px; color: var(--muted); margin: 0; line-height: 1.45; }
 
-  /* Pricing Table */
-  .pricing-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14px; }
-  .pricing-table th, .pricing-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); }
-  .pricing-table th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
-  .pricing-table td:nth-child(2), .pricing-table td:nth-child(3) { text-align: center; width: 22%; }
-  .pricing-table .check { color: var(--strong); font-weight: 800; }
-  .pricing-table .dash { color: var(--muted); }
-
   /* Footer */
   .landing-footer {
     border-top: 1px solid var(--line); padding: 28px 0 16px; margin-top: 40px;
@@ -689,8 +679,6 @@ const state = {
   guest: false,
   accountId: null,
   account: null,
-  entitlements: null,
-  billing: null,
   notice: '',
 };
 
@@ -721,10 +709,12 @@ function setActiveNav(key) {
   }
 }
 
-function handleHeroPreviewPick(button, option, isCorrect) {
+function handleHeroPreviewPick(button, option) {
   const container = document.getElementById('heroPreviewOptions');
   const feedback = document.getElementById('heroPreviewFeedback');
   if (!container || !feedback) return;
+  const isCorrect = button.dataset.correct === 'true';
+  const correctOption = container.querySelector('.hero-preview-opt[data-correct="true"]');
   container.querySelectorAll('.hero-preview-opt').forEach(btn => {
     btn.classList.remove('correct', 'wrong');
   });
@@ -732,20 +722,18 @@ function handleHeroPreviewPick(button, option, isCorrect) {
     button.classList.add('correct');
     feedback.style.display = 'block';
     feedback.innerHTML = `
-      <div style="color:var(--success); font-weight:700; margin-bottom:4px;">✓ Correct! Option B (1/6)</div>
+      <div style="color:var(--success); font-weight:700; margin-bottom:4px;">✓ Correct! Option B</div>
       <div style="color:var(--muted); font-size:12.5px;">
-        Favorable sums ≥ 10: (4,6), (5,5), (5,6), (6,4), (6,5), (6,6) = 6 outcomes out of 36. Probability = 6/36 = 1/6.
+        The square root needs 9 − x² ≥ 0, so −3 ≤ x ≤ 3. The denominator forbids x = −2, so −2 is removed: [−3, −2) ∪ (−2, 3].
       </div>`;
   } else {
     button.classList.add('wrong');
-    container.querySelectorAll('.hero-preview-opt').forEach(btn => {
-      if (btn.textContent.includes('1/6')) btn.classList.add('correct');
-    });
+    if (correctOption) correctOption.classList.add('correct');
     feedback.style.display = 'block';
     feedback.innerHTML = `
       <div style="color:#F87171; font-weight:700; margin-bottom:4px;">✕ Incorrect (Option ${option})</div>
       <div style="color:var(--muted); font-size:12.5px;">
-        Common trap: Missing symmetric pairs like (4,6) and (6,4) or missing (5,5). Correct is <b>B (1/6)</b>. In Exam Ace, this unlocks a 60s micro-lesson and twin question!
+        Common trap: using only 9 − x² ≥ 0 and keeping x = −2, which would make the denominator zero. Remove it: <b>B ([−3, −2) ∪ (−2, 3])</b>. In Exam Ace, this unlocks a 60s micro-lesson and a twin question on the same pattern.
       </div>`;
   }
 }
@@ -792,7 +780,10 @@ async function api(path, options = {}) {
   if (!response.ok) {
     let detail = response.statusText;
     try { detail = (await response.json()).detail || detail; } catch (e) {}
-    throw new Error(detail);
+    const error = new Error(detail);
+    // Callers render the §7 gates by status: 403 = no account, 409 = no answers yet.
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 }
@@ -810,21 +801,14 @@ window.addEventListener('online', () => {
 const pct = (value) => `${Math.round((value || 0) * 100)}%`;
 const html = (strings, ...values) => strings.map((s, i) => s + (values[i] ?? '')).join('');
 const statusPill = (status, label) => `<span class="pill ${status}">${label}</span>`;
-const planPill = (entitlements) => entitlements
-  ? `<span class="pill ${entitlements.premium ? 'premium' : 'free'}">${entitlements.label}</span>`
-  : '';
 
-/* Every payload carries the plan and the account, so the header and the Account
-   screen stay right whatever screen asked for the data (PRD §22). */
+/* Every payload carries the account and the session flags, so the header and the
+   Account screen stay right whatever screen asked for the data. */
 function remember(data) {
   if (!data) return;
   if ('guest' in data) state.guest = Boolean(data.guest);
   if ('accountId' in data) state.accountId = data.accountId ?? null;
-  if (data.entitlements) state.entitlements = data.entitlements;
   if ('account' in data) state.account = data.account;
-  // Whether this server can take a card at all (PRD §23): the paywall asks the
-  // server, it never guesses.
-  if (data.billing) state.billing = data.billing;
 }
 
 function setActions(buttons) {
@@ -855,7 +839,7 @@ window.addEventListener('resize', syncFooterSpace);
 /* The first screen for a visitor without a session: the promise, then a choice
    between the free diagnostic and an account (PRD §6, §7). */
 /* Helper handlers for friction-free guest access */
-async function startFreePracticeLanding(topic = 'Mathematics', size = 5) {
+async function startFreePracticeLanding(topic = 'Mathematics', size = 10) {
   try {
     await api('/api/session/guest', { method: 'POST' });
     state.guest = true;
@@ -890,7 +874,6 @@ function showLanding() {
         <a class="nav-link" onclick="document.getElementById('sec-diagnostic').scrollIntoView({behavior:'smooth'})">Diagnostic</a>
         <a class="nav-link" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">How It Works</a>
         <a class="nav-link" onclick="document.getElementById('sec-mistakes').scrollIntoView({behavior:'smooth'})">Methodology</a>
-        <a class="nav-link" onclick="document.getElementById('sec-pricing').scrollIntoView({behavior:'smooth'})">Pricing</a>
       </div>
       <div class="nav-actions">
         ${state.account || (state.session && state.profile) ? `
@@ -933,29 +916,29 @@ function showLanding() {
             <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--success);"></span>
             <span style="font-size:12px; font-weight:700; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.04em;">Interactive Practice Drill</span>
           </div>
-          <span class="pill" style="font-size:11px; padding:2px 8px;">Probability</span>
+          <span class="pill" style="font-size:11px; padding:2px 8px;">Functions</span>
         </div>
         
         <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-          Module: Probability and Statistics · Classical Probability
+          Module: Functions · Domain and range
         </div>
         
         <p class="hero-preview-q">
-          Two fair six-sided dice are rolled simultaneously. What is the probability that the sum of the numbers obtained is at least 10?
+          The domain of the function f(x) = √(9 − x²) / (x + 2) is ( ).
         </p>
 
         <div class="hero-preview-options" id="heroPreviewOptions">
-          <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'A', false)">
-            <span class="option-badge">A</span> <span>1/4</span>
+          <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'A')">
+            <span class="option-badge">A</span> <span>[−3, 3]</span>
           </button>
-          <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'B', true)">
-            <span class="option-badge">B</span> <span>1/6</span>
+          <button class="hero-preview-opt" data-correct="true" onclick="handleHeroPreviewPick(this, 'B')">
+            <span class="option-badge">B</span> <span>[−3, −2) ∪ (−2, 3]</span>
           </button>
-          <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'C', false)">
-            <span class="option-badge">C</span> <span>5/36</span>
+          <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'C')">
+            <span class="option-badge">C</span> <span>(−3, 3)</span>
           </button>
-          <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'D', false)">
-            <span class="option-badge">D</span> <span>7/36</span>
+          <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'D')">
+            <span class="option-badge">D</span> <span>[−3, −2] ∪ [−2, 3]</span>
           </button>
         </div>
 
@@ -963,7 +946,7 @@ function showLanding() {
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:10px; border-top:1px solid var(--line);">
           <span style="font-size:11.5px; color:var(--muted);">Tap an answer to see instant analysis</span>
-          <button class="ghost" style="width:auto; margin:0; padding:4px 10px; font-size:12px; color:#818CF8;" onclick="startFreePracticeLanding('Probability and Statistics')">
+          <button class="ghost" style="width:auto; margin:0; padding:4px 10px; font-size:12px; color:#818CF8;" onclick="startFreePracticeLanding('Functions')">
             Open full drill →
           </button>
         </div>
@@ -1178,69 +1161,6 @@ function showLanding() {
       </div>
     </div>
 
-    <!-- FREE VS PREMIUM (PRD §22 & Docx §8) -->
-    <div class="card" id="sec-pricing" style="margin-bottom:40px;">
-      <div class="section-header">
-        <div class="row" style="margin-bottom:6px;">
-          <span class="pill free">TRANSPARENT ACCESS</span>
-        </div>
-        <h2 class="section-title">Free vs Premium Access</h2>
-        <p class="section-subtitle">The free version is a genuinely complete preparation tool. Premium provides adaptive replanning, expanded mock tests, and deep mistake analytics.</p>
-      </div>
-
-      <table class="pricing-table">
-        <thead>
-          <tr>
-            <th>Preparation Feature</th>
-            <th>Free Plan</th>
-            <th>Premium ($9.99/mo)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Diagnostic Evaluation & Target Gap</td>
-            <td class="check">✓ Full</td>
-            <td class="check">✓ Full</td>
-          </tr>
-          <tr>
-            <td>Independent Topic Practice (All 4 Modules)</td>
-            <td class="check">✓ Unlimited</td>
-            <td class="check">✓ Unlimited</td>
-          </tr>
-          <tr>
-            <td>Mistake Explanations & Micro-Lessons</td>
-            <td class="check">✓ Included</td>
-            <td class="check">✓ Included</td>
-          </tr>
-          <tr>
-            <td>Twin Questions on Mistakes</td>
-            <td class="check">✓ Included</td>
-            <td class="check">✓ Included</td>
-          </tr>
-          <tr>
-            <td>Personalized Daily Plan</td>
-            <td class="check">✓ Included</td>
-            <td class="check">✓ Adaptive Replanning</td>
-          </tr>
-          <tr>
-            <td>Full-Length Timed Mock Tests</td>
-            <td style="font-weight:600; color:var(--ink);">First 2 Mock Papers</td>
-            <td class="check">Complete Mock Library</td>
-          </tr>
-          <tr>
-            <td>Mistake History Depth</td>
-            <td style="font-weight:600; color:var(--ink);">Last 8 Mistakes</td>
-            <td class="check">Unlimited History</td>
-          </tr>
-          <tr>
-            <td>Trap Analysis & Advanced Breakdown</td>
-            <td class="dash">—</td>
-            <td class="check">✓ Full Analytics</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
     <!-- FINAL CALL TO ACTION -->
     <div class="card" style="text-align:center; padding:44px 24px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.1) 100%); border-color: rgba(99, 102, 241, 0.35);">
       <h2 style="font-size:28px; font-weight:800; color:var(--ink); margin:0 0 8px; letter-spacing:-0.025em;">Start preparing for your CSCA exam today</h2>
@@ -1403,68 +1323,25 @@ async function doLogout() {
   showLanding();
 }
 
-/* What Stripe will do next, in one sentence: nobody should have to guess whether
-   the card is charged again (PRD §23). */
-function subscriptionLine(subscription, ent) {
-  const end = subscription.currentPeriodEnd
-    ? new Date(subscription.currentPeriodEnd * 1000).toLocaleDateString()
-    : null;
-  if (subscription.cancelAtPeriodEnd) {
-    return end
-      ? `Stopped: Premium stays open until ${end}, and nothing is charged after that.`
-      : 'Stopped: nothing will be charged again.';
-  }
-  if (subscription.status === 'past_due') {
-    return `The last payment did not go through. Premium stays open while Stripe retries${end ? ` until ${end}` : ''}.`;
-  }
-  if (end) {
-    return `Renews on ${end} at $${ent.price} / month.`;
-  }
-  /* A finished checkout arrives before the first subscription update, so a paid and
-     active subscription can briefly have no end date. Say that instead of a status
-     word nobody asked for: what the student wants to know is whether the card is
-     charged again, and when. */
-  const word = (subscription.status || 'active').replace(/_/g, ' ');
-  return `Paid by card at $${ent.price} / month. Stripe reports it as ${word} and the next renewal date has not arrived yet.`;
-}
-
-/* The Account screen: who you are, what your plan unlocks, and how the plan is paid
-   for (PRD §22, §23). */
+/* The Account screen: who you are and the numbers your work has produced. There is
+   no plan to manage and nothing to pay — an account exists so progress survives a
+   new browser. */
 async function showAccount() {
   setActiveNav('account');
   const data = await api('/api/account');
-  const ent = data.entitlements;
   const account = data.account;
-  remember({ guest: data.guest, entitlements: ent, account, billing: data.billing });
+  remember({ guest: data.guest, account });
   headerMeta.textContent = 'Account';
   const since = account && account.memberSince
     ? new Date(account.memberSince * 1000).toLocaleDateString()
     : null;
-  const subscription = account ? account.subscription : null;
-  const ending = Boolean(subscription && subscription.cancelAtPeriodEnd);
-  /* Premium is offered only where it can actually be bought: a Stripe checkout, or
-     the local switch an operator opened on purpose (PRD §23). Anything else would be
-     a button that ends in a refusal. */
-  const forSale = Boolean(state.billing && (state.billing.checkout || state.billing.localSwitch));
-  const planAction = !account
-    ? '<p class="muted">A subscription belongs to an account — create one below to upgrade.</p>'
-    : !ent.premium
-      ? forSale
-        ? `<button class="primary" id="plan-upgrade">Upgrade — $${ent.price}/month</button>`
-        : '<p class="muted">The free plan is complete on its own — Premium is not on sale here yet.</p>'
-      : ending
-        ? ''
-        : `<button class="ghost" id="plan-downgrade">${subscription ? 'Stop the subscription' : 'Switch back to Free'}</button>`;
 
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>${account ? account.email : 'Guest'}</h2>${planPill(ent)}</div>
+      <div class="row"><h2>${account ? account.email : 'Guest'}</h2></div>
       <p class="muted">${account
-        ? `Signed in${since ? ` since ${since}` : ''}. ${ent.premium
-          ? 'Premium is active: the whole library and the full mistake history are open.'
-          : `Free plan: ${ent.mockPapers} mock papers and the last ${ent.mistakeHistory} mistakes.`}`
+        ? `Signed in${since ? ` since ${since}` : ''}. Your mastery, mock history and daily plan are saved to this account.`
         : 'No account yet. Everything you do works, but it lives in this browser only — a cleared cache is a lost plan.'}</p>
-      ${subscription ? `<p class="muted">${subscriptionLine(subscription, ent)}</p>` : ''}
       ${state.notice ? `<p class="muted note-ok">${state.notice}</p>` : ''}
     </div>
 
@@ -1474,19 +1351,8 @@ async function showAccount() {
         accuracy ${pct(data.progress.accuracy)}</p>
       <p class="muted">Mock papers: ${data.mocks.attempts
         ? `${data.mocks.attempts} taken · best ${data.mocks.bestScore}%`
-        : 'none yet'} · ${data.mocks.unlocked} of ${data.mocks.available} unlocked</p>
+        : 'none yet'} · ${data.mocks.available} papers available</p>
       ${data.profile ? `<p class="muted">Target ${data.profile.targetScore}/100 · exam ${data.profile.examDate}</p>` : ''}
-    </div>
-
-    <div class="card">
-      <div class="row"><h2>Plan</h2><span class="muted">${ent.premium ? (ending ? 'ending' : 'active') : (forSale ? `$${ent.price} / month` : 'not on sale yet')}</span></div>
-      <div class="label">${ent.premium ? 'Premium includes' : 'Premium adds'}</div>
-      <ul class="muted">${(ent.benefits || []).map((benefit) => `<li>${benefit}</li>`).join('')}</ul>
-      ${planAction}
-      <p class="muted">The free plan keeps the diagnostic, the daily plan, the mistake loop and the first
-        ${ent.mockPapers || 2} mock papers. Nothing here is a trial.</p>
-      ${state.billing && !state.billing.checkout
-        ? `<p class="muted">${state.billing.note}</p>` : ''}
     </div>
 
     ${account
@@ -1497,12 +1363,6 @@ async function showAccount() {
           <button class="ghost" id="to-login">I already have an account</button>
         </div>`}`;
 
-  const upgrade = document.getElementById('plan-upgrade');
-  if (upgrade) upgrade.onclick = () => upgradePlan(showAccount);
-  const downgrade = document.getElementById('plan-downgrade');
-  if (downgrade) {
-    downgrade.onclick = () => (subscription ? cancelSubscription(showAccount) : changePlan('free', showAccount));
-  }
   const logoutButton = document.getElementById('logout');
   if (logoutButton) logoutButton.onclick = () => doLogout();
   const toAuth = document.getElementById('to-auth');
@@ -1515,76 +1375,6 @@ async function showAccount() {
   else buttons.push({ label: 'Back', variant: 'primary', onClick: () => (state.guest ? showOnboarding() : showLanding()) });
   if (!account) buttons.push({ label: 'Log in', onClick: () => showAuth('login') });
   setActions(buttons);
-}
-
-/* The local plan switch. It only runs on a demo server whose operator opened it with
-   LOCAL_PLAN_SWITCH, where there are no Stripe keys to charge anybody (PRD §23). */
-async function changePlan(plan, then) {
-  state.notice = '';
-  try {
-    const data = await api('/api/account/plan', { method: 'POST', body: JSON.stringify({ plan }) });
-    state.notice = data.entitlements.premium
-      ? 'Premium is on. The whole mock library is open.'
-      : 'Back on the free plan.';
-    await then();
-  } catch (e) {
-    state.notice = '';
-    app.insertAdjacentHTML('afterbegin', `<div class="card"><p class="muted note-error">${e.message}</p></div>`);
-  }
-}
-
-/* Upgrading (PRD §23): with Stripe keys the student pays on Stripe's own page; on a
-   demo server whose operator opened the local switch, the plan is switched locally and
-   the screen says exactly that. With neither, there is nothing to sell, so the screen
-   says so instead of calling an endpoint that would refuse. A failed checkout leaves
-   them where they were, with the reason on screen. */
-async function upgradePlan(then) {
-  if (!state.accountId) {
-    state.notice = 'A subscription belongs to an account. Create one here — it takes a moment.';
-    return showAccount();
-  }
-  if (state.billing && state.billing.checkout) return startCheckout(then);
-  if (!state.billing || !state.billing.localSwitch) {
-    state.notice = 'Premium is not on sale on this server yet.';
-    return showAccount();
-  }
-  state.notice = 'This server has no Stripe keys, so the plan is switched locally.';
-  return changePlan('premium', then);
-}
-
-async function startCheckout(then) {
-  state.notice = '';
-  try {
-    const data = await api('/api/billing/checkout', { method: 'POST', body: '{}' });
-    state.notice = 'Taking you to Stripe…';
-    window.location.href = data.url;
-  } catch (e) {
-    showBanner(e.message, () => startCheckout(then), 'Try again');
-  }
-}
-
-async function cancelSubscription(then) {
-  state.notice = '';
-  try {
-    const data = await api('/api/billing/cancel', { method: 'POST', body: '{}' });
-    state.notice = data.plan === 'premium' && data.endsAt
-      ? `Subscription stopped. Premium stays open until ${new Date(data.endsAt * 1000).toLocaleDateString()}, and nothing is charged after that.`
-      : 'Back on the free plan.';
-    await then();
-  } catch (e) {
-    showBanner(e.message, () => cancelSubscription(then), 'Try again');
-  }
-}
-
-/* The webhook can land a moment after the browser comes back from Stripe: wait for
-   the plan instead of guessing, but never wait forever (PRD §23). */
-async function settledPremium(attempts = 5) {
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const data = await api('/api/account');
-    if (data.entitlements.premium) return data;
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-  }
-  return null;
 }
 
 /* ------------------------------------------------------------- diagnostic */
@@ -1666,6 +1456,7 @@ function showResults(data) {
           <div class="meta muted">${pct(topic.score)} weighted accuracy · ${topic.attempts} questions in the diagnostic</div>
         </div>`).join('')}
     </div>
+    ${data.plan ? html`
     <div class="card">
       <h2>Roadmap preview</h2>
       ${(result.roadmapPreview || []).map((week) => html`
@@ -1681,8 +1472,60 @@ function showResults(data) {
           <div class="row"><b>${block.title}</b><span class="muted">${block.minutes} min</span></div>
           <div class="meta muted">${block.reason}</div>
         </div>`).join('')}
+    </div>`
+    : html`
+    <div class="card" style="border-color: rgba(99, 102, 241, 0.35);">
+      <div class="row" style="margin-bottom:6px;">
+        <span class="label" style="margin:0; color:#A5B4FC;">Your score above is yours either way</span>
+      </div>
+      <h2>Keep the roadmap</h2>
+      <p class="muted" style="margin:0 0 12px;">
+        The week-by-week roadmap and today's plan are built for students with a free account.
+        Sign up and we lay out the ${result.daysLeft} days left before the exam, module by module.
+      </p>
+      <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">Create a free account</button>
+    </div>`}`;
+  setActions([data.plan
+    ? { label: 'Start today’s plan', variant: 'primary', onClick: loadHome }
+    : { label: 'Practise without an account', variant: 'primary', onClick: showTopics }]);
+}
+
+/* ------------------------------------------------------------ plan gates */
+
+function showPlanGate(gate) {
+  // §7.5: the diagnostic, practice and mocks stay open; personalisation does not.
+  const registration = gate === 'registration';
+  setActiveNav('home');
+  headerMeta.textContent = registration ? 'Your plan' : 'Almost there';
+  app.innerHTML = html`
+    <div class="card" style="border-color: rgba(99, 102, 241, 0.35); background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%);">
+      <div style="font-size:26px; margin-bottom:6px;">${registration ? '🗺️' : '🎯'}</div>
+      <h1 style="font-size:22px; font-weight:800; margin:0 0 8px; color:var(--ink);">
+        ${registration ? 'Your study plan starts with a free account' : 'One answer and your plan is ready'}
+      </h1>
+      <p class="muted" style="margin:0 0 14px; line-height:1.55;">
+        ${registration
+          ? 'The roadmap and today’s plan follow your own answers — they are personal, so they need a student account to follow. Everything else works right now: the diagnostic, practice and both mock papers.'
+          : 'The roadmap and today’s plan are built from your answer history, and there is nothing in it yet. Answer the first question — about a minute — and both pages appear.'}
+      </p>
+      <div class="block" style="border-top:1px solid var(--line); padding-top:12px;">
+        <div class="meta muted" style="margin-bottom:6px;"><b>What opens up</b></div>
+        <div class="meta muted">· Week-by-week roadmap with the exam weight of every module</div>
+        <div class="meta muted">· Today’s plan: ${registration ? 'a fixed daily budget of tasks you can finish' : 'broken into tasks that fit your daily minutes'}</div>
+        <div class="meta muted">· Missed days that shift the rest of the plan instead of piling up</div>
+      </div>
+      <div class="row" style="margin-top:14px; gap:8px; flex-wrap:wrap;">
+        <button class="primary" style="width:auto; margin:0;" onclick="${registration ? "showAuth('signup')" : 'showTopics()'}">
+          ${registration ? 'Create a free account' : 'Answer the first question →'}
+        </button>
+        ${registration ? html`
+          <button class="ghost" style="width:auto; margin:0;" onclick="showAuth('login')">I already have an account</button>
+          <button class="ghost" style="width:auto; margin:0;" onclick="showTopics()">Practise without an account</button>`
+        : html`
+          <button class="ghost" style="width:auto; margin:0;" onclick="showMocks()">Take a full mock paper instead</button>`}
+      </div>
     </div>`;
-  setActions([{ label: 'Start today’s plan', variant: 'primary', onClick: loadHome }]);
+  setActions([{ label: 'Back to the start', variant: 'ghost', onClick: showLanding }]);
 }
 
 /* ------------------------------------------------------------- home */
@@ -1717,11 +1560,14 @@ async function loadHome() {
   if (data.stage === 'onboarding') return showOnboarding();
   setActiveNav('home');
 
+  // §7.5: no account (403-shaped gate) or an account with no answers yet (409).
+  if (data.planGate) return showPlanGate(data.planGate);
+
   const plan = data.plan;
   const mastery = data.mastery;
   const topics = Object.values(mastery.topics || {});
   const weakest = topics.filter((topic) => topic.attempts).sort((a, b) => a.score - b.score)[0];
-  headerMeta.textContent = `${data.entitlements.label} · ${data.daysLeft} days to exam`;
+  headerMeta.textContent = `${data.daysLeft} days to exam`;
 
   const draft = data.mockDraft;
 
@@ -1887,7 +1733,7 @@ async function loadHome() {
       <h2>Preparation summary</h2>
       <p class="muted">${data.progress.answered} questions answered · ${data.progress.correct} correct ·
         <b>${pct(data.progress.accuracy)} overall accuracy</b></p>
-      <p class="muted">Mock papers: ${data.mocks.unlocked}/${data.mocks.available} unlocked${
+      <p class="muted">Mock papers: ${data.mocks.available} available${
         data.mocks.attempts ? ` · best score ${data.mocks.bestScore}%` : ''}</p>
 
       <div class="label">Quick actions</div>
@@ -2041,8 +1887,10 @@ function showCorrect(outcome, question) {
         </div>
         <p class="muted" style="color:#A7F3D0; margin-top:4px;">Great job on “${outcome.masteryDelta.skill.key.replace(/_/g, ' ')}”.</p>
         <div id="options" class="option-card-list" style="margin-top:12px;">${optionStates(question, outcome)}</div>
-        <div class="label" style="color:var(--success);">Why it's correct</div>
+        <div class="label" style="color:var(--success);">Step-by-step solution</div>
         <p style="color:var(--ink); font-size:14.5px;">${outcome.feedback.correctReasoning}</p>
+        ${outcome.feedback.concept ? `<div class="label" style="color:var(--success);">Core concept</div>
+        <p style="color:var(--ink); font-size:14.5px;">${outcome.feedback.concept}</p>` : ''}
       </div>
     </div>`;
   setActions([{ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep }]);
@@ -2066,7 +1914,7 @@ function showFeedback(outcome, question) {
         <h2>Step-by-step explanation</h2>
         <div class="label">Correct reasoning</div>
         <p>${outcome.feedback.correctReasoning}</p>
-        <div class="label">Why your answer was wrong</div>
+        <div class="label">Why your option is wrong</div>
         <p>${outcome.feedback.whyYourAnswerIsWrong}</p>
         <div class="label">Core concept</div>
         <p>${outcome.feedback.concept}</p>
@@ -2160,7 +2008,8 @@ function nextStepLabel() {
   return session.index + 1 >= session.questions.length ? 'Finish drill →' : 'Next question →';
 }
 
-const DRILL_SIZES = [5, 10, 15, 20];
+// ТЗ §6: a topic session never offers fewer than 10 questions.
+const DRILL_SIZES = [10, 15, 20, 25];
 const DRILL_LEVELS = [
   { key: 'any', label: 'Any' },
   { key: 'easy', label: 'Easy' },
@@ -2174,6 +2023,8 @@ async function showTopics() {
   const practiceData = await api('/api/practice?count=0');
   state.topics = practiceData.topics || [];
   state.topicSkills = practiceData.topicSkills || {};
+  state.examShares = practiceData.examShares || {};
+  const shares = state.examShares;
   
   const byKey = Object.fromEntries(Object.values(mastery.topics || {}).map((t) => [t.key, t]));
   const weakTopics = Object.values(mastery.topics || {})
@@ -2220,8 +2071,8 @@ async function showTopics() {
         <span class="muted" style="font-size:12.5px;">10 Questions · ~12 min</span>
       </div>
       <div class="practice-hero-title">Mixed Topic Practice Drill</div>
-      <div class="practice-hero-meta">Start a mixed session across all CSCA topics immediately. Questions are prioritized to reinforce your weak areas.</div>
-      <button class="dash-cta-btn" onclick="startDrill('${state.topics[0] || 'Mathematics'}', 10, 'any', '')">
+      <div class="practice-hero-meta">Start a mixed session across all CSCA topics immediately. Weak areas come first, then the questions are weighted the way the exam weights the modules — Functions and Geometry and Algebra take most of a mixed drill, and every module gets a look-in.</div>
+      <button class="dash-cta-btn" onclick="startDrill('Mathematics', 10, 'any', '')">
         Start mixed drill (10 questions) →
       </button>
     </div>
@@ -2256,7 +2107,7 @@ async function showTopics() {
     <!-- ALL SYLLABUS TOPICS -->
     <div class="card" style="margin-bottom:20px;">
       <h2 style="font-size:18px; margin:0 0 6px;">CSCA Exam Modules</h2>
-      <p class="muted" style="margin-bottom:16px;">Select an exam module to start a topic drill or focus on a specific skill:</p>
+      <p class="muted" style="margin-bottom:16px;">Listed heaviest first, by how much each module is worth in the exam. Select a module to start a topic drill or focus on a specific skill:</p>
 
       <div class="syllabus-grid">
         ${state.topics.map((name) => {
@@ -2284,11 +2135,12 @@ async function showTopics() {
                   <div class="syllabus-card-meta">
                     <span>${scorePct}% mastery score</span>
                     <span>${stats.attempts} answered (${stats.correct} correct)</span>
+                    <span>Exam share: ~${shares[name] ?? 0}%</span>
                   </div>
                 ` : html`
                   <div class="syllabus-card-meta">
                     <span>${skills.length ? `${skills.length} skills in module` : 'Full question bank'}</span>
-                    <span>Ready for practice</span>
+                    <span>Exam share: ~${shares[name] ?? 0}%</span>
                   </div>
                 `}
               </div>
@@ -2306,7 +2158,7 @@ async function showTopics() {
   setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 
-function showTopicSetup(topic, size = 5, difficulty = 'any', skill = '') {
+function showTopicSetup(topic, size = 10, difficulty = 'any', skill = '') {
   setActiveNav('practice');
   const estMinutes = Math.round(size * 1.2);
   const skills = (state.topicSkills && state.topicSkills[topic]) || [];
@@ -2408,6 +2260,7 @@ async function startDrill(topic, size, difficulty, skill = '') {
   
   state.session = {
     topic,
+    mixed: topic === 'Mathematics',
     difficulty,
     skill,
     questions: data.questions,
@@ -2415,7 +2268,7 @@ async function startDrill(topic, size, difficulty, skill = '') {
     correct: 0,
     results: [],
   };
-  headerMeta.textContent = 'Topic Drill';
+  headerMeta.textContent = state.session.mixed ? 'Mixed Drill' : 'Topic Drill';
   renderSessionQuestion();
 }
 
@@ -2425,7 +2278,7 @@ function renderSessionQuestion() {
   const note = `${session.correct} correct so far`;
   renderQuestion(question, {
     title: session.topic,
-    reason: `Topic drill · ${note}${session.difficulty === 'any' ? '' : ` · ${session.difficulty}`}${session.skill ? ` · ${session.skill.replace(/_/g, ' ')}` : ''}`,
+    reason: `${session.mixed ? 'Mixed drill' : 'Topic drill'} · ${note}${session.difficulty === 'any' ? '' : ` · ${session.difficulty}`}${session.skill ? ` · ${session.skill.replace(/_/g, ' ')}` : ''}`,
     progress: { index: session.index, total: session.questions.length },
   });
 }
@@ -2543,37 +2396,31 @@ async function showMocks() {
   const data = await api('/api/mocks');
   remember(data);
   const history = (data.mocks.history || []).slice().reverse();
-  const locked = data.papers.filter((paper) => paper.locked);
   headerMeta.textContent = 'Mock tests';
   app.innerHTML = html`
     <div class="card">
       <h2>Mock tests</h2>
       <p class="muted">Full exam simulation: a timer, no hints, a score and a full review afterwards.
         ${data.mocks.attempts ? `Best score so far: ${data.mocks.bestScore}%.` : 'Your mistakes from a mock go straight into the next daily plan.'}</p>
-      <p class="muted">${data.mocks.unlocked} of ${data.mocks.available} papers unlocked${locked.length
-        ? ` · ${planPill(data.entitlements)} opens the rest` : ''}</p>
+      <p class="muted">${data.papers.length} papers available — the whole library is open.</p>
       ${data.papers.map((paper) => html`
-        <div class="block ${paper.locked ? 'locked' : ''}">
+        <div class="block">
           <div class="row">
             <b>${paper.title}</b>
-            <span class="muted">${paper.locked ? 'Premium' : `${paper.questionCount} q · ${paper.durationMinutes} min`}</span>
+            <span class="muted">${paper.questionCount} q · ${paper.durationMinutes} min</span>
           </div>
           <div class="meta muted">${paper.description}</div>
-          <div class="meta muted">${paper.locked
-            ? 'Part of the complete library. The free plan keeps the first two papers.'
-            : (paper.attempts
-              ? `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`
-              : 'Not taken yet')}</div>
+          <div class="meta muted">${paper.attempts
+            ? `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`
+            : 'Not taken yet'}</div>
           ${paper.draft ? `<div class="meta note-${paper.draft.expired ? 'error' : 'ok'}">Unfinished run ·
             ${paper.draft.answered} of ${paper.draft.total} answered ·
             ${paper.draft.expired ? 'time ran out' : `${clockLabel(paper.draft.secondsLeft)} left`}</div>` : ''}
-          ${paper.locked
-            ? '<button class="ghost" style="margin-top:8px" onclick="upgradePlan(showMocks)">Unlock with Premium</button>'
-            : `<button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
-                 ${paper.draft ? 'Resume' : paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
-               </button>${paper.draft ? `
-                 <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${paper.id}', showMocks)">Discard draft</button>
-                 <button class="ghost" style="margin-top:8px" onclick="restartMock('${paper.id}')">Start over</button>` : ''}`}
+          <button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
+            ${paper.draft ? 'Resume' : paper.attempts ? 'Retake' : 'Start'} · ${paper.durationMinutes} min
+          </button>${paper.draft ? `
+            <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${paper.id}', showMocks)">Discard draft</button>
+            <button class="ghost" style="margin-top:8px" onclick="restartMock('${paper.id}')">Start over</button>` : ''}
         </div>`).join('')}
     </div>
     ${history.length ? html`
@@ -2589,18 +2436,7 @@ async function showMocks() {
             <button class="ghost" style="margin-top:8px" onclick="showMockReview('${item.id}')">Review answers</button>
           </div>`).join('')}
       </div>` : ''}`;
-  const buttons = [];
-  if (locked.length) {
-    buttons.push({
-      label: `Unlock all ${data.mocks.available} papers · Premium`,
-      variant: 'primary',
-      onClick: () => upgradePlan(showMocks),
-    });
-    buttons.push({ label: 'Back to plan', onClick: loadHome });
-  } else {
-    buttons.push({ label: 'Back to plan', variant: 'primary', onClick: loadHome });
-  }
-  setActions(buttons);
+  setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 
 /* An interrupted mock lives on the server (PRD §30), so the run screen restores
@@ -2906,7 +2742,7 @@ async function showProgress() {
   remember(data);
   const trend = data.trend || { points: [], direction: 'flat', delta: 0, headline: '' };
   const history = (data.mocks && data.mocks.history) || [];
-  const depth = data.depth || { locked: false, mistakeTypes: [], difficulty: [], limit: null, reason: null };
+  const depth = data.depth || { mistakeTypes: [], difficulty: [], mistakes: 0 };
   const best = history.slice().sort((a, b) => b.score / (b.maxScore || 1) - a.score / (a.maxScore || 1))[0];
   const last = history[history.length - 1];
   const weak = (data.weakTopics || [])[0] || (data.topics || [])[0];
@@ -2914,7 +2750,7 @@ async function showProgress() {
 
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>Am I improving?</h2><div>${planPill(data.entitlements)} ${trendBadge(trend)}</div></div>
+      <div class="row"><h2>Am I improving?</h2><div>${trendBadge(trend)}</div></div>
       <div class="row">
         <div><div class="label">Accuracy</div><div class="big">${pct(data.accuracy)}</div></div>
         <div style="text-align:right">
@@ -2986,32 +2822,23 @@ async function showProgress() {
         : '<p class="muted">Answer a few questions and topic mastery appears here.</p>'}
     </div>
 
-    ${depth.locked ? html`
-      <div class="card">
-        <div class="row"><h2>Mistake breakdown</h2>${planPill({ label: 'Premium', premium: true })}</div>
-        <p class="muted">${depth.reason || 'Deeper mistake analytics is part of Premium.'}</p>
-        <p class="muted">Premium shows what kind of mistakes you make — sign slips, guessed answers, gaps in a
-          skill — and how accuracy splits across easy, medium and hard questions. On the free plan you still
-          get every headline number, the mistake lessons and the twin questions.</p>
-        <button class="primary" id="unlock-depth">Unlock with Premium</button>
-      </div>` : html`
-      <div class="card">
-        <h2>Mistake breakdown</h2>
-        ${(depth.mistakeTypes || []).length ? html`
-          <div class="label">By type</div>
-          <table>${depth.mistakeTypes.map((row) => html`
-            <tr><td>${row.label}</td><td>${row.count}</td></tr>`).join('')}</table>` : ''}
-        ${(depth.difficulty || []).length ? html`
-          <div class="label">By difficulty</div>
-          <table>${depth.difficulty.map((row) => html`
-            <tr><td>${row.difficulty}</td>
-              <td>${pct(row.accuracy)} of ${row.answered}</td></tr>`).join('')}</table>` : ''}
-        ${(depth.mistakeTypes || []).length || (depth.difficulty || []).length
-          ? '' : '<p class="muted">Answer a few questions and the shape of your mistakes appears here.</p>'}
-      </div>`}
+    <div class="card">
+      <h2>Mistake breakdown</h2>
+      ${(depth.mistakeTypes || []).length ? html`
+        <div class="label">By type</div>
+        <table>${depth.mistakeTypes.map((row) => html`
+          <tr><td>${row.label}</td><td>${row.count}</td></tr>`).join('')}</table>` : ''}
+      ${(depth.difficulty || []).length ? html`
+        <div class="label">By difficulty</div>
+        <table>${depth.difficulty.map((row) => html`
+          <tr><td>${row.difficulty}</td>
+            <td>${pct(row.accuracy)} of ${row.answered}</td></tr>`).join('')}</table>` : ''}
+      ${(depth.mistakeTypes || []).length || (depth.difficulty || []).length
+        ? '' : '<p class="muted">Answer a few questions and the shape of your mistakes appears here.</p>'}
+    </div>
 
     <div class="card">
-      <h2>Recent mistakes${depth.limit != null ? ` · last ${depth.limit}` : ''}</h2>
+      <h2>Recent mistakes</h2>
       ${(data.recentMistakes || []).length ? data.recentMistakes.map((item) => html`
         <div class="block">
           <div class="row"><b>${item.skill.replace(/_/g, ' ')}</b>
@@ -3019,39 +2846,33 @@ async function showProgress() {
           <div class="meta muted">${clip(item.question, 110)}</div>
           <div class="meta muted">You chose ${item.chosen ?? 'nothing'} · correct: ${item.correctAnswer ?? '—'}</div>
         </div>`).join('') : '<p class="muted">No mistakes recorded yet.</p>'}
-      ${depth.limit != null ? `<p class="muted">The free plan keeps the last ${depth.limit} mistakes.
-        Premium keeps the whole history.</p>` : ''}
     </div>`;
   app.querySelectorAll('[data-topic]').forEach((button) => {
     button.onclick = () => showTopicSetup(button.dataset.topic);
   });
   const openMocks = document.getElementById('open-mocks');
   if (openMocks) openMocks.onclick = showMocks;
-  const unlockDepth = document.getElementById('unlock-depth');
-  if (unlockDepth) unlockDepth.onclick = () => upgradePlan(showProgress);
-
   const buttons = [];
   if (weak) buttons.push({ label: `Drill ${weak.key}`, variant: 'primary', onClick: () => showTopicSetup(weak.key) });
   else buttons.push({ label: 'Back to plan', variant: 'primary', onClick: loadHome });
   buttons.push(history.length
     ? { label: 'Back to plan', onClick: loadHome }
     : { label: 'Take a mock test', onClick: showMocks });
-  const lockedPapers = (data.mocks && data.mocks.lockedPapers) || [];
-  if (lockedPapers.length || depth.locked) {
-    buttons.push({ label: 'Unlock Premium', onClick: () => upgradePlan(showProgress) });
-  }
   setActions(buttons);
 }
 
 async function showRoadmap() {
   setActiveNav('roadmap');
   headerMeta.textContent = 'Roadmap';
-  const data = await api('/api/roadmap');
-  
-  // Format topic needs array sorted by need weight (descending)
-  const topicNeeds = Object.entries(data.topicNeeds || {})
-    .sort((a, b) => b[1] - a[1]);
-  const maxNeed = Math.max(...topicNeeds.map(([, v]) => v), 1.0);
+  let data;
+  try {
+    data = await api('/api/roadmap');
+  } catch (error) {
+    // §7.5: the roadmap is a registered-student page in both gate cases.
+    if (error.status === 403) return showPlanGate('registration');
+    if (error.status === 409) return showPlanGate('no_data');
+    throw error;
+  }
 
   app.innerHTML = html`
     <!-- ROADMAP HERO HEADER -->
@@ -3079,25 +2900,24 @@ async function showRoadmap() {
       </p>
     </div>
 
-    <!-- TOPIC WORK WEIGHT BREAKDOWN -->
-    ${topicNeeds.length ? html`
+    <!-- WHY EVERY MODULE GETS ITS WEEKS (ТЗ §7.3) -->
+    ${(data.topicPlan || []).length ? html`
       <div class="card">
-        <h2 style="font-size:16px; font-weight:700; margin:0 0 10px;">Topic Need Analysis</h2>
-        <p class="muted" style="margin-bottom:14px; font-size:13px;">Work weight assigned based on diagnostic results, current mastery & exam frequency:</p>
-        ${topicNeeds.map(([topic, need]) => {
-          const barPct = Math.round((need / maxNeed) * 100);
-          const isHigh = need >= 3.0;
-          const statusTag = isHigh ? '<span class="pill weak">High Priority</span>' : (need >= 2.0 ? '<span class="pill developing">Medium</span>' : '<span class="pill strong">On Track</span>');
+        <h2 style="font-size:16px; font-weight:700; margin:0 0 10px;">Where the weeks go</h2>
+        <p class="muted" style="margin-bottom:14px; font-size:13px;">Exam weight first, then how far your own accuracy still is from the target — every module explains its slot:</p>
+        ${data.topicPlan.map((row) => {
+          const sharePct = Math.max(6, Math.round(row.examShare));
           return html`
             <div class="block" style="border-top:1px solid var(--line); padding-top:10px; margin-top:10px;">
               <div class="row">
-                <b>${topic}</b>
-                ${statusTag}
+                <b>${row.rank}. ${row.topic}</b>
+                ${statusPill(row.status, row.statusLabel)}
               </div>
-              <div class="bar" style="margin:6px 0 4px;"><i style="width:${barPct}%;"></i></div>
+              <div class="bar" style="margin:6px 0 4px;"><i style="width:${sharePct}%;"></i></div>
+              <div class="meta muted" style="line-height:1.5;">${row.reason}</div>
               <div class="meta muted" style="display:flex; justify-content:space-between; font-size:12px;">
-                <span>Work weight: <b>${need.toFixed(2)}</b></span>
-                <span>${isHigh ? 'Allocated more weekly focus' : 'Maintenance & review'}</span>
+                <span>Exam weight: <b>~${Math.round(row.examShare)}% of the paper</b></span>
+                <span>${row.weeks ? `${Number(row.studyHours)} h planned` : 'support only'}</span>
               </div>
             </div>`;
         }).join('')}
@@ -3143,31 +2963,10 @@ async function showRoadmap() {
 
 /* ------------------------------------------------------------- boot */
 
-/* Coming back from Stripe (PRD §23): say what happened, and only trust the plan the
-   server reports. The query string is cleaned so a reload is not a second event. */
-async function afterCheckout(outcome, data) {
-  const paid = outcome === 'success';
-  state.notice = 'Checkout cancelled — nothing was charged.';
-  if (data.stage !== 'studying' && !data.accountId) return false;
-  if (paid) {
-    // Stripe told the browser "paid"; the plan is what the server says. Wait for the
-    // webhook instead of promising Premium a moment before it is switched on.
-    const confirmed = await settledPremium();
-    state.notice = confirmed
-      ? 'Payment received — Premium is on. The whole mock library is open.'
-      : 'Payment received. Premium switches on as soon as Stripe confirms it — reload in a moment.';
-  }
-  await showAccount();
-  return true;
-}
-
 (async function boot() {
   try {
-    const outcome = new URLSearchParams(window.location.search).get('billing');
-    if (outcome) history.replaceState(null, '', window.location.pathname);
     const data = await api('/api/state');
     remember(data);
-    if (outcome && await afterCheckout(outcome, data)) return;
 
     // Support hash routing; default for any visitor opening the site is the landing page
     const hash = (window.location.hash || '').toLowerCase();
