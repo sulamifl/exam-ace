@@ -11,6 +11,7 @@ from a temporary directory without touching the real content.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -61,6 +62,49 @@ def exam_share_label(topic: str) -> str:
     return f"{share}%"
 
 
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?;])\s+(?=[A-Z(\[|√])")
+_STEP_SPLIT = re.compile(r"\s+=\s+")
+# A run of two or more lower-case letters means the sentence is prose ("so the
+# median is the fourth one"), not a bare chain of equalities. Only a sentence
+# free of such runs is safe to split on " = ".
+_PROSE = re.compile(r"[a-z]{2,}")
+
+
+def solution_steps(explanation: str, steps: tuple[str, ...] = ()) -> list[str]:
+    """The worked solution as an ordered list of steps (ТЗ §3).
+
+    Authored ``steps`` win. Otherwise the explanation is cut into the pieces it
+    already consists of — nothing is reworded and nothing is computed here, so a
+    step can never disagree with the sentence the student would have read:
+    sentence boundaries first, and a pure chain of equalities (``a = b = c``)
+    into its moves. A sentence that carries prose is kept whole, because half of
+    "3, and 3 is a rational number" is not a step.
+    """
+    if steps:
+        return [step.strip() for step in steps if step.strip()]
+    text = (explanation or "").strip()
+    if not text:
+        return []
+    out: list[str] = []
+    for sentence in _SENTENCE_SPLIT.split(text):
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        if _PROSE.search(sentence):
+            out.append(sentence)
+            continue
+        chain = [part.strip() for part in _STEP_SPLIT.split(sentence) if part.strip()]
+        if len(chain) < 2:
+            out.append(sentence)
+            continue
+        out.append(chain[0] if chain[0].endswith(".") else f"{chain[0]} =")
+        for part in chain[1:-1]:
+            out.append(f"= {part}")
+        last = chain[-1]
+        out.append(last if last.endswith(".") else f"= {last}")
+    return out
+
+
 @dataclass(frozen=True)
 class Question:
     id: str
@@ -81,10 +125,16 @@ class Question:
     tags: tuple[str, ...]
     related_ids: tuple[str, ...]
     option_rationales: dict[str, str] = field(default_factory=dict)
+    steps: tuple[str, ...] = ()
 
     @property
     def difficulty_rank(self) -> int:
         return DIFFICULTY_RANK.get(self.difficulty, 1)
+
+    @property
+    def solution_steps(self) -> list[str]:
+        """The step-by-step solution, authored or read out of the explanation."""
+        return solution_steps(self.explanation, self.steps)
 
     def public(self) -> dict:
         """The question as the student sees it: no answer, no explanation."""
@@ -151,6 +201,7 @@ def _question(raw: dict) -> Question:
         tags=tuple(raw.get("tags", ())),
         related_ids=tuple(raw.get("relatedQuestionIds", ())),
         option_rationales=dict(raw.get("optionRationales") or {}),
+        steps=tuple(raw.get("steps") or ()),
     )
 
 

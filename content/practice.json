@@ -10,37 +10,126 @@
       "id": "sec-sets",
       "title": "Sets and Inequalities",
       "module": "Sets and Inequalities",
-      "questionIds": ["pr-sets-001", "pr-sets-002", "pr-sets-003", "pr-sets-004", "pr-sets-005", "pr-sets-006", "pr-sets-007", "pr-sets-008", "pr-sets-010", "pr-sets-011", "pr-sets-012", "pr-sets-013"]
+      "questionIds": [
+        "pr-sets-001",
+        "pr-sets-002",
+        "pr-sets-003",
+        "pr-sets-004",
+        "pr-sets-005",
+        "pr-sets-006",
+        "pr-sets-007",
+        "pr-sets-008",
+        "pr-sets-010",
+        "pr-sets-011",
+        "pr-sets-012",
+        "pr-sets-013"
+      ]
     },
     {
       "id": "sec-functions",
       "title": "Functions and Trigonometry",
       "module": "Functions",
-      "questionIds": ["pr-fn-001", "pr-fn-002", "pr-fn-003", "pr-fn-004", "pr-fn-005", "pr-fn-006", "pr-fn-007", "pr-fn-008", "pr-fn-009", "pr-fn-010", "pr-fn-011", "pr-fn-012", "pr-fn-013", "pr-fn-014", "pr-fn-015", "pr-fn-016", "pr-fn-023", "pr-fn-024", "pr-fn-027", "pr-fn-028", "pr-fn-029", "pr-fn-030"]
+      "questionIds": [
+        "pr-fn-001",
+        "pr-fn-002",
+        "pr-fn-003",
+        "pr-fn-004",
+        "pr-fn-005",
+        "pr-fn-006",
+        "pr-fn-007",
+        "pr-fn-008",
+        "pr-fn-009",
+        "pr-fn-010",
+        "pr-fn-011",
+        "pr-fn-012",
+        "pr-fn-013",
+        "pr-fn-014",
+        "pr-fn-015",
+        "pr-fn-016",
+        "pr-fn-023",
+        "pr-fn-024",
+        "pr-fn-027",
+        "pr-fn-028",
+        "pr-fn-029",
+        "pr-fn-030"
+      ]
     },
     {
       "id": "sec-sequences",
       "title": "Sequences",
       "module": "Functions",
-      "questionIds": ["pr-fn-017", "pr-fn-018", "pr-fn-019", "pr-fn-020", "pr-fn-021", "pr-fn-022"]
+      "questionIds": [
+        "pr-fn-017",
+        "pr-fn-018",
+        "pr-fn-019",
+        "pr-fn-020",
+        "pr-fn-021",
+        "pr-fn-022"
+      ]
     },
     {
       "id": "sec-geometry",
       "title": "Geometry and Algebra",
       "module": "Geometry and Algebra",
-      "questionIds": ["pr-geo-001", "pr-geo-002", "pr-geo-003", "pr-geo-004", "pr-geo-005", "pr-geo-006", "pr-geo-007", "pr-geo-008", "pr-geo-009", "pr-geo-010", "pr-geo-011", "pr-geo-012", "pr-geo-013", "pr-geo-014", "pr-geo-016", "pr-geo-018", "pr-geo-019", "pr-geo-020", "pr-geo-022", "pr-geo-024"]
+      "questionIds": [
+        "pr-geo-001",
+        "pr-geo-002",
+        "pr-geo-003",
+        "pr-geo-004",
+        "pr-geo-005",
+        "pr-geo-006",
+        "pr-geo-007",
+        "pr-geo-008",
+        "pr-geo-009",
+        "pr-geo-010",
+        "pr-geo-011",
+        "pr-geo-012",
+        "pr-geo-013",
+        "pr-geo-014",
+        "pr-geo-016",
+        "pr-geo-018",
+        "pr-geo-019",
+        "pr-geo-020",
+        "pr-geo-022",
+        "pr-geo-024"
+      ]
     },
     {
       "id": "sec-prob",
       "title": "Probability and Statistics",
       "module": "Probability and Statistics",
-      "questionIds": ["pr-prob-001", "pr-prob-002", "pr-prob-003", "pr-prob-004", "pr-prob-007", "pr-prob-008", "pr-prob-005", "pr-prob-006", "pr-prob-009", "pr-prob-010", "pr-prob-011", "pr-prob-012", "pr-prob-013", "pr-prob-014", "pr-prob-015", "pr-prob-016", "pr-prob-017", "pr-prob-018", "pr-prob-019", "pr-prob-020", "pr-prob-021"]
+      "questionIds": [
+        "pr-prob-001",
+        "pr-prob-002",
+        "pr-prob-003",
+        "pr-prob-004",
+        "pr-prob-007",
+        "pr-prob-008",
+        "pr-prob-005",
+        "pr-prob-006",
+        "pr-prob-009",
+        "pr-prob-010",
+        "pr-prob-011",
+        "pr-prob-012",
+        "pr-prob-013",
+        "pr-prob-014",
+        "pr-prob-015",
+        "pr-prob-016",
+        "pr-prob-017",
+        "pr-prob-018",
+        "pr-prob-019",
+        "pr-prob-020",
+        "pr-prob-021"
+      ]
     },
     {
       "id": "sec-derivatives",
       "title": "Derivatives",
       "module": "Functions",
-      "questionIds": ["pr-fn-025", "pr-fn-026"]
+      "questionIds": [
+        "pr-fn-025",
+        "pr-fn-026"
+      ]
     }
   ],
   "questions": [
@@ -61,13 +150,24 @@
         "f(x) = sin x"
       ],
       "correctAnswer": "f(x) = x² − 4",
-      "optionRationales": {"f(x) = x³ + x": "f(−x) = −x³ − x = −f(x), so this function is odd, not even.", "f(x) = 1/x": "f(−x) = −1/x = −f(x): the graph is symmetric about the origin, so 1/x is odd.", "f(x) = sin x": "sin(−x) = −sin x makes sin x an odd function; among the basic trigonometric functions only cos x is even."},
+      "optionRationales": {
+        "f(x) = x³ + x": "f(−x) = −x³ − x = −f(x), so this function is odd, not even.",
+        "f(x) = 1/x": "f(−x) = −1/x = −f(x): the graph is symmetric about the origin, so 1/x is odd.",
+        "f(x) = sin x": "sin(−x) = −sin x makes sin x an odd function; among the basic trigonometric functions only cos x is even."
+      },
       "explanation": "A function is even when f(−x) = f(x) for every x in its domain. For f(x) = x² − 4 we get f(−x) = (−x)² − 4 = x² − 4, which equals f(x), so this function is even. The functions x³ + x, 1/x and sin x all satisfy f(−x) = −f(x), so they are odd instead.",
       "commonMistake": "Checking a single value of x instead of the identity f(−x) = f(x), or assuming that every polynomial is even.",
       "mistakeType": "concept_gap",
       "estimatedTime": 60,
-      "tags": ["functions", "parity", "even", "easy"],
-      "relatedQuestionIds": ["pr-fn-002"]
+      "tags": [
+        "functions",
+        "parity",
+        "even",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "pr-fn-002"
+      ]
     },
     {
       "id": "pr-sets-012",
@@ -86,13 +186,24 @@
         "A ∪ B = {1, 2, 4, 6}"
       ],
       "correctAnswer": "A ∩ B = {2, 4, 8}",
-      "optionRationales": {"A ∪ B = {2, 4, 8}": "This is actually A ∩ B: it lists only the shared elements, while the union must also contain 1 and 6.", "A ∩ B = {1, 6}": "1 and 6 belong to only one of the sets each, so they can never appear in an intersection.", "A ∪ B = {1, 2, 4, 6}": "The union must include every element of both sets, and 8 is missing here."},
+      "optionRationales": {
+        "A ∪ B = {2, 4, 8}": "This is actually A ∩ B: it lists only the shared elements, while the union must also contain 1 and 6.",
+        "A ∩ B = {1, 6}": "1 and 6 belong to only one of the sets each, so they can never appear in an intersection.",
+        "A ∪ B = {1, 2, 4, 6}": "The union must include every element of both sets, and 8 is missing here."
+      },
       "explanation": "The intersection keeps only the elements that belong to both sets: 2, 4 and 8, so A ∩ B = {2, 4, 8}. The union collects every element of the two sets, A ∪ B = {1, 2, 4, 6, 8}, so the options that write a union without 6 or without 8 are wrong.",
       "commonMistake": "Swapping union and intersection, or dropping the shared elements when writing the union.",
       "mistakeType": "concept_gap",
       "estimatedTime": 45,
-      "tags": ["sets", "union", "intersection", "easy"],
-      "relatedQuestionIds": ["pr-sets-001"]
+      "tags": [
+        "sets",
+        "union",
+        "intersection",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "pr-sets-001"
+      ]
     },
     {
       "id": "pr-fn-028",
@@ -111,13 +222,24 @@
         "y = 8 + x³"
       ],
       "correctAnswer": "y = ∛(8 − x)",
-      "optionRationales": {"y = 8 − ∛x": "Here only x was replaced by its cube root; the inverse comes from y³ = 8 − x, so the cube root must be taken of the whole expression.", "y = ∛(x − 8)": "Sign slip: from y³ = 8 − x the radicand is 8 − x, not x − 8.", "y = 8 + x³": "x was never isolated — this is the original formula with the sign of x³ changed, not its inverse."},
+      "optionRationales": {
+        "y = 8 − ∛x": "Here only x was replaced by its cube root; the inverse comes from y³ = 8 − x, so the cube root must be taken of the whole expression.",
+        "y = ∛(x − 8)": "Sign slip: from y³ = 8 − x the radicand is 8 − x, not x − 8.",
+        "y = 8 + x³": "x was never isolated — this is the original formula with the sign of x³ changed, not its inverse."
+      },
       "explanation": "Swap x and y in y = 8 − x³: this gives x = 8 − y³, so y³ = 8 − x and y = ∛(8 − x). The graph of the inverse is the reflection of the original graph in the line y = x.",
       "commonMistake": "Solving for y³ but taking the cube of the right-hand side instead of its cube root, or writing ∛(x − 8) after losing the minus sign.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 75,
-      "tags": ["functions", "inverse", "cube-root", "medium"],
-      "relatedQuestionIds": ["pr-fn-003"]
+      "tags": [
+        "functions",
+        "inverse",
+        "cube-root",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-fn-003"
+      ]
     },
     {
       "id": "pr-fn-029",
@@ -136,13 +258,25 @@
         "[−2, 3)"
       ],
       "correctAnswer": "(−2, 3]",
-      "optionRationales": {"[−2, 3]": "x = −2 makes ln(x + 2) = ln 0 undefined, so the left end has to stay open.", "(−2, 3)": "x = 3 is allowed because √(3 − x) = 0 is defined, so the right end must be closed.", "[−2, 3)": "Both ends are treated wrongly: −2 is excluded by the logarithm and 3 is included by the square root."},
+      "optionRationales": {
+        "[−2, 3]": "x = −2 makes ln(x + 2) = ln 0 undefined, so the left end has to stay open.",
+        "(−2, 3)": "x = 3 is allowed because √(3 − x) = 0 is defined, so the right end must be closed.",
+        "[−2, 3)": "Both ends are treated wrongly: −2 is excluded by the logarithm and 3 is included by the square root."
+      },
       "explanation": "The logarithm requires x + 2 > 0, so x > −2, and the square root requires 3 − x ≥ 0, so x ≤ 3. Both conditions must hold at the same time, so the domain is the interval (−2, 3].",
       "commonMistake": "Including x = −2 because the square-root part is non-strict, forgetting that a logarithm needs a strictly positive argument.",
       "mistakeType": "concept_gap",
       "estimatedTime": 75,
-      "tags": ["functions", "domain", "logarithm", "radical", "medium"],
-      "relatedQuestionIds": ["pr-fn-001"]
+      "tags": [
+        "functions",
+        "domain",
+        "logarithm",
+        "radical",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-fn-001"
+      ]
     },
     {
       "id": "pr-fn-030",
@@ -161,13 +295,25 @@
         "Their graphs are symmetric about the origin"
       ],
       "correctAnswer": "Their graphs are symmetric about the line y = x",
-      "optionRationales": {"Their graphs are symmetric about the x-axis": "Symmetry about the x-axis would give two y-values for one x, which is not a function of x at all.", "Their graphs are symmetric about the y-axis": "That is the symmetry of f(x) and f(−x), such as y = x² and its reflection — not of y = x³ and its cube root.", "Their graphs are symmetric about the origin": "Symmetry about the origin describes odd functions like y = x³ itself, not the function/inverse pair."},
+      "optionRationales": {
+        "Their graphs are symmetric about the x-axis": "Symmetry about the x-axis would give two y-values for one x, which is not a function of x at all.",
+        "Their graphs are symmetric about the y-axis": "That is the symmetry of f(x) and f(−x), such as y = x² and its reflection — not of y = x³ and its cube root.",
+        "Their graphs are symmetric about the origin": "Symmetry about the origin describes odd functions like y = x³ itself, not the function/inverse pair."
+      },
       "explanation": "Cubing undoes the cube root, so y = x^(1/3) is the inverse of y = x³. The graphs of a function and its inverse are mirror images with respect to the line y = x.",
       "commonMistake": "Reading the pair as f(x) and −f(x) or f(−x), which would give symmetry about an axis or about the origin instead.",
       "mistakeType": "concept_gap",
       "estimatedTime": 75,
-      "tags": ["functions", "power-functions", "inverse", "symmetry", "medium"],
-      "relatedQuestionIds": ["pr-fn-003"]
+      "tags": [
+        "functions",
+        "power-functions",
+        "inverse",
+        "symmetry",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-fn-003"
+      ]
     },
     {
       "id": "pr-sets-013",
@@ -186,13 +332,24 @@
         "[−2, 3)"
       ],
       "correctAnswer": "(0, 3)",
-      "optionRationales": {"[−2, 5]": "This is the span from the left end of A to the right end of B; each of those endpoints belongs to only one interval.", "(0, 3]": "3 must be excluded: A = [−2, 3) does not contain 3, and every element of the intersection belongs to both sets.", "[−2, 3)": "This is exactly interval A — but 0 ∉ B, so the intersection cannot start at −2."},
+      "optionRationales": {
+        "[−2, 5]": "This is the span from the left end of A to the right end of B; each of those endpoints belongs to only one interval.",
+        "(0, 3]": "3 must be excluded: A = [−2, 3) does not contain 3, and every element of the intersection belongs to both sets.",
+        "[−2, 3)": "This is exactly interval A — but 0 ∉ B, so the intersection cannot start at −2."
+      },
       "explanation": "The intersection contains the numbers that belong to both intervals. Its left end is 0, which is excluded because B is open at 0, and its right end is 3, which is excluded because A is open at 3, so A ∩ B = (0, 3).",
       "commonMistake": "Keeping 0 or 3 as endpoints because one of the two intervals contains them, although an endpoint of the intersection must belong to both sets.",
       "mistakeType": "logical_error",
       "estimatedTime": 60,
-      "tags": ["sets", "intervals", "intersection", "medium"],
-      "relatedQuestionIds": ["pr-sets-001"]
+      "tags": [
+        "sets",
+        "intervals",
+        "intersection",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-sets-001"
+      ]
     },
     {
       "id": "pr-sets-001",
@@ -204,14 +361,31 @@
       "concept": "Roster form of a solution set",
       "questionPattern": "set_representation_mcq",
       "question": "Let A = {x | x² = 25}. Which of the following statements is correct? ( )",
-      "options": ["A = {5}", "A = {−5, 5}", "5 ⊆ A", "A = {−5}"],
+      "options": [
+        "A = {5}",
+        "A = {−5, 5}",
+        "5 ⊆ A",
+        "A = {−5}"
+      ],
       "correctAnswer": "A = {−5, 5}",
       "explanation": "x² = 25 has two roots, x = 5 and x = −5, so A = {−5, 5}.",
+      "steps": [
+        "x² = 25 gives two roots: x = 5 and x = −5",
+        "Both roots belong to A, so A = {−5, 5}",
+        "A = {5} and A = {−5} each drop a root, and 5 ⊆ A is false because 5 is an element, not a set"
+      ],
       "commonMistake": "Listing only the positive root.",
       "mistakeType": "concept_gap",
       "estimatedTime": 45,
-      "tags": ["sets", "representation", "easy"],
-      "relatedQuestionIds": ["m1-001", "m2-001"]
+      "tags": [
+        "sets",
+        "representation",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-001",
+        "m2-001"
+      ]
     },
     {
       "id": "pr-sets-002",
@@ -223,14 +397,32 @@
       "concept": "Intersection of intervals",
       "questionPattern": "interval_intersection",
       "question": "Let A = {x | 1 < x ≤ 6} and B = {x | x > 3}. Then A ∩ B = ( ).",
-      "options": ["(3, 6]", "[3, 6]", "(3, 6)", "(1, 6]"],
+      "options": [
+        "(3, 6]",
+        "[3, 6]",
+        "(3, 6)",
+        "(1, 6]"
+      ],
       "correctAnswer": "(3, 6]",
       "explanation": "Both conditions require x > 3 and x ≤ 6, and x = 6 is included, giving (3, 6].",
+      "steps": [
+        "A says 1 < x ≤ 6",
+        "B says x > 3",
+        "The intersection keeps the stricter lower bound (x > 3) and the upper bound (x ≤ 6)",
+        "x = 6 is included, so A ∩ B = (3, 6]"
+      ],
       "commonMistake": "Including x = 3, which is excluded by both sets.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 50,
-      "tags": ["sets", "intervals", "easy"],
-      "relatedQuestionIds": ["m1-002", "m2-002"]
+      "tags": [
+        "sets",
+        "intervals",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-002",
+        "m2-002"
+      ]
     },
     {
       "id": "pr-sets-003",
@@ -242,14 +434,32 @@
       "concept": "Non-strict quadratic inequality",
       "questionPattern": "quadratic_inequality_solution_set",
       "question": "The solution set of the inequality x² − 7x + 10 ≤ 0 is ( ).",
-      "options": ["(2, 5)", "(−∞, 2] ∪ [5, +∞)", "[2, 5]", "(−∞, 2) ∪ (5, +∞)"],
+      "options": [
+        "(2, 5)",
+        "(−∞, 2] ∪ [5, +∞)",
+        "[2, 5]",
+        "(−∞, 2) ∪ (5, +∞)"
+      ],
       "correctAnswer": "[2, 5]",
       "explanation": "x² − 7x + 10 = (x − 2)(x − 5) ≤ 0, and the parabola opens upward, so the solution set is [2, 5].",
+      "steps": [
+        "Factor: x² − 7x + 10 = (x − 2)(x − 5)",
+        "Roots: x = 2 and x = 5, and the parabola opens upward",
+        "A product is ≤ 0 between the roots, so 2 ≤ x ≤ 5",
+        "The inequality is not strict, so the roots themselves are included: [2, 5]"
+      ],
       "commonMistake": "Excluding the endpoints even though the inequality is non-strict.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 50,
-      "tags": ["inequalities", "quadratic", "easy"],
-      "relatedQuestionIds": ["m1-003", "m3-003"]
+      "tags": [
+        "inequalities",
+        "quadratic",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-003",
+        "m3-003"
+      ]
     },
     {
       "id": "pr-sets-004",
@@ -261,14 +471,26 @@
       "concept": "Strict rational inequality",
       "questionPattern": "rational_inequality_solution_set",
       "question": "The solution set of the inequality (x − 4)/(x + 1) < 0 is ( ).",
-      "options": ["[−1, 4]", "(−∞, −1) ∪ (4, +∞)", "(−4, 1)", "(−1, 4)"],
+      "options": [
+        "[−1, 4]",
+        "(−∞, −1) ∪ (4, +∞)",
+        "(−4, 1)",
+        "(−1, 4)"
+      ],
       "correctAnswer": "(−1, 4)",
       "explanation": "The critical values are x = 4 and x = −1. Testing x = 0 gives a negative value, so the solution set is (−1, 4), with both endpoints excluded.",
       "commonMistake": "Including the endpoints although the inequality is strict and x = −1 is undefined.",
       "mistakeType": "concept_gap",
       "estimatedTime": 70,
-      "tags": ["inequalities", "rational", "medium"],
-      "relatedQuestionIds": ["m1-011", "m2-011"]
+      "tags": [
+        "inequalities",
+        "rational",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-011",
+        "m2-011"
+      ]
     },
     {
       "id": "pr-sets-005",
@@ -280,14 +502,26 @@
       "concept": "Monotonicity of exponential functions",
       "questionPattern": "which_inequality_true",
       "question": "Which of the following inequalities is correct? ( )",
-      "options": ["7^0.2 > 7^0.5", "0.6^−2 > 0.6^−4", "0.6^4 < 0.6^2", "7^−1 > 7^0"],
+      "options": [
+        "7^0.2 > 7^0.5",
+        "0.6^−2 > 0.6^−4",
+        "0.6^4 < 0.6^2",
+        "7^−1 > 7^0"
+      ],
       "correctAnswer": "0.6^4 < 0.6^2",
       "explanation": "For a base less than 1 the exponential function is decreasing, so a larger exponent gives a smaller value. Since 4 > 2, we get 0.6^4 < 0.6^2.",
       "commonMistake": "Applying the increasing-base rule to the base 0.6.",
       "mistakeType": "concept_gap",
       "estimatedTime": 70,
-      "tags": ["inequalities", "exponential", "medium"],
-      "relatedQuestionIds": ["m1-010", "m2-010"]
+      "tags": [
+        "inequalities",
+        "exponential",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-010",
+        "m2-010"
+      ]
     },
     {
       "id": "pr-sets-006",
@@ -299,14 +533,31 @@
       "concept": "Multiplication by a negative number reverses an inequality",
       "questionPattern": "which_inequality_property_true",
       "question": "Given real numbers a and b with a > b and a real number c < 0, which of the following is correct? ( )",
-      "options": ["ac > bc", "ac < bc", "ac = bc", "Cannot be determined"],
+      "options": [
+        "ac > bc",
+        "ac < bc",
+        "ac = bc",
+        "Cannot be determined"
+      ],
       "correctAnswer": "ac < bc",
       "explanation": "Multiplying both sides of an inequality by a negative number reverses its direction, so ac < bc.",
+      "steps": [
+        "Given a > b and c < 0",
+        "Multiplying an inequality by a negative number reverses its direction",
+        "So ac < bc"
+      ],
       "commonMistake": "Preserving the direction of the inequality when multiplying by a negative number.",
       "mistakeType": "concept_gap",
       "estimatedTime": 65,
-      "tags": ["inequalities", "properties", "medium"],
-      "relatedQuestionIds": ["m1-021", "m2-021"]
+      "tags": [
+        "inequalities",
+        "properties",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-021",
+        "m2-021"
+      ]
     },
     {
       "id": "pr-sets-007",
@@ -318,14 +569,32 @@
       "concept": "Union of intervals",
       "questionPattern": "interval_union",
       "question": "Let A = {x | −1 ≤ x < 3} and B = {x | 0 < x ≤ 4}. Then A ∪ B = ( ).",
-      "options": ["[−1, 4]", "(0, 3)", "[−1, 4)", "(−1, 4]"],
+      "options": [
+        "[−1, 4]",
+        "(0, 3)",
+        "[−1, 4)",
+        "(−1, 4]"
+      ],
       "correctAnswer": "[−1, 4]",
       "explanation": "The union covers everything from the smallest point −1 (included) to the largest point 4 (included), and the intervals overlap, so A ∪ B = [−1, 4].",
+      "steps": [
+        "A = [−1, 3) and B = (0, 4]",
+        "The intervals overlap, because 0 < 3",
+        "The union runs from the smallest left end (−1) to the largest right end (4)",
+        "−1 is in A and 4 is in B, so both ends are included: A ∪ B = [−1, 4]"
+      ],
       "commonMistake": "Leaving a gap between the intervals instead of merging them.",
       "mistakeType": "concept_gap",
       "estimatedTime": 50,
-      "tags": ["sets", "intervals", "easy"],
-      "relatedQuestionIds": ["m1-002", "m3-002"]
+      "tags": [
+        "sets",
+        "intervals",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-002",
+        "m3-002"
+      ]
     },
     {
       "id": "pr-sets-008",
@@ -337,14 +606,26 @@
       "concept": "Quadratic inequality with a leading coefficient greater than 1",
       "questionPattern": "quadratic_inequality_solution_set",
       "question": "The solution set of the inequality 2x² − 7x + 3 < 0 is ( ).",
-      "options": ["[1/2, 3]", "(−∞, 1/2) ∪ (3, +∞)", "(3, 1/2)", "(1/2, 3)"],
+      "options": [
+        "[1/2, 3]",
+        "(−∞, 1/2) ∪ (3, +∞)",
+        "(3, 1/2)",
+        "(1/2, 3)"
+      ],
       "correctAnswer": "(1/2, 3)",
       "explanation": "2x² − 7x + 3 = (2x − 1)(x − 3), with roots 1/2 and 3. The parabola opens upward, so the expression is negative strictly between the roots: (1/2, 3).",
       "commonMistake": "Including the endpoints although the inequality is strict.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 70,
-      "tags": ["inequalities", "quadratic", "medium"],
-      "relatedQuestionIds": ["m1-003", "m2-003"]
+      "tags": [
+        "inequalities",
+        "quadratic",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-003",
+        "m2-003"
+      ]
     },
     {
       "id": "pr-sets-010",
@@ -356,14 +637,27 @@
       "concept": "Order properties of real numbers",
       "questionPattern": "inequality_order_property",
       "question": "If a and b are real numbers with a < b < 0, then ( ).",
-      "options": ["a² < b²", "a² > b²", "a² = b²", "The relation between a² and b² cannot be determined"],
+      "options": [
+        "a² < b²",
+        "a² > b²",
+        "a² = b²",
+        "The relation between a² and b² cannot be determined"
+      ],
       "correctAnswer": "a² > b²",
       "explanation": "Both numbers are negative, and a < b < 0 means that a is farther from zero, i.e. |a| > |b|. Squaring keeps the absolute values, so a² = |a|² > |b|² = b². For example a = −3 and b = −1 give 9 > 1.",
       "commonMistake": "Assuming that squaring preserves the order a < b.",
       "mistakeType": "concept_gap",
       "estimatedTime": 65,
-      "tags": ["inequalities", "order-properties", "medium"],
-      "relatedQuestionIds": ["m1-021", "m2-021", "m3-006"]
+      "tags": [
+        "inequalities",
+        "order-properties",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-021",
+        "m2-021",
+        "m3-006"
+      ]
     },
     {
       "id": "pr-sets-011",
@@ -375,14 +669,27 @@
       "concept": "Monotonicity of exponential functions",
       "questionPattern": "which_inequality_true",
       "question": "Which of the following inequalities is correct? ( )",
-      "options": ["3^−0.4 > 3^0.4", "0.8^3 < 0.8^5", "0.8^5 < 0.8^3", "3^0.6 > 3^0.9"],
+      "options": [
+        "3^−0.4 > 3^0.4",
+        "0.8^3 < 0.8^5",
+        "0.8^5 < 0.8^3",
+        "3^0.6 > 3^0.9"
+      ],
       "correctAnswer": "0.8^5 < 0.8^3",
       "explanation": "For a base between 0 and 1 the exponential function is decreasing, so a larger exponent gives a smaller value. Since 5 > 3, we get 0.8^5 < 0.8^3. A base greater than 1 behaves in the opposite way, which is why 3^−0.4 > 3^0.4 and 3^0.6 > 3^0.9 are both false.",
       "commonMistake": "Applying the increasing-base rule to the base 0.8.",
       "mistakeType": "concept_gap",
       "estimatedTime": 70,
-      "tags": ["inequalities", "exponential", "medium"],
-      "relatedQuestionIds": ["m1-010", "m2-010", "m3-005"]
+      "tags": [
+        "inequalities",
+        "exponential",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-010",
+        "m2-010",
+        "m3-005"
+      ]
     },
     {
       "id": "pr-fn-001",
@@ -394,14 +701,26 @@
       "concept": "Domain with a square root and an excluded point",
       "questionPattern": "domain_of_function",
       "question": "The domain of the function f(x) = √(4 − x²)/(x − 1) is ( ).",
-      "options": ["[−2, 2]", "[−2, 1) ∪ (1, 2]", "(−2, 2)", "[−2, 1] ∪ [1, 2]"],
+      "options": [
+        "[−2, 2]",
+        "[−2, 1) ∪ (1, 2]",
+        "(−2, 2)",
+        "[−2, 1] ∪ [1, 2]"
+      ],
       "correctAnswer": "[−2, 1) ∪ (1, 2]",
       "explanation": "The radicand needs 4 − x² ≥ 0, i.e. −2 ≤ x ≤ 2. The denominator needs x ≠ 1, giving [−2, 1) ∪ (1, 2].",
       "commonMistake": "Forgetting to exclude x = 1 where the denominator vanishes.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 70,
-      "tags": ["functions", "domain", "medium"],
-      "relatedQuestionIds": ["m1-004", "m2-004"]
+      "tags": [
+        "functions",
+        "domain",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-004",
+        "m2-004"
+      ]
     },
     {
       "id": "pr-fn-002",
@@ -413,14 +732,26 @@
       "concept": "Odd functions satisfy f(−x) = −f(x)",
       "questionPattern": "identify_odd_function",
       "question": "Which of the following functions is an odd function? ( )",
-      "options": ["f(x) = x⁴ + 1", "f(x) = cos x", "f(x) = 1/x²", "f(x) = x³ + x"],
+      "options": [
+        "f(x) = x⁴ + 1",
+        "f(x) = cos x",
+        "f(x) = 1/x²",
+        "f(x) = x³ + x"
+      ],
       "correctAnswer": "f(x) = x³ + x",
       "explanation": "f(−x) = −x³ − x = −(x³ + x) = −f(x), so f(x) = x³ + x is odd. The others are even.",
       "commonMistake": "Selecting an even function such as 1/x².",
       "mistakeType": "concept_gap",
       "estimatedTime": 40,
-      "tags": ["functions", "parity", "easy"],
-      "relatedQuestionIds": ["m1-007", "m3-008"]
+      "tags": [
+        "functions",
+        "parity",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-007",
+        "m3-008"
+      ]
     },
     {
       "id": "pr-fn-003",
@@ -432,14 +763,31 @@
       "concept": "Inverse of a linear function",
       "questionPattern": "inverse_function_linear",
       "question": "The inverse function of y = 2x − 5 is ( ).",
-      "options": ["y = (x − 5)/2", "y = (x + 5)/2", "y = 2x + 5", "y = (5 − x)/2"],
+      "options": [
+        "y = (x − 5)/2",
+        "y = (x + 5)/2",
+        "y = 2x + 5",
+        "y = (5 − x)/2"
+      ],
       "correctAnswer": "y = (x + 5)/2",
       "explanation": "From y = 2x − 5 we get x = (y + 5)/2, so the inverse is y = (x + 5)/2.",
+      "steps": [
+        "Start from y = 2x − 5",
+        "Make x the subject: x = (y + 5)/2",
+        "Swap the names of the variables: y = (x + 5)/2"
+      ],
       "commonMistake": "Subtracting 5 instead of adding it when isolating x.",
       "mistakeType": "calculation_error",
       "estimatedTime": 50,
-      "tags": ["functions", "inverse", "easy"],
-      "relatedQuestionIds": ["m1-008", "m2-008"]
+      "tags": [
+        "functions",
+        "inverse",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-008",
+        "m2-008"
+      ]
     },
     {
       "id": "pr-fn-004",
@@ -451,14 +799,26 @@
       "concept": "Linear functions with negative slope are decreasing",
       "questionPattern": "which_function_decreasing_on_R",
       "question": "Which of the following functions is decreasing on (−∞, +∞)? ( )",
-      "options": ["y = x³", "y = |x|", "y = −5x + 2", "y = 2^x"],
+      "options": [
+        "y = x³",
+        "y = |x|",
+        "y = −5x + 2",
+        "y = 2^x"
+      ],
       "correctAnswer": "y = −5x + 2",
       "explanation": "A linear function y = kx + b is decreasing on the whole real line when k < 0. Here k = −5.",
       "commonMistake": "Choosing |x|, which is not monotonic on the whole line.",
       "mistakeType": "logical_error",
       "estimatedTime": 45,
-      "tags": ["functions", "monotonicity", "easy"],
-      "relatedQuestionIds": ["m1-009", "m3-010"]
+      "tags": [
+        "functions",
+        "monotonicity",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-009",
+        "m3-010"
+      ]
     },
     {
       "id": "pr-fn-005",
@@ -470,14 +830,26 @@
       "concept": "Value of cosine at a reducible angle",
       "questionPattern": "trig_value_special_angle",
       "question": "The value of cos 150° is ( ).",
-      "options": ["1/2", "−√3/2", "√3/2", "−1/2"],
+      "options": [
+        "1/2",
+        "−√3/2",
+        "√3/2",
+        "−1/2"
+      ],
       "correctAnswer": "−√3/2",
       "explanation": "cos 150° = cos(180° − 30°) = −cos 30° = −√3/2. The angle lies in the second quadrant, where cosine is negative.",
       "commonMistake": "Answering −1/2 by confusing the sine and cosine of 30°.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 40,
-      "tags": ["trigonometry", "special-angles", "easy"],
-      "relatedQuestionIds": ["m1-006", "m2-006"]
+      "tags": [
+        "trigonometry",
+        "special-angles",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-006",
+        "m2-006"
+      ]
     },
     {
       "id": "pr-fn-006",
@@ -489,14 +861,26 @@
       "concept": "Determining cosine from sine and quadrant",
       "questionPattern": "trig_ratio_from_quadrant",
       "question": "Given sin α = −5/13 and α lies in the fourth quadrant, then cos α = ( ).",
-      "options": ["−12/13", "5/13", "12/13", "−5/13"],
+      "options": [
+        "−12/13",
+        "5/13",
+        "12/13",
+        "−5/13"
+      ],
       "correctAnswer": "12/13",
       "explanation": "cos²α = 1 − sin²α = 1 − 25/169 = 144/169, so |cos α| = 12/13. In the fourth quadrant cosine is positive, hence cos α = 12/13.",
       "commonMistake": "Making cos α negative because sin α is negative.",
       "mistakeType": "logical_error",
       "estimatedTime": 60,
-      "tags": ["trigonometry", "quadrants", "medium"],
-      "relatedQuestionIds": ["m1-015", "m2-015"]
+      "tags": [
+        "trigonometry",
+        "quadrants",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-015",
+        "m2-015"
+      ]
     },
     {
       "id": "pr-fn-007",
@@ -508,14 +892,26 @@
       "concept": "Reduction formulas",
       "questionPattern": "reduction_formula_correct",
       "question": "Which of the following expressions is correct? ( )",
-      "options": ["sin(π + α) = sin α", "cos(π − α) = cos α", "sin(−α) = sin α", "cos(−α) = cos α"],
+      "options": [
+        "sin(π + α) = sin α",
+        "cos(π − α) = cos α",
+        "sin(−α) = sin α",
+        "cos(−α) = cos α"
+      ],
       "correctAnswer": "cos(−α) = cos α",
       "explanation": "Cosine is even, so cos(−α) = cos α. The others are wrong: sin(π + α) = −sin α, cos(π − α) = −cos α, and sin(−α) = −sin α.",
       "commonMistake": "Forgetting that sine is odd, so sin(−α) = −sin α.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 70,
-      "tags": ["trigonometry", "reduction", "medium"],
-      "relatedQuestionIds": ["m1-035", "m3-024"]
+      "tags": [
+        "trigonometry",
+        "reduction",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-035",
+        "m3-024"
+      ]
     },
     {
       "id": "pr-fn-008",
@@ -527,14 +923,31 @@
       "concept": "Double-angle formula for cosine",
       "questionPattern": "double_angle_cosine",
       "question": "If sin α = 1/2, then cos 2α = ( ).",
-      "options": ["1/2", "0", "3/4", "−1/2"],
+      "options": [
+        "1/2",
+        "0",
+        "3/4",
+        "−1/2"
+      ],
       "correctAnswer": "1/2",
       "explanation": "cos 2α = 1 − 2sin²α = 1 − 2 · (1/4) = 1 − 1/2 = 1/2.",
+      "steps": [
+        "cos 2α = 1 − 2sin²α",
+        "sin²α = (1/2)² = 1/4",
+        "cos 2α = 1 − 2 · (1/4) = 1 − 1/2 = 1/2"
+      ],
       "commonMistake": "Using cos 2α = 2cos α instead of 1 − 2sin²α.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 60,
-      "tags": ["trigonometry", "double-angle", "medium"],
-      "relatedQuestionIds": ["m1-023", "m2-023"]
+      "tags": [
+        "trigonometry",
+        "double-angle",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-023",
+        "m2-023"
+      ]
     },
     {
       "id": "pr-fn-023",
@@ -546,14 +959,28 @@
       "concept": "Sine of a sum with a quadrant-determined cosine",
       "questionPattern": "trig_sum_formula_quadrant",
       "question": "Given sin α = 3/5 and π/2 < α < π, the value of sin(α + π/3) is ( ).",
-      "options": ["(3 − 4√3)/10", "(3 + 4√3)/10", "(4√3 − 3)/10", "(3 − 4√3)/5"],
+      "options": [
+        "(3 − 4√3)/10",
+        "(3 + 4√3)/10",
+        "(4√3 − 3)/10",
+        "(3 − 4√3)/5"
+      ],
       "correctAnswer": "(3 − 4√3)/10",
       "explanation": "The angle lies in the second quadrant, where the cosine is negative, so cos α = −4/5. Then sin(α + π/3) = sin α cos(π/3) + cos α sin(π/3) = (3/5)(1/2) − (4/5)(√3/2) = (3 − 4√3)/10.",
       "commonMistake": "Taking cos α = +4/5 and ignoring the quadrant.",
       "mistakeType": "concept_gap",
       "estimatedTime": 100,
-      "tags": ["trigonometry", "sum-formula", "quadrant", "hard"],
-      "relatedQuestionIds": ["m1-032", "m2-032", "m3-027"]
+      "tags": [
+        "trigonometry",
+        "sum-formula",
+        "quadrant",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "m1-032",
+        "m2-032",
+        "m3-027"
+      ]
     },
     {
       "id": "pr-fn-024",
@@ -565,14 +992,27 @@
       "concept": "Reduction formulas",
       "questionPattern": "reduction_formula_correct",
       "question": "Which of the following expressions is correct? ( )",
-      "options": ["sin(π − α) = −sin α", "sin(π − α) = sin α", "cos(π + α) = cos α", "tan(π − α) = tan α"],
+      "options": [
+        "sin(π − α) = −sin α",
+        "sin(π − α) = sin α",
+        "cos(π + α) = cos α",
+        "tan(π − α) = tan α"
+      ],
       "correctAnswer": "sin(π − α) = sin α",
       "explanation": "The supplementary-angle formula gives sin(π − α) = sin α. The other statements are wrong: cos(π + α) = −cos α and tan(π − α) = −tan α, because tangent changes sign under this reduction.",
       "commonMistake": "Keeping the sign of the tangent when reducing tan(π − α).",
       "mistakeType": "wrong_formula",
       "estimatedTime": 70,
-      "tags": ["trigonometry", "reduction-formulas", "medium"],
-      "relatedQuestionIds": ["m1-035", "m2-035", "m3-024"]
+      "tags": [
+        "trigonometry",
+        "reduction-formulas",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-035",
+        "m2-035",
+        "m3-024"
+      ]
     },
     {
       "id": "pr-fn-009",
@@ -584,14 +1024,32 @@
       "concept": "Half-angle formula for cosine",
       "questionPattern": "half_angle_cosine",
       "question": "Given cos α = 3/5 and 0 < α < π/2, the value of cos(α/2) is ( ).",
-      "options": ["√5/5", "2√5/5", "−2√5/5", "√5"],
+      "options": [
+        "√5/5",
+        "2√5/5",
+        "−2√5/5",
+        "√5"
+      ],
       "correctAnswer": "2√5/5",
       "explanation": "cos(α/2) = √((1 + cos α)/2) = √((1 + 3/5)/2) = √(4/5) = 2√5/5, taking the positive root because α/2 is acute.",
+      "steps": [
+        "Half-angle formula: cos(α/2) = √((1 + cos α)/2)",
+        "Substitute cos α = 3/5: √((1 + 3/5)/2) = √((8/5)/2) = √(4/5)",
+        "√(4/5) = 2/√5 = 2√5/5",
+        "α/2 is acute, so the positive root is the one to take"
+      ],
       "commonMistake": "Choosing the negative root although α/2 is in the first quadrant.",
       "mistakeType": "logical_error",
       "estimatedTime": 85,
-      "tags": ["trigonometry", "half-angle", "hard"],
-      "relatedQuestionIds": ["m1-037", "m2-037"]
+      "tags": [
+        "trigonometry",
+        "half-angle",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "m1-037",
+        "m2-037"
+      ]
     },
     {
       "id": "pr-fn-010",
@@ -603,14 +1061,31 @@
       "concept": "Homogeneous trigonometric expression",
       "questionPattern": "trig_homogeneous_ratio",
       "question": "If tan α = 3, then (sin α + cos α)/(sin α − cos α) = ( ).",
-      "options": ["1/2", "−2", "2", "4"],
+      "options": [
+        "1/2",
+        "−2",
+        "2",
+        "4"
+      ],
       "correctAnswer": "2",
       "explanation": "Divide numerator and denominator by cos α: (tan α + 1)/(tan α − 1) = (3 + 1)/(3 − 1) = 2.",
+      "steps": [
+        "Divide numerator and denominator by cos α: (tan α + 1)/(tan α − 1)",
+        "Substitute tan α = 3: (3 + 1)/(3 − 1)",
+        "= 4/2 = 2"
+      ],
       "commonMistake": "Not dividing both terms by cos α.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 70,
-      "tags": ["trigonometry", "identities", "medium"],
-      "relatedQuestionIds": ["m1-019", "m3-019"]
+      "tags": [
+        "trigonometry",
+        "identities",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-019",
+        "m3-019"
+      ]
     },
     {
       "id": "pr-fn-011",
@@ -622,14 +1097,26 @@
       "concept": "Sine of a sum with an acute angle",
       "questionPattern": "trig_sum_formula",
       "question": "Given sin α = 5/13 and 0 < α < π/2, the value of sin(α + π/6) is ( ).",
-      "options": ["(12√3 + 5)/26", "(5√3 − 12)/26", "(5√3 + 12)/13", "(5√3 + 12)/26"],
+      "options": [
+        "(12√3 + 5)/26",
+        "(5√3 − 12)/26",
+        "(5√3 + 12)/13",
+        "(5√3 + 12)/26"
+      ],
       "correctAnswer": "(5√3 + 12)/26",
       "explanation": "Since α is acute, cos α = 12/13. Then sin(α + π/6) = sin α cos(π/6) + cos α sin(π/6) = (5/13)(√3/2) + (12/13)(1/2) = (5√3 + 12)/26.",
       "commonMistake": "Using the difference formula and subtracting the second term.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 95,
-      "tags": ["trigonometry", "sum-formula", "hard"],
-      "relatedQuestionIds": ["m1-032", "m3-027"]
+      "tags": [
+        "trigonometry",
+        "sum-formula",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "m1-032",
+        "m3-027"
+      ]
     },
     {
       "id": "pr-fn-012",
@@ -641,14 +1128,31 @@
       "concept": "Evaluation of logarithms",
       "questionPattern": "logarithm_computation",
       "question": "The value of log₂ 16 + log₃ 9 is ( ).",
-      "options": ["6", "5", "8", "1"],
+      "options": [
+        "6",
+        "5",
+        "8",
+        "1"
+      ],
       "correctAnswer": "6",
       "explanation": "log₂ 16 = log₂ 2⁴ = 4 and log₃ 9 = log₃ 3² = 2, so the sum is 4 + 2 = 6.",
+      "steps": [
+        "log₂ 16 = log₂ 2⁴ = 4",
+        "log₃ 9 = log₃ 3² = 2",
+        "Sum: 4 + 2 = 6"
+      ],
       "commonMistake": "Multiplying 16 and 9 instead of adding the exponents.",
       "mistakeType": "calculation_error",
       "estimatedTime": 45,
-      "tags": ["functions", "logarithm", "easy"],
-      "relatedQuestionIds": ["m1-026", "m2-026"]
+      "tags": [
+        "functions",
+        "logarithm",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-026",
+        "m2-026"
+      ]
     },
     {
       "id": "pr-fn-013",
@@ -660,14 +1164,26 @@
       "concept": "Comparing logarithms with the same base",
       "questionPattern": "compare_log_values",
       "question": "Given a = log₃ 4, b = log₃ 5 and c = 1, the relationship among a, b and c is ( ).",
-      "options": ["a < b < c", "b < a < c", "c < b < a", "c < a < b"],
+      "options": [
+        "a < b < c",
+        "b < a < c",
+        "c < b < a",
+        "c < a < b"
+      ],
       "correctAnswer": "c < a < b",
       "explanation": "The base 3 is greater than 1, so the logarithm is increasing: from 4 < 5 we get a < b. Also a = log₃ 4 > log₃ 3 = 1 = c. Hence c < a < b.",
       "commonMistake": "Assuming log₃ 4 < 1 without comparing with log₃ 3.",
       "mistakeType": "logical_error",
       "estimatedTime": 85,
-      "tags": ["functions", "logarithm", "hard"],
-      "relatedQuestionIds": ["m1-040", "m2-040"]
+      "tags": [
+        "functions",
+        "logarithm",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "m1-040",
+        "m2-040"
+      ]
     },
     {
       "id": "pr-fn-014",
@@ -679,14 +1195,26 @@
       "concept": "Identical functions require equal domains and rules",
       "questionPattern": "identical_functions_pair",
       "question": "In which of the following pairs are the two functions identical? ( )",
-      "options": ["y = x and y = |x|", "y = |x| and y = √(x²)", "y = x and y = (√x)²", "y = x² and y = x³/x"],
+      "options": [
+        "y = x and y = |x|",
+        "y = |x| and y = √(x²)",
+        "y = x and y = (√x)²",
+        "y = x² and y = x³/x"
+      ],
       "correctAnswer": "y = |x| and y = √(x²)",
       "explanation": "For all real x, √(x²) = |x| and both functions have domain R, so they are identical. In the other pairs the rules or domains differ.",
       "commonMistake": "Treating y = x and y = (√x)² as identical despite different domains.",
       "mistakeType": "concept_gap",
       "estimatedTime": 75,
-      "tags": ["functions", "equality", "medium"],
-      "relatedQuestionIds": ["m1-033", "m3-023"]
+      "tags": [
+        "functions",
+        "equality",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-033",
+        "m3-023"
+      ]
     },
     {
       "id": "pr-fn-015",
@@ -698,14 +1226,26 @@
       "concept": "Monotonicity of power and logarithmic functions",
       "questionPattern": "which_function_increasing",
       "question": "Which of the following functions is increasing on its domain? ( )",
-      "options": ["y = −x³", "y = (1/3)^x", "y = x^(1/3)", "y = log_{1/3} x"],
+      "options": [
+        "y = −x³",
+        "y = (1/3)^x",
+        "y = x^(1/3)",
+        "y = log_{1/3} x"
+      ],
       "correctAnswer": "y = x^(1/3)",
       "explanation": "The function y = x^(1/3) is increasing on R. The functions (1/3)^x and log_{1/3} x decrease because their bases are less than 1, and −x³ decreases.",
       "commonMistake": "Assuming every logarithm increases regardless of its base.",
       "mistakeType": "concept_gap",
       "estimatedTime": 60,
-      "tags": ["functions", "monotonicity", "medium"],
-      "relatedQuestionIds": ["m2-009", "m3-010"]
+      "tags": [
+        "functions",
+        "monotonicity",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m2-009",
+        "m3-010"
+      ]
     },
     {
       "id": "pr-fn-016",
@@ -717,14 +1257,26 @@
       "concept": "Properties of the cosine function",
       "questionPattern": "trig_function_properties_incorrect",
       "question": "Regarding the function y = cos x, which of the following statements is incorrect? ( )",
-      "options": ["It is increasing on (0, π).", "Its minimum value is −1.", "It is an even function.", "Its period is 2π."],
+      "options": [
+        "It is increasing on (0, π).",
+        "Its minimum value is −1.",
+        "It is an even function.",
+        "Its period is 2π."
+      ],
       "correctAnswer": "It is increasing on (0, π).",
       "explanation": "Cosine is decreasing on (0, π), so that statement is incorrect. The other statements are true.",
       "commonMistake": "Reading the question as ‘which is correct’ and picking a true statement.",
       "mistakeType": "misread_question",
       "estimatedTime": 60,
-      "tags": ["trigonometry", "properties", "medium"],
-      "relatedQuestionIds": ["m1-027", "m2-036"]
+      "tags": [
+        "trigonometry",
+        "properties",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-027",
+        "m2-036"
+      ]
     },
     {
       "id": "pr-fn-017",
@@ -736,15 +1288,31 @@
       "concept": "General term of an arithmetic sequence",
       "questionPattern": "arithmetic_sequence_nth_term",
       "question": "An arithmetic sequence {aₙ} has a₁ = 6 and common difference d = 4. Then a₇ = ( ).",
-      "options": ["24", "30", "34", "28"],
+      "options": [
+        "24",
+        "30",
+        "34",
+        "28"
+      ],
       "correctAnswer": "30",
-      "optionRationales": {"24": "That is a₁ + 3d = 6 + 12, i.e. only three steps; the index 7 needs 6d = 24 on top of a₁.", "34": "That would be a₁ + 7d = 6 + 28 — one step too many, since the first term is not preceded by a difference.", "28": "This is just the total increase 7d = 28, forgetting to add the first term a₁ = 6."},
+      "optionRationales": {
+        "24": "That is a₁ + 3d = 6 + 12, i.e. only three steps; the index 7 needs 6d = 24 on top of a₁.",
+        "34": "That would be a₁ + 7d = 6 + 28 — one step too many, since the first term is not preceded by a difference.",
+        "28": "This is just the total increase 7d = 28, forgetting to add the first term a₁ = 6."
+      },
       "explanation": "An arithmetic sequence adds the common difference once per step: a₇ = a₁ + (7 − 1)d = 6 + 6 · 4 = 6 + 24 = 30. The number of steps is always one less than the index of the term.",
       "commonMistake": "Using 7d = 28 instead of 6d = 24.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 45,
-      "tags": ["sequences", "arithmetic", "easy"],
-      "relatedQuestionIds": ["m1-013", "m3-013"]
+      "tags": [
+        "sequences",
+        "arithmetic",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-013",
+        "m3-013"
+      ]
     },
     {
       "id": "pr-fn-018",
@@ -756,14 +1324,27 @@
       "concept": "Sum of an arithmetic sequence",
       "questionPattern": "arithmetic_sequence_sum",
       "question": "For an arithmetic sequence {aₙ}, a₁ = 3 and d = 2. Then the sum of the first 10 terms, S₁₀, is ( ).",
-      "options": ["120", "110", "130", "100"],
+      "options": [
+        "120",
+        "110",
+        "130",
+        "100"
+      ],
       "correctAnswer": "120",
       "explanation": "S₁₀ = 10/2 · (2a₁ + 9d) = 5 · (6 + 18) = 5 · 24 = 120.",
       "commonMistake": "Using n instead of (n − 1) in the formula.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 65,
-      "tags": ["sequences", "arithmetic", "sum", "medium"],
-      "relatedQuestionIds": ["m3-028", "m1-045"]
+      "tags": [
+        "sequences",
+        "arithmetic",
+        "sum",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m3-028",
+        "m1-045"
+      ]
     },
     {
       "id": "pr-fn-019",
@@ -775,15 +1356,31 @@
       "concept": "General term of an alternating geometric sequence",
       "questionPattern": "geometric_sequence_nth_term",
       "question": "For a geometric sequence {aₙ} with a₁ = 3 and common ratio q = −2, the fourth term a₄ is ( ).",
-      "options": ["24", "16", "−12", "−24"],
+      "options": [
+        "24",
+        "16",
+        "−12",
+        "−24"
+      ],
       "correctAnswer": "−24",
-      "optionRationales": {"24": "Magnitude is right but the sign is lost: (−2)³ = −8, and an odd power of a negative ratio stays negative.", "16": "That is the fourth power 2⁴; the fourth term uses the third power, 3 · (−2)³ = −24.", "−12": "That is 3 · (−4) = a₁q² with a sign slip; the fourth term needs q³ = −8."},
+      "optionRationales": {
+        "24": "Magnitude is right but the sign is lost: (−2)³ = −8, and an odd power of a negative ratio stays negative.",
+        "16": "That is the fourth power 2⁴; the fourth term uses the third power, 3 · (−2)³ = −24.",
+        "−12": "That is 3 · (−4) = a₁q² with a sign slip; the fourth term needs q³ = −8."
+      },
       "explanation": "For a geometric sequence aₙ = a₁q^(n−1), so a₄ = 3 · (−2)³ = 3 · (−8) = −24. The odd power keeps the negative sign of the common ratio.",
       "commonMistake": "Dropping the sign and reporting +24.",
       "mistakeType": "calculation_error",
       "estimatedTime": 60,
-      "tags": ["sequences", "geometric", "medium"],
-      "relatedQuestionIds": ["m1-020", "m3-017"]
+      "tags": [
+        "sequences",
+        "geometric",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-020",
+        "m3-017"
+      ]
     },
     {
       "id": "pr-fn-020",
@@ -795,14 +1392,31 @@
       "concept": "Common ratio of a geometric sequence",
       "questionPattern": "geometric_sequence_ratio",
       "question": "If {aₙ} is a geometric sequence with a₁ = 4 and a₃ = 36, and all terms are positive, then the common ratio q = ( ).",
-      "options": ["9", "6", "3", "±3"],
+      "options": [
+        "9",
+        "6",
+        "3",
+        "±3"
+      ],
       "correctAnswer": "3",
       "explanation": "a₃ = a₁q², so 36 = 4q², giving q² = 9 and q = 3 (positive).",
+      "steps": [
+        "a₃ = a₁q², so 36 = 4q²",
+        "This gives q² = 9, hence q = 3 or q = −3",
+        "All terms are positive, so the common ratio is q = 3"
+      ],
       "commonMistake": "Reporting q = 9 without taking the square root.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 60,
-      "tags": ["sequences", "geometric", "medium"],
-      "relatedQuestionIds": ["m3-015", "m2-015"]
+      "tags": [
+        "sequences",
+        "geometric",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m3-015",
+        "m2-015"
+      ]
     },
     {
       "id": "pr-fn-021",
@@ -814,14 +1428,27 @@
       "concept": "Sum of a geometric sequence",
       "questionPattern": "geometric_sequence_sum",
       "question": "For a geometric sequence {aₙ}, a₁ = 1 and q = 3. Then the sum of the first 4 terms, S₄, is ( ).",
-      "options": ["27", "40", "81", "120"],
+      "options": [
+        "27",
+        "40",
+        "81",
+        "120"
+      ],
       "correctAnswer": "40",
       "explanation": "S₄ = a₁(q⁴ − 1)/(q − 1) = (81 − 1)/2 = 40. Direct addition: 1 + 3 + 9 + 27 = 40.",
       "commonMistake": "Reporting the fourth term (27) instead of the sum.",
       "mistakeType": "misread_question",
       "estimatedTime": 65,
-      "tags": ["sequences", "geometric", "sum", "medium"],
-      "relatedQuestionIds": ["m3-029", "m2-045"]
+      "tags": [
+        "sequences",
+        "geometric",
+        "sum",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m3-029",
+        "m2-045"
+      ]
     },
     {
       "id": "pr-fn-022",
@@ -833,14 +1460,26 @@
       "concept": "First-order linear recurrence",
       "questionPattern": "recursive_sequence_term",
       "question": "A sequence {aₙ} satisfies a₁ = 1 and aₙ₊₁ = 2aₙ + 1. Then a₄ = ( ).",
-      "options": ["7", "9", "31", "15"],
+      "options": [
+        "7",
+        "9",
+        "31",
+        "15"
+      ],
       "correctAnswer": "15",
       "explanation": "a₂ = 2(1) + 1 = 3, a₃ = 2(3) + 1 = 7, a₄ = 2(7) + 1 = 15.",
       "commonMistake": "Stopping at a₃ = 7 and reporting it as a₄.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 65,
-      "tags": ["sequences", "recurrence", "medium"],
-      "relatedQuestionIds": ["m1-038", "m2-038"]
+      "tags": [
+        "sequences",
+        "recurrence",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-038",
+        "m2-038"
+      ]
     },
     {
       "id": "pr-geo-001",
@@ -852,14 +1491,26 @@
       "concept": "Points on the x-axis have zero y-coordinate",
       "questionPattern": "point_on_axis",
       "question": "If the point (2a, a + 3) lies on the x-axis, then its coordinates are ( ).",
-      "options": ["(6, 0)", "(0, −6)", "(−6, 0)", "(0, 6)"],
+      "options": [
+        "(6, 0)",
+        "(0, −6)",
+        "(−6, 0)",
+        "(0, 6)"
+      ],
       "correctAnswer": "(−6, 0)",
       "explanation": "On the x-axis the y-coordinate is 0, so a + 3 = 0 and a = −3. Then the x-coordinate is 2a = −6, giving (−6, 0).",
       "commonMistake": "Setting the x-coordinate to zero instead.",
       "mistakeType": "concept_gap",
       "estimatedTime": 45,
-      "tags": ["geometry", "quadrants", "easy"],
-      "relatedQuestionIds": ["m1-005", "m3-030"]
+      "tags": [
+        "geometry",
+        "quadrants",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-005",
+        "m3-030"
+      ]
     },
     {
       "id": "pr-geo-002",
@@ -871,14 +1522,26 @@
       "concept": "Distance formula",
       "questionPattern": "distance_between_two_points",
       "question": "The distance between the points (−2, 1) and (4, 9) is ( ).",
-      "options": ["√10", "10", "100", "14"],
+      "options": [
+        "√10",
+        "10",
+        "100",
+        "14"
+      ],
       "correctAnswer": "10",
       "explanation": "|PQ| = √((4 + 2)² + (9 − 1)²) = √(36 + 64) = √100 = 10.",
       "commonMistake": "Reporting the squared distance 100.",
       "mistakeType": "calculation_error",
       "estimatedTime": 50,
-      "tags": ["geometry", "distance", "medium"],
-      "relatedQuestionIds": ["m1-016", "m3-032"]
+      "tags": [
+        "geometry",
+        "distance",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-016",
+        "m3-032"
+      ]
     },
     {
       "id": "pr-geo-003",
@@ -890,14 +1553,31 @@
       "concept": "Midpoint of a segment",
       "questionPattern": "midpoint_of_segment",
       "question": "The midpoint of the segment joining (2, −3) and (6, 5) is ( ).",
-      "options": ["(4, 1)", "(8, 2)", "(2, 4)", "(−2, 1)"],
+      "options": [
+        "(4, 1)",
+        "(8, 2)",
+        "(2, 4)",
+        "(−2, 1)"
+      ],
       "correctAnswer": "(4, 1)",
       "explanation": "The midpoint is ((2 + 6)/2, (−3 + 5)/2) = (4, 1).",
+      "steps": [
+        "x-coordinate: (2 + 6)/2 = 4",
+        "y-coordinate: (−3 + 5)/2 = 1",
+        "Midpoint = (4, 1)"
+      ],
       "commonMistake": "Computing the differences instead of the averages.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 45,
-      "tags": ["geometry", "midpoint", "easy"],
-      "relatedQuestionIds": ["m3-043", "m1-016"]
+      "tags": [
+        "geometry",
+        "midpoint",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m3-043",
+        "m1-016"
+      ]
     },
     {
       "id": "pr-geo-004",
@@ -909,15 +1589,32 @@
       "concept": "Slope of a line through two points",
       "questionPattern": "slope_through_two_points",
       "question": "The slope of the line passing through (1, 2) and (4, 8) is ( ).",
-      "options": ["−2", "3", "1/2", "2"],
+      "options": [
+        "−2",
+        "3",
+        "1/2",
+        "2"
+      ],
       "correctAnswer": "2",
-      "optionRationales": {"−2": "Order of subtraction reversed in one place: (2 − 8)/(4 − 1) = −2, but the same order must be used above and below.", "3": "That is 6/2 — the denominator should be the x-difference (4 − 1) = 3.", "1/2": "The fraction is inverted: slope is Δy/Δx = 6/3, not 3/6."},
+      "optionRationales": {
+        "−2": "Order of subtraction reversed in one place: (2 − 8)/(4 − 1) = −2, but the same order must be used above and below.",
+        "3": "That is 6/2 — the denominator should be the x-difference (4 − 1) = 3.",
+        "1/2": "The fraction is inverted: slope is Δy/Δx = 6/3, not 3/6."
+      },
       "explanation": "Slope is the ratio of the changes: k = (8 − 2)/(4 − 1) = 6/3 = 2. Use the same point first in the numerator and in the denominator.",
       "commonMistake": "Reversing the subtraction order and getting −2.",
       "mistakeType": "calculation_error",
       "estimatedTime": 45,
-      "tags": ["geometry", "lines", "slope", "easy"],
-      "relatedQuestionIds": ["m3-031", "m1-014"]
+      "tags": [
+        "geometry",
+        "lines",
+        "slope",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m3-031",
+        "m1-014"
+      ]
     },
     {
       "id": "pr-geo-005",
@@ -929,14 +1626,31 @@
       "concept": "Line through the origin",
       "questionPattern": "line_equation_from_slope",
       "question": "The equation of the line passing through the origin with slope −3 is ( ).",
-      "options": ["y = 3x", "y = −3x + 1", "y = −3x", "y = −x/3"],
+      "options": [
+        "y = 3x",
+        "y = −3x + 1",
+        "y = −3x",
+        "y = −x/3"
+      ],
       "correctAnswer": "y = −3x",
       "explanation": "A line through the origin has the form y = kx; with k = −3 it is y = −3x.",
+      "steps": [
+        "A line through the origin has the form y = kx",
+        "The slope is k = −3",
+        "So the equation is y = −3x"
+      ],
       "commonMistake": "Adding a non-zero intercept.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 40,
-      "tags": ["geometry", "lines", "medium"],
-      "relatedQuestionIds": ["m1-017", "m2-017"]
+      "tags": [
+        "geometry",
+        "lines",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-017",
+        "m2-017"
+      ]
     },
     {
       "id": "pr-geo-006",
@@ -948,14 +1662,32 @@
       "concept": "Standard equation of a circle",
       "questionPattern": "circle_equation_from_center_radius",
       "question": "A circle has centre (2, −5) and radius 4. Its equation is ( ).",
-      "options": ["(x − 2)² + (y + 5)² = 16", "(x + 2)² + (y − 5)² = 16", "(x − 2)² + (y + 5)² = 4", "(x − 2)² + (y − 5)² = 16"],
+      "options": [
+        "(x − 2)² + (y + 5)² = 16",
+        "(x + 2)² + (y − 5)² = 16",
+        "(x − 2)² + (y + 5)² = 4",
+        "(x − 2)² + (y − 5)² = 16"
+      ],
       "correctAnswer": "(x − 2)² + (y + 5)² = 16",
       "explanation": "With centre (2, −5) and r = 4, the equation is (x − 2)² + (y + 5)² = 16.",
+      "steps": [
+        "A circle with centre (a, b) and radius r has the equation (x − a)² + (y − b)² = r²",
+        "a = 2 and b = −5, so the brackets are (x − 2)² and (y + 5)²",
+        "r² = 4² = 16",
+        "(x − 2)² + (y + 5)² = 16"
+      ],
       "commonMistake": "Writing (y − 5) instead of (y + 5) and using r instead of r².",
       "mistakeType": "wrong_formula",
       "estimatedTime": 55,
-      "tags": ["geometry", "circle", "medium"],
-      "relatedQuestionIds": ["m1-018", "m3-034"]
+      "tags": [
+        "geometry",
+        "circle",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-018",
+        "m3-034"
+      ]
     },
     {
       "id": "pr-geo-007",
@@ -967,14 +1699,32 @@
       "concept": "Completing the square for a circle",
       "questionPattern": "circle_centre_radius_from_general",
       "question": "The circle x² + y² + 2x − 6y + 1 = 0 has centre and radius ( ).",
-      "options": ["(1, −3), r = 3", "(−1, 3), r = 3", "(−1, 3), r = 9", "(2, −6), r = 3"],
+      "options": [
+        "(1, −3), r = 3",
+        "(−1, 3), r = 3",
+        "(−1, 3), r = 9",
+        "(2, −6), r = 3"
+      ],
       "correctAnswer": "(−1, 3), r = 3",
       "explanation": "Complete the squares: (x + 1)² + (y − 3)² = −1 + 1 + 9 = 9, so the centre is (−1, 3) and the radius is 3.",
+      "steps": [
+        "Group the terms: (x² + 2x) + (y² − 6y) = −1",
+        "Complete the squares: (x + 1)² − 1 + (y − 3)² − 9 = −1",
+        "Move the constants: (x + 1)² + (y − 3)² = 9",
+        "Centre (1, −3) read with the opposite signs: (−1, 3), and the radius is √9 = 3"
+      ],
       "commonMistake": "Reporting r² = 9 as the radius.",
       "mistakeType": "calculation_error",
       "estimatedTime": 80,
-      "tags": ["geometry", "circle", "medium"],
-      "relatedQuestionIds": ["m1-031", "m3-040"]
+      "tags": [
+        "geometry",
+        "circle",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-031",
+        "m3-040"
+      ]
     },
     {
       "id": "pr-geo-008",
@@ -986,14 +1736,31 @@
       "concept": "Directrix of a right-opening parabola",
       "questionPattern": "parabola_directrix",
       "question": "The equation of the directrix of the parabola y² = 8x is ( ).",
-      "options": ["x = 2", "y = −2", "x = −4", "x = −2"],
+      "options": [
+        "x = 2",
+        "y = −2",
+        "x = −4",
+        "x = −2"
+      ],
       "correctAnswer": "x = −2",
       "explanation": "Write y² = 2px with 2p = 8, so p = 4 and the directrix is x = −p/2 = −2.",
+      "steps": [
+        "Write the parabola as y² = 2px, so 2p = 8",
+        "p = 4",
+        "The directrix is x = −p/2 = −2"
+      ],
       "commonMistake": "Reporting p = 4 instead of p/2 = 2.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 65,
-      "tags": ["geometry", "parabola", "medium"],
-      "relatedQuestionIds": ["m2-039", "m3-046"]
+      "tags": [
+        "geometry",
+        "parabola",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m2-039",
+        "m3-046"
+      ]
     },
     {
       "id": "pr-geo-009",
@@ -1005,14 +1772,26 @@
       "concept": "Foci of an ellipse",
       "questionPattern": "ellipse_properties_foci",
       "question": "The foci of the ellipse x²/36 + y²/11 = 1 are ( ).",
-      "options": ["(±5, 0)", "(0, ±5)", "(±6, 0)", "(±√11, 0)"],
+      "options": [
+        "(±5, 0)",
+        "(0, ±5)",
+        "(±6, 0)",
+        "(±√11, 0)"
+      ],
       "correctAnswer": "(±5, 0)",
       "explanation": "a² = 36 and b² = 11, so c = √(36 − 11) = 5. The major axis is horizontal, so the foci are (±5, 0).",
       "commonMistake": "Placing the foci on the y-axis.",
       "mistakeType": "concept_gap",
       "estimatedTime": 70,
-      "tags": ["geometry", "ellipse", "medium"],
-      "relatedQuestionIds": ["m2-041", "m3-037"]
+      "tags": [
+        "geometry",
+        "ellipse",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m2-041",
+        "m3-037"
+      ]
     },
     {
       "id": "pr-geo-010",
@@ -1024,14 +1803,31 @@
       "concept": "Foci of a hyperbola",
       "questionPattern": "hyperbola_foci",
       "question": "The foci of the hyperbola x²/9 − y²/16 = 1 are ( ).",
-      "options": ["(0, ±5)", "(±4, 0)", "(±5, 0)", "(±7, 0)"],
+      "options": [
+        "(0, ±5)",
+        "(±4, 0)",
+        "(±5, 0)",
+        "(±7, 0)"
+      ],
       "correctAnswer": "(±5, 0)",
       "explanation": "a² = 9 and b² = 16, so c = √(9 + 16) = 5, giving foci (±5, 0).",
+      "steps": [
+        "x²/9 − y²/16 = 1 gives a² = 9 and b² = 16",
+        "For a hyperbola c² = a² + b² = 9 + 16 = 25, so c = 5",
+        "x²/9 is the positive term, so the transverse axis is along the x-axis and the foci are (±5, 0)"
+      ],
       "commonMistake": "Using c² = a² − b² as for an ellipse.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 70,
-      "tags": ["geometry", "hyperbola", "medium"],
-      "relatedQuestionIds": ["m1-025", "m3-038"]
+      "tags": [
+        "geometry",
+        "hyperbola",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-025",
+        "m3-038"
+      ]
     },
     {
       "id": "pr-geo-013",
@@ -1043,14 +1839,27 @@
       "concept": "Directrix of a downward parabola",
       "questionPattern": "parabola_directrix",
       "question": "The equation of the directrix of the parabola x² = −12y is ( ).",
-      "options": ["y = 3", "y = −3", "y = 6", "x = 3"],
+      "options": [
+        "y = 3",
+        "y = −3",
+        "y = 6",
+        "x = 3"
+      ],
       "correctAnswer": "y = 3",
       "explanation": "Write x² = 2py with 2p = −12, so p = −6. The directrix is y = −p/2 = 3, and the parabola opens downwards as its vertex is at the origin.",
       "commonMistake": "Dropping the sign of p and writing the directrix as y = −3.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 70,
-      "tags": ["geometry", "parabola", "medium"],
-      "relatedQuestionIds": ["m1-039", "m2-039", "m3-046"]
+      "tags": [
+        "geometry",
+        "parabola",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-039",
+        "m2-039",
+        "m3-046"
+      ]
     },
     {
       "id": "pr-geo-014",
@@ -1062,14 +1871,28 @@
       "concept": "Foci and axes of an ellipse",
       "questionPattern": "ellipse_properties_foci",
       "question": "The foci of the ellipse x²/16 + y²/49 = 1 are ( ).",
-      "options": ["(0, ±√33)", "(±√33, 0)", "(0, ±7)", "(0, ±√65)"],
+      "options": [
+        "(0, ±√33)",
+        "(±√33, 0)",
+        "(0, ±7)",
+        "(0, ±√65)"
+      ],
       "correctAnswer": "(0, ±√33)",
       "explanation": "The larger denominator 49 sits under y², so a² = 49 and the major axis is vertical, while b² = 16. Then c = √(49 − 16) = √33 and the foci are (0, ±√33).",
       "commonMistake": "Adding the denominators and reporting √65, which is the hyperbola rule.",
       "mistakeType": "concept_gap",
       "estimatedTime": 80,
-      "tags": ["geometry", "ellipse", "medium"],
-      "relatedQuestionIds": ["diag-022", "m1-041", "m2-041", "m3-037"]
+      "tags": [
+        "geometry",
+        "ellipse",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "diag-022",
+        "m1-041",
+        "m2-041",
+        "m3-037"
+      ]
     },
     {
       "id": "pr-geo-016",
@@ -1081,14 +1904,28 @@
       "concept": "Eccentricity of a hyperbola",
       "questionPattern": "hyperbola_eccentricity",
       "question": "The eccentricity of the hyperbola x²/9 − y²/16 = 1 is ( ).",
-      "options": ["5/3", "5/4", "4/3", "3/5"],
+      "options": [
+        "5/3",
+        "5/4",
+        "4/3",
+        "3/5"
+      ],
       "correctAnswer": "5/3",
       "explanation": "For a hyperbola a² = 9, b² = 16 and c² = a² + b² = 25, so c = 5. The eccentricity is e = c/a = 5/3, which is always greater than 1 for a hyperbola.",
       "commonMistake": "Using the ellipse rule c² = a² − b², or dividing c by b.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 80,
-      "tags": ["geometry", "hyperbola", "medium"],
-      "relatedQuestionIds": ["diag-023", "m1-025", "m2-025", "m3-038"]
+      "tags": [
+        "geometry",
+        "hyperbola",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "diag-023",
+        "m1-025",
+        "m2-025",
+        "m3-038"
+      ]
     },
     {
       "id": "pr-geo-018",
@@ -1100,14 +1937,27 @@
       "concept": "Linear combinations of vectors",
       "questionPattern": "vector_linear_combination",
       "question": "Given the vectors a = (2, −1) and b = (−3, 5), the vector 2a + b is ( ).",
-      "options": ["(1, 3)", "(−1, 3)", "(1, −3)", "(−1, −3)"],
+      "options": [
+        "(1, 3)",
+        "(−1, 3)",
+        "(1, −3)",
+        "(−1, −3)"
+      ],
       "correctAnswer": "(1, 3)",
       "explanation": "First scale: 2a = (4, −2). Adding component-wise gives (4 + (−3), −2 + 5) = (1, 3).",
       "commonMistake": "Adding a and b directly and forgetting to multiply a by 2.",
       "mistakeType": "calculation_error",
       "estimatedTime": 55,
-      "tags": ["geometry", "vectors", "easy"],
-      "relatedQuestionIds": ["diag-024", "m1-042", "m3-041"]
+      "tags": [
+        "geometry",
+        "vectors",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "diag-024",
+        "m1-042",
+        "m3-041"
+      ]
     },
     {
       "id": "pr-prob-007",
@@ -1119,14 +1969,32 @@
       "concept": "Arithmetic mean of a data set",
       "questionPattern": "compute_mean",
       "question": "The mean of the numbers 5, 9, 7, 11, 13 and 15 is ( ).",
-      "options": ["10", "11", "9", "12"],
+      "options": [
+        "10",
+        "11",
+        "9",
+        "12"
+      ],
       "correctAnswer": "10",
       "explanation": "The sum is 5 + 9 + 7 + 11 + 13 + 15 = 60, and there are six numbers, so the mean is 60/6 = 10.",
+      "steps": [
+        "Sum: 5 + 9 + 7 + 11 + 13 + 15 = 60",
+        "There are 6 numbers",
+        "Mean = 60/6 = 10"
+      ],
       "commonMistake": "Dividing the sum by 5 instead of 6, or reporting the middle value 11.",
       "mistakeType": "calculation_error",
       "estimatedTime": 50,
-      "tags": ["statistics", "mean", "easy"],
-      "relatedQuestionIds": ["diag-027", "m2-047", "pr-prob-001"]
+      "tags": [
+        "statistics",
+        "mean",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "diag-027",
+        "m2-047",
+        "pr-prob-001"
+      ]
     },
     {
       "id": "pr-prob-008",
@@ -1138,14 +2006,25 @@
       "concept": "Variance of a small data set",
       "questionPattern": "compute_variance",
       "question": "The variance of the data 2, 4, 6, 8, 10 is ( ).",
-      "options": ["8", "40", "10", "2√2"],
+      "options": [
+        "8",
+        "40",
+        "10",
+        "2√2"
+      ],
       "correctAnswer": "8",
       "explanation": "The mean is 6. The squared deviations are 16, 4, 0, 4 and 16, which sum to 40, so the variance is 40/5 = 8.",
       "commonMistake": "Dividing the sum of squared deviations by 4 instead of 5, or reporting the standard deviation 2√2.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 85,
-      "tags": ["statistics", "variance", "medium"],
-      "relatedQuestionIds": ["m1-047"]
+      "tags": [
+        "statistics",
+        "variance",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-047"
+      ]
     },
     {
       "id": "pr-geo-019",
@@ -1157,15 +2036,30 @@
       "concept": "Dot product of two vectors",
       "questionPattern": "vector_dot_product",
       "question": "The dot product of a = (3, −2) and b = (4, 5) is ( ).",
-      "options": ["2", "22", "−2", "7"],
+      "options": [
+        "2",
+        "22",
+        "−2",
+        "7"
+      ],
       "correctAnswer": "2",
-      "optionRationales": {"22": "This is 12 + 10 — the minus sign before the second product was dropped, since (−2) × 5 = −10.", "−2": "Sign slip in the first product: 3 × 4 = +12, so 12 − 10 = 2, not −2.", "7": "This adds unlike quantities (12 − 5 or 3 + 4); the coordinates must be multiplied pairwise before adding."},
+      "optionRationales": {
+        "22": "This is 12 + 10 — the minus sign before the second product was dropped, since (−2) × 5 = −10.",
+        "−2": "Sign slip in the first product: 3 × 4 = +12, so 12 − 10 = 2, not −2.",
+        "7": "This adds unlike quantities (12 − 5 or 3 + 4); the coordinates must be multiplied pairwise before adding."
+      },
       "explanation": "Multiply the matching components and add the products: a · b = 3 × 4 + (−2) × 5 = 12 − 10 = 2. A dot product is a single number, not a vector.",
       "commonMistake": "Dropping the sign of the negative component and getting 12 + 10 = 22.",
       "mistakeType": "calculation_error",
       "estimatedTime": 50,
-      "tags": ["geometry", "vectors", "easy"],
-      "relatedQuestionIds": ["m2-042"]
+      "tags": [
+        "geometry",
+        "vectors",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m2-042"
+      ]
     },
     {
       "id": "pr-geo-020",
@@ -1177,14 +2071,26 @@
       "concept": "Multiplication of complex numbers",
       "questionPattern": "complex_multiplication",
       "question": "The product (2 + 3i)(1 − 4i) is ( ).",
-      "options": ["14 − 5i", "14 + 5i", "2 − 5i", "−10 − 5i"],
+      "options": [
+        "14 − 5i",
+        "14 + 5i",
+        "2 − 5i",
+        "−10 − 5i"
+      ],
       "correctAnswer": "14 − 5i",
       "explanation": "Expanding gives 2 − 8i + 3i − 12i². Since i² = −1, the last term is +12, so the result is 2 − 5i + 12 = 14 − 5i.",
       "commonMistake": "Treating i² as +1 and losing the +12 term.",
       "mistakeType": "calculation_error",
       "estimatedTime": 65,
-      "tags": ["geometry", "complex-numbers", "medium"],
-      "relatedQuestionIds": ["diag-025", "m3-042"]
+      "tags": [
+        "geometry",
+        "complex-numbers",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "diag-025",
+        "m3-042"
+      ]
     },
     {
       "id": "pr-geo-022",
@@ -1196,14 +2102,26 @@
       "concept": "Maximum modulus of a shifted complex number",
       "questionPattern": "complex_modulus_maximum",
       "question": "If the complex number z satisfies |z − 3 − 4i| = 2, then the maximum possible value of |z| is ( ).",
-      "options": ["7", "3", "5", "√29"],
+      "options": [
+        "7",
+        "3",
+        "5",
+        "√29"
+      ],
       "correctAnswer": "7",
       "explanation": "The condition describes a circle of radius 2 centred at 3 + 4i, whose modulus is √(3² + 4²) = 5. The farthest point of the circle from the origin has |z| = 5 + 2 = 7.",
       "commonMistake": "Reporting the modulus of the centre (5), or subtracting the radius instead of adding it.",
       "mistakeType": "concept_gap",
       "estimatedTime": 95,
-      "tags": ["geometry", "complex-numbers", "hard"],
-      "relatedQuestionIds": ["m1-044", "m2-044"]
+      "tags": [
+        "geometry",
+        "complex-numbers",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "m1-044",
+        "m2-044"
+      ]
     },
     {
       "id": "pr-geo-024",
@@ -1215,14 +2133,27 @@
       "concept": "Distance between two points in space",
       "questionPattern": "spatial_distance",
       "question": "The distance between the points A(1, −2, 3) and B(3, 1, 6) is ( ).",
-      "options": ["√22", "22", "√13", "5"],
+      "options": [
+        "√22",
+        "22",
+        "√13",
+        "5"
+      ],
       "correctAnswer": "√22",
       "explanation": "AB = √((3 − 1)² + (1 − (−2))² + (6 − 3)²) = √(4 + 9 + 9) = √22.",
       "commonMistake": "Reporting the squared distance 22 instead of its square root.",
       "mistakeType": "calculation_error",
       "estimatedTime": 70,
-      "tags": ["geometry", "solid-geometry", "medium"],
-      "relatedQuestionIds": ["m1-046", "m2-046", "m3-045"]
+      "tags": [
+        "geometry",
+        "solid-geometry",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-046",
+        "m2-046",
+        "m3-045"
+      ]
     },
     {
       "id": "pr-geo-011",
@@ -1234,15 +2165,31 @@
       "concept": "Magnitude of a vector",
       "questionPattern": "vector_magnitude",
       "question": "The magnitude of the vector a = (4, −3) is ( ).",
-      "options": ["√7", "5", "25", "7"],
+      "options": [
+        "√7",
+        "5",
+        "25",
+        "7"
+      ],
       "correctAnswer": "5",
-      "optionRationales": {"√7": "√7 uses the coordinates themselves instead of their squares; the addends are 4² = 16 and (−3)² = 9.", "25": "This is the squared magnitude 16 + 9 = 25 — the square root was not taken.", "7": "That is 4 + 3, adding the components rather than their squares 16 + 9."},
+      "optionRationales": {
+        "√7": "√7 uses the coordinates themselves instead of their squares; the addends are 4² = 16 and (−3)² = 9.",
+        "25": "This is the squared magnitude 16 + 9 = 25 — the square root was not taken.",
+        "7": "That is 4 + 3, adding the components rather than their squares 16 + 9."
+      },
       "explanation": "Magnitude is the square root of the sum of squares: |a| = √(4² + (−3)²) = √(16 + 9) = √25 = 5. This is the 3-4-5 right triangle scaled by one, so the answer is exact.",
       "commonMistake": "Reporting the sum of squares 25.",
       "mistakeType": "calculation_error",
       "estimatedTime": 45,
-      "tags": ["geometry", "vectors", "easy"],
-      "relatedQuestionIds": ["m1-042", "m3-041"]
+      "tags": [
+        "geometry",
+        "vectors",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-042",
+        "m3-041"
+      ]
     },
     {
       "id": "pr-geo-012",
@@ -1254,15 +2201,31 @@
       "concept": "Modulus of a complex number",
       "questionPattern": "complex_modulus",
       "question": "If z = 2 − 3i, then |z| = ( ).",
-      "options": ["13", "5", "√5", "√13"],
+      "options": [
+        "13",
+        "5",
+        "√5",
+        "√13"
+      ],
       "correctAnswer": "√13",
-      "optionRationales": {"13": "That is the squared modulus |z|² = 4 + 9 = 13; the modulus itself needs the square root.", "5": "√25 would come from parts 4 and 3; here the parts are 2 and 3, so |z| = √13.", "√5": "√5 uses 2 + 3 instead of the squares 4 + 9 — the parts must be squared before adding."},
+      "optionRationales": {
+        "13": "That is the squared modulus |z|² = 4 + 9 = 13; the modulus itself needs the square root.",
+        "5": "√25 would come from parts 4 and 3; here the parts are 2 and 3, so |z| = √13.",
+        "√5": "√5 uses 2 + 3 instead of the squares 4 + 9 — the parts must be squared before adding."
+      },
       "explanation": "For z = a + bi the modulus is |z| = √(a² + b²) = √(2² + (−3)²) = √(4 + 9) = √13. Squaring removes the minus sign of the imaginary part.",
       "commonMistake": "Reporting the squared modulus 13.",
       "mistakeType": "calculation_error",
       "estimatedTime": 50,
-      "tags": ["geometry", "complex-numbers", "easy"],
-      "relatedQuestionIds": ["m1-044", "m2-044"]
+      "tags": [
+        "geometry",
+        "complex-numbers",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-044",
+        "m2-044"
+      ]
     },
     {
       "id": "pr-prob-001",
@@ -1274,14 +2237,31 @@
       "concept": "Arithmetic mean",
       "questionPattern": "compute_mean",
       "question": "The mean of the numbers 4, 8, 6, 10 and 12 is ( ).",
-      "options": ["8", "9", "7", "10"],
+      "options": [
+        "8",
+        "9",
+        "7",
+        "10"
+      ],
       "correctAnswer": "8",
       "explanation": "The sum is 4 + 8 + 6 + 10 + 12 = 40, and 40/5 = 8.",
+      "steps": [
+        "Sum: 4 + 8 + 6 + 10 + 12 = 40",
+        "There are 5 numbers, so divide by 5",
+        "Mean = 40/5 = 8"
+      ],
       "commonMistake": "Reporting the median (8 here) or the middle value of the list.",
       "mistakeType": "calculation_error",
       "estimatedTime": 40,
-      "tags": ["statistics", "mean", "easy"],
-      "relatedQuestionIds": ["m2-047", "pr-prob-007"]
+      "tags": [
+        "statistics",
+        "mean",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m2-047",
+        "pr-prob-007"
+      ]
     },
     {
       "id": "pr-prob-002",
@@ -1293,14 +2273,26 @@
       "concept": "Variance of a small data set",
       "questionPattern": "compute_variance",
       "question": "The variance of the data 1, 3, 5, 7 is ( ).",
-      "options": ["4", "20", "5", "√5"],
+      "options": [
+        "4",
+        "20",
+        "5",
+        "√5"
+      ],
       "correctAnswer": "5",
       "explanation": "The mean is 4. The squared deviations are 9, 1, 1, 9, summing to 20, so the variance is 20/4 = 5.",
       "commonMistake": "Reporting the sum of squared deviations (20) or the standard deviation (√5).",
       "mistakeType": "wrong_formula",
       "estimatedTime": 75,
-      "tags": ["statistics", "variance", "medium"],
-      "relatedQuestionIds": ["m1-047", "m2-047"]
+      "tags": [
+        "statistics",
+        "variance",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-047",
+        "m2-047"
+      ]
     },
     {
       "id": "pr-prob-003",
@@ -1312,14 +2304,31 @@
       "concept": "Probability with two coin tosses",
       "questionPattern": "coin_probability",
       "question": "Two fair coins are tossed. The probability of getting exactly one head is ( ).",
-      "options": ["1/4", "1/2", "3/4", "1"],
+      "options": [
+        "1/4",
+        "1/2",
+        "3/4",
+        "1"
+      ],
       "correctAnswer": "1/2",
       "explanation": "The sample space has 4 equally likely outcomes {HH, HT, TH, TT}, and 2 of them (HT, TH) have exactly one head, giving 2/4 = 1/2.",
+      "steps": [
+        "Sample space: {HH, HT, TH, TT} — 4 equally likely outcomes",
+        "Exactly one head: HT and TH, so 2 favourable outcomes",
+        "P = 2/4 = 1/2"
+      ],
       "commonMistake": "Listing only 3 outcomes by treating HT and TH as identical.",
       "mistakeType": "logical_error",
       "estimatedTime": 50,
-      "tags": ["probability", "classical", "easy"],
-      "relatedQuestionIds": ["m1-048", "m3-048"]
+      "tags": [
+        "probability",
+        "classical",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "m1-048",
+        "m3-048"
+      ]
     },
     {
       "id": "pr-prob-004",
@@ -1331,14 +2340,31 @@
       "concept": "Probability from a numbered set",
       "questionPattern": "simple_probability",
       "question": "Balls numbered 1 to 5 are in a bag. One ball is drawn at random. The probability that its number is even is ( ).",
-      "options": ["1/5", "3/5", "1/2", "2/5"],
+      "options": [
+        "1/5",
+        "3/5",
+        "1/2",
+        "2/5"
+      ],
       "correctAnswer": "2/5",
       "explanation": "The even numbers are 2 and 4, so there are 2 favourable outcomes out of 5, giving 2/5.",
+      "steps": [
+        "Favourable outcomes: the even numbers 2 and 4, so 2 of them",
+        "Total outcomes: 5 balls",
+        "P = 2/5"
+      ],
       "commonMistake": "Counting 0 or 6 as even numbers in the range.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 45,
-      "tags": ["probability", "classical", "medium"],
-      "relatedQuestionIds": ["m1-048", "m2-048"]
+      "tags": [
+        "probability",
+        "classical",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-048",
+        "m2-048"
+      ]
     },
     {
       "id": "pr-prob-005",
@@ -1350,14 +2376,27 @@
       "concept": "Probability of a union of two events",
       "questionPattern": "union_of_two_events",
       "question": "One card is drawn at random from a standard deck of 52 cards. The probability that it is a heart or a king is ( ).",
-      "options": ["1/4", "17/52", "4/13", "3/13"],
+      "options": [
+        "1/4",
+        "17/52",
+        "4/13",
+        "3/13"
+      ],
       "correctAnswer": "4/13",
       "explanation": "Hearts number 13 and kings number 4, but the king of hearts is counted twice, so the union holds 13 + 4 - 1 = 16 cards. The probability is 16/52 = 4/13.",
       "commonMistake": "Adding 13 and 4 without subtracting the king of hearts, which gives 17/52.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 70,
-      "tags": ["probability", "two-events", "easy"],
-      "relatedQuestionIds": ["diag-028", "pr-prob-006", "m1-048"]
+      "tags": [
+        "probability",
+        "two-events",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "diag-028",
+        "pr-prob-006",
+        "m1-048"
+      ]
     },
     {
       "id": "pr-prob-006",
@@ -1369,14 +2408,32 @@
       "concept": "Union of two overlapping groups",
       "questionPattern": "union_of_two_groups",
       "question": "In a class of 30 students, 18 study physics, 12 study chemistry and 6 study both. One student is chosen at random. The probability that this student studies physics or chemistry is ( ).",
-      "options": ["3/5", "4/5", "1", "2/3"],
+      "options": [
+        "3/5",
+        "4/5",
+        "1",
+        "2/3"
+      ],
       "correctAnswer": "4/5",
       "explanation": "The union holds 18 + 12 - 6 = 24 students, so the probability is 24/30 = 4/5.",
+      "steps": [
+        "Count the union: 18 (physics) + 12 (chemistry) − 6 (both)",
+        "The 6 students who study both were counted twice, so subtract them once: 24",
+        "P = 24/30 = 4/5"
+      ],
       "commonMistake": "Adding the two groups to get 30 and answering 1, because the six students in both were counted twice.",
       "mistakeType": "logical_error",
       "estimatedTime": 80,
-      "tags": ["probability", "two-events", "medium"],
-      "relatedQuestionIds": ["diag-028", "pr-prob-005", "m2-048"]
+      "tags": [
+        "probability",
+        "two-events",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "diag-028",
+        "pr-prob-005",
+        "m2-048"
+      ]
     },
     {
       "id": "pr-prob-009",
@@ -1388,14 +2445,31 @@
       "concept": "Empirical rule: the two-sigma band",
       "questionPattern": "normal_empirical_rule_band",
       "question": "A normal distribution has mean 60 and standard deviation 8. Using the empirical rule, the proportion of values between 44 and 76 is approximately ( ).",
-      "options": ["0.68", "0.95", "0.997", "0.5"],
+      "options": [
+        "0.68",
+        "0.95",
+        "0.997",
+        "0.5"
+      ],
       "correctAnswer": "0.95",
       "explanation": "The bounds 44 and 76 are both 16 = 2 · 8 away from the mean 60, so the interval is the mean plus or minus two standard deviations, which holds about 95% of the values.",
+      "steps": [
+        "60 − 44 = 16 = 2 · 8 and 76 − 60 = 16 = 2 · 8",
+        "So the interval is the mean plus or minus two standard deviations",
+        "The empirical rule puts about 95% of the values there, i.e. 0.95"
+      ],
       "commonMistake": "Quoting the one-sigma share 68% and ignoring that the interval is two standard deviations wide.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 70,
-      "tags": ["statistics", "normal", "medium"],
-      "relatedQuestionIds": ["pr-prob-010", "m3-047"]
+      "tags": [
+        "statistics",
+        "normal",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-010",
+        "m3-047"
+      ]
     },
     {
       "id": "pr-prob-010",
@@ -1407,14 +2481,26 @@
       "concept": "Empirical rule: a one-sided tail",
       "questionPattern": "normal_tail_probability",
       "question": "Scores on a test are normally distributed with mean 500 and standard deviation 100. The proportion of scores above 600 is approximately ( ).",
-      "options": ["0.16", "0.32", "0.68", "0.84"],
+      "options": [
+        "0.16",
+        "0.32",
+        "0.68",
+        "0.84"
+      ],
       "correctAnswer": "0.16",
       "explanation": "The score 600 is one standard deviation above the mean. About 68% of the scores lie within one standard deviation, so the remaining 32% is split between the two tails and the upper tail holds about 16%.",
       "commonMistake": "Reporting the whole 32% of the two tails instead of halving it for one side.",
       "mistakeType": "concept_gap",
       "estimatedTime": 75,
-      "tags": ["statistics", "normal", "medium"],
-      "relatedQuestionIds": ["pr-prob-009", "m3-047"]
+      "tags": [
+        "statistics",
+        "normal",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-009",
+        "m3-047"
+      ]
     },
     {
       "id": "pr-fn-025",
@@ -1426,14 +2512,25 @@
       "concept": "Derivative of a polynomial at a point",
       "questionPattern": "derivative_at_point",
       "question": "For f(x) = 3x² - 4x + 5, the value of f'(2) is ( ).",
-      "options": ["4", "9", "12", "8"],
+      "options": [
+        "4",
+        "9",
+        "12",
+        "8"
+      ],
       "correctAnswer": "8",
       "explanation": "Differentiating term by term gives f'(x) = 6x - 4, because the derivative of 3x² is 6x, that of -4x is -4 and the constant 5 disappears. Substituting x = 2 gives f'(2) = 12 - 4 = 8.",
       "commonMistake": "Substituting x = 2 into f instead of f', which gives f(2) = 9.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 80,
-      "tags": ["calculus", "derivative", "medium"],
-      "relatedQuestionIds": ["pr-fn-026"]
+      "tags": [
+        "calculus",
+        "derivative",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-fn-026"
+      ]
     },
     {
       "id": "pr-fn-026",
@@ -1445,14 +2542,26 @@
       "concept": "Slope of the tangent to a cubic curve",
       "questionPattern": "tangent_slope_at_point",
       "question": "The slope of the tangent to the curve y = x³ - 3x at x = 2 is ( ).",
-      "options": ["3", "6", "12", "9"],
+      "options": [
+        "3",
+        "6",
+        "12",
+        "9"
+      ],
       "correctAnswer": "9",
       "explanation": "The slope is the derivative y' = 3x² - 3. At x = 2 this is 3 · 4 - 3 = 9.",
       "commonMistake": "Differentiating x³ as 3x and leaving the -3x term, which gives 3 instead of 9.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 85,
-      "tags": ["calculus", "derivative", "tangent", "medium"],
-      "relatedQuestionIds": ["pr-fn-025"]
+      "tags": [
+        "calculus",
+        "derivative",
+        "tangent",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-fn-025"
+      ]
     },
     {
       "id": "pr-prob-011",
@@ -1464,14 +2573,31 @@
       "concept": "Median of a set with an odd count",
       "questionPattern": "median_odd_count",
       "question": "The values 12, 7, 9, 15, 7, 20, 5 are a data set. Its median is ( ).",
-      "options": ["9", "7", "10.7", "11"],
+      "options": [
+        "9",
+        "7",
+        "10.7",
+        "11"
+      ],
       "correctAnswer": "9",
       "explanation": "Sorting gives 5, 7, 7, 9, 12, 15, 20, so with seven values the median is the fourth one, 9; the mean 75/7 ≈ 10.7 is pulled upwards by the 20.",
+      "steps": [
+        "Sort the data: 5, 7, 7, 9, 12, 15, 20",
+        "Seven values, so the median is the fourth one",
+        "The fourth value is 9; the mean 75/7 ≈ 10.7 is a different statistic and the 20 pulls it upward"
+      ],
       "commonMistake": "Reporting the mean 10.7 because the set was never sorted.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 60,
-      "tags": ["statistics", "median", "easy"],
-      "relatedQuestionIds": ["pr-prob-001", "pr-prob-012"]
+      "tags": [
+        "statistics",
+        "median",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-001",
+        "pr-prob-012"
+      ]
     },
     {
       "id": "pr-prob-012",
@@ -1483,14 +2609,31 @@
       "concept": "Median of a set with an even count",
       "questionPattern": "median_even_count",
       "question": "For the data set 3, 8, 12, 5, 14, 20 the median is ( ).",
-      "options": ["10", "10.33", "8", "16"],
+      "options": [
+        "10",
+        "10.33",
+        "8",
+        "16"
+      ],
       "correctAnswer": "10",
       "explanation": "Sorted the set reads 3, 5, 8, 12, 14, 20; with six values the median is the mean of the third and fourth, (8 + 12)/2 = 10, while the arithmetic mean is 62/6 ≈ 10.33.",
+      "steps": [
+        "Sort the data: 3, 5, 8, 12, 14, 20",
+        "Six values, so the median is the mean of the third and fourth",
+        "(8 + 12)/2 = 10; the arithmetic mean 62/6 ≈ 10.33 is not the median"
+      ],
       "commonMistake": "Taking only the third value and forgetting to average the middle pair.",
       "mistakeType": "careless_mistake",
       "estimatedTime": 70,
-      "tags": ["statistics", "median", "medium"],
-      "relatedQuestionIds": ["pr-prob-011", "pr-prob-002"]
+      "tags": [
+        "statistics",
+        "median",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-011",
+        "pr-prob-002"
+      ]
     },
     {
       "id": "pr-prob-013",
@@ -1502,14 +2645,32 @@
       "concept": "Standard deviation from the variance",
       "questionPattern": "standard_deviation_small_set",
       "question": "The data set 2, 4, 6, 8 has mean 5. Its standard deviation is ( ).",
-      "options": ["√5 ≈ 2.24", "5", "√5/2 ≈ 1.12", "√10 ≈ 3.16"],
+      "options": [
+        "√5 ≈ 2.24",
+        "5",
+        "√5/2 ≈ 1.12",
+        "√10 ≈ 3.16"
+      ],
       "correctAnswer": "√5 ≈ 2.24",
       "explanation": "The deviations from the mean are −3, −1, 1 and 3, so the squared deviations sum to 9 + 1 + 1 + 9 = 20, the variance is 20/4 = 5 and the standard deviation is √5 ≈ 2.24.",
+      "steps": [
+        "Deviations from the mean 5: −3, −1, 1, 3",
+        "Squared deviations: 9 + 1 + 1 + 9 = 20",
+        "Variance = 20/4 = 5",
+        "Standard deviation = √5 ≈ 2.24"
+      ],
       "commonMistake": "Stopping at the variance 5 and never taking the square root.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 90,
-      "tags": ["statistics", "standard-deviation", "medium"],
-      "relatedQuestionIds": ["pr-prob-008", "pr-prob-014"]
+      "tags": [
+        "statistics",
+        "standard-deviation",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-008",
+        "pr-prob-014"
+      ]
     },
     {
       "id": "pr-prob-014",
@@ -1521,14 +2682,31 @@
       "concept": "Comparing the spread of two sets",
       "questionPattern": "compare_standard_deviations",
       "question": "Two data sets share the mean 12: A = {10, 12, 14} and B = {4, 12, 20}. Which statement is correct? ( )",
-      "options": ["B is more spread out, because its standard deviation is larger", "A is more spread out, because its values differ from each other", "The standard deviations are equal because the means are equal", "The spreads cannot be compared from the given data"],
+      "options": [
+        "B is more spread out, because its standard deviation is larger",
+        "A is more spread out, because its values differ from each other",
+        "The standard deviations are equal because the means are equal",
+        "The spreads cannot be compared from the given data"
+      ],
       "correctAnswer": "B is more spread out, because its standard deviation is larger",
       "explanation": "The deviations are −2, 0, 2 for A (variance 8/3, standard deviation ≈ 1.63) and −8, 0, 8 for B (variance 128/3, standard deviation ≈ 6.53), so B is far more spread out although both means are 12.",
+      "steps": [
+        "A deviations: −2, 0, 2 → variance 8/3, standard deviation ≈ 1.63",
+        "B deviations: −8, 0, 8 → variance 128/3, standard deviation ≈ 6.53",
+        "Equal means say nothing about spread, and B has the far larger standard deviation"
+      ],
       "commonMistake": "Assuming that equal means must mean equal spread.",
       "mistakeType": "concept_gap",
       "estimatedTime": 110,
-      "tags": ["statistics", "standard-deviation", "hard"],
-      "relatedQuestionIds": ["pr-prob-013", "m1-047"]
+      "tags": [
+        "statistics",
+        "standard-deviation",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-013",
+        "m1-047"
+      ]
     },
     {
       "id": "pr-prob-015",
@@ -1540,14 +2718,31 @@
       "concept": "Complement of the all-blue case",
       "questionPattern": "at_least_one_complement",
       "question": "A bag holds 5 red and 3 blue balls; two are drawn at random without replacement. The probability that at least one ball is red is ( ).",
-      "options": ["25/28", "3/28", "5/8", "15/28"],
+      "options": [
+        "25/28",
+        "3/28",
+        "5/8",
+        "15/28"
+      ],
       "correctAnswer": "25/28",
       "explanation": "The complement of 'at least one red' is 'both blue': (3/8)·(2/7) = 6/56 = 3/28, so the answer is 1 − 3/28 = 25/28.",
+      "steps": [
+        "Work with the complement: both draws blue",
+        "P(blue then blue) = (3/8) · (2/7) = 6/56 = 3/28, without replacement",
+        "P(at least one red) = 1 − 3/28 = 25/28"
+      ],
       "commonMistake": "Reporting the single-draw probability 5/8 instead of the complement of the all-blue case.",
       "mistakeType": "logical_error",
       "estimatedTime": 95,
-      "tags": ["probability", "complement", "medium"],
-      "relatedQuestionIds": ["pr-prob-016", "m2-048"]
+      "tags": [
+        "probability",
+        "complement",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-016",
+        "m2-048"
+      ]
     },
     {
       "id": "pr-prob-016",
@@ -1559,14 +2754,31 @@
       "concept": "At least one success over repeated trials",
       "questionPattern": "at_least_one_repeated",
       "question": "A fair die is rolled twice. The probability of getting at least one six is ( ).",
-      "options": ["11/36", "1/3", "1/6", "25/36"],
+      "options": [
+        "11/36",
+        "1/3",
+        "1/6",
+        "25/36"
+      ],
       "correctAnswer": "11/36",
       "explanation": "Neither roll shows a six with probability (5/6)² = 25/36, so at least one six has probability 1 − 25/36 = 11/36.",
+      "steps": [
+        "Roll 1: P(not a six) = 5/6",
+        "Both rolls avoid a six with probability (5/6)² = 25/36",
+        "At least one six is the complement: 1 − 25/36 = 11/36"
+      ],
       "commonMistake": "Adding 1/6 + 1/6 and answering 1/3, which double-counts the outcome of two sixes.",
       "mistakeType": "logical_error",
       "estimatedTime": 70,
-      "tags": ["probability", "complement", "easy"],
-      "relatedQuestionIds": ["pr-prob-015", "pr-prob-003"]
+      "tags": [
+        "probability",
+        "complement",
+        "easy"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-015",
+        "pr-prob-003"
+      ]
     },
     {
       "id": "pr-prob-017",
@@ -1578,14 +2790,31 @@
       "concept": "Standardising a single value",
       "questionPattern": "compute_z_score_value",
       "question": "A value of 82 comes from a distribution with mean 74 and standard deviation 4. Its z-score is ( ).",
-      "options": ["2", "20.5", "8", "1.5"],
+      "options": [
+        "2",
+        "20.5",
+        "8",
+        "1.5"
+      ],
       "correctAnswer": "2",
       "explanation": "A z-score divides the distance from the mean by the standard deviation: (82 − 74)/4 = 8/4 = 2, so the value sits two standard deviations above the mean.",
+      "steps": [
+        "z = (x − μ)/σ",
+        "Substitute: (82 − 74)/4",
+        "= 8/4 = 2, so the value is two standard deviations above the mean"
+      ],
       "commonMistake": "Subtracting the mean but skipping the division by the standard deviation.",
       "mistakeType": "wrong_formula",
       "estimatedTime": 60,
-      "tags": ["statistics", "z-score", "medium"],
-      "relatedQuestionIds": ["pr-prob-009", "pr-prob-018"]
+      "tags": [
+        "statistics",
+        "z-score",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-009",
+        "pr-prob-018"
+      ]
     },
     {
       "id": "pr-prob-018",
@@ -1597,14 +2826,31 @@
       "concept": "Comparing results across two tests",
       "questionPattern": "compare_z_scores",
       "question": "On test A a score of 78 comes from a distribution with mean 70 and standard deviation 8; on test B a score of 60 comes from a distribution with mean 52 and standard deviation 4. Which result is relatively stronger? ( )",
-      "options": ["The score on test B, with z = 2 against z = 1 on test A", "The score on test A, because its raw score is higher", "Both are equally strong, because each is 8 points above its mean", "The score on test A, because its standard deviation is larger"],
+      "options": [
+        "The score on test B, with z = 2 against z = 1 on test A",
+        "The score on test A, because its raw score is higher",
+        "Both are equally strong, because each is 8 points above its mean",
+        "The score on test A, because its standard deviation is larger"
+      ],
       "correctAnswer": "The score on test B, with z = 2 against z = 1 on test A",
       "explanation": "Standardising both gives (78 − 70)/8 = 1 on test A and (60 − 52)/4 = 2 on test B, so the B result lies two standard deviations above its mean and is the stronger one.",
+      "steps": [
+        "Test A: z = (78 − 70)/8 = 1",
+        "Test B: z = (60 − 52)/4 = 2",
+        "A z-score counts standard deviations from the mean, so B (z = 2) is the relatively stronger result"
+      ],
       "commonMistake": "Comparing the raw gaps, which are 8 points in both cases, instead of the standardised ones.",
       "mistakeType": "concept_gap",
       "estimatedTime": 100,
-      "tags": ["statistics", "z-score", "hard"],
-      "relatedQuestionIds": ["pr-prob-017", "pr-prob-014"]
+      "tags": [
+        "statistics",
+        "z-score",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-017",
+        "pr-prob-014"
+      ]
     },
     {
       "id": "pr-prob-019",
@@ -1616,14 +2862,31 @@
       "concept": "Variance after a linear change",
       "questionPattern": "variance_after_scaling",
       "question": "Every value of a data set is multiplied by 3. What happens to its variance? ( )",
-      "options": ["It is multiplied by 9", "It is multiplied by 3", "It stays the same", "It is divided by 3"],
+      "options": [
+        "It is multiplied by 9",
+        "It is multiplied by 3",
+        "It stays the same",
+        "It is divided by 3"
+      ],
       "correctAnswer": "It is multiplied by 9",
       "explanation": "Multiplying every value by 3 multiplies each deviation from the mean by 3, so every squared deviation grows by a factor of 9 and the variance is scaled by 3² = 9 (the standard deviation by 3).",
+      "steps": [
+        "Multiplying every value by 3 multiplies every deviation from the mean by 3",
+        "Squaring multiplies every squared deviation by 3² = 9",
+        "So the variance is multiplied by 9, while the standard deviation is multiplied by 3"
+      ],
       "commonMistake": "Assuming the variance scales like the values themselves, which only holds for the mean.",
       "mistakeType": "concept_gap",
       "estimatedTime": 85,
-      "tags": ["statistics", "variance", "hard"],
-      "relatedQuestionIds": ["pr-prob-008", "pr-prob-013"]
+      "tags": [
+        "statistics",
+        "variance",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "pr-prob-008",
+        "pr-prob-013"
+      ]
     },
     {
       "id": "pr-prob-020",
@@ -1635,14 +2898,31 @@
       "concept": "Two draws without replacement",
       "questionPattern": "two_draws_no_replacement",
       "question": "Two cards are drawn at random without replacement from a 52-card deck. The probability that both are aces is ( ).",
-      "options": ["1/221", "1/169", "1/13", "3/13"],
+      "options": [
+        "1/221",
+        "1/169",
+        "1/13",
+        "3/13"
+      ],
       "correctAnswer": "1/221",
       "explanation": "The first card is an ace with probability 4/52 and, with one ace gone, the second with 3/51; multiplying gives (4/52)·(3/51) = 12/2652 = 1/221.",
+      "steps": [
+        "First card: P(ace) = 4/52",
+        "Second card: one ace and one card are gone, so P(ace) = 3/51",
+        "Multiply: (4/52) · (3/51) = 12/2652 = 1/221"
+      ],
       "commonMistake": "Reusing 4/52 for the second draw, which describes a deck drawn with replacement (1/169).",
       "mistakeType": "concept_gap",
       "estimatedTime": 90,
-      "tags": ["probability", "classical", "medium"],
-      "relatedQuestionIds": ["m1-048", "pr-prob-021"]
+      "tags": [
+        "probability",
+        "classical",
+        "medium"
+      ],
+      "relatedQuestionIds": [
+        "m1-048",
+        "pr-prob-021"
+      ]
     },
     {
       "id": "pr-prob-021",
@@ -1654,14 +2934,31 @@
       "concept": "Probability of a sum with two dice",
       "questionPattern": "sum_of_two_dice",
       "question": "Two fair dice are rolled. The probability that the two scores add up to 8 is ( ).",
-      "options": ["5/36", "6/36", "7/36", "1/9"],
+      "options": [
+        "5/36",
+        "6/36",
+        "7/36",
+        "1/9"
+      ],
       "correctAnswer": "5/36",
       "explanation": "Of the 36 ordered outcomes, five sum to 8 — (2,6), (3,5), (4,4), (5,3) and (6,2) — so the probability is 5/36, while the six ways of making 7 are the usual mix-up.",
+      "steps": [
+        "Ordered pairs that sum to 8: (2,6), (3,5), (4,4), (5,3), (6,2) — 5 of them",
+        "Total ordered outcomes for two dice: 36",
+        "P = 5/36; the six ways of making 7 are the usual mix-up"
+      ],
       "commonMistake": "Counting only the three unordered pairs or borrowing the six favourable outcomes of a sum of 7.",
       "mistakeType": "logical_error",
       "estimatedTime": 95,
-      "tags": ["probability", "two-events", "hard"],
-      "relatedQuestionIds": ["diag-028", "pr-prob-020"]
+      "tags": [
+        "probability",
+        "two-events",
+        "hard"
+      ],
+      "relatedQuestionIds": [
+        "diag-028",
+        "pr-prob-020"
+      ]
     }
   ]
 }

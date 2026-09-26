@@ -215,6 +215,10 @@
   .qtext { font-size: 18px; font-weight: 600; margin: 4px 0 14px; color: var(--ink); line-height: 1.45; }
   .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-top: 14px; margin-bottom: 6px; }
   .timer { font-variant-numeric: tabular-nums; font-weight: 700; color: #818CF8; }
+  /* ТЗ §3: the solution reads as numbered moves that build on each other. */
+  ol.solution-steps { margin: 4px 0 0; padding-left: 22px; color: var(--ink); font-size: 14.5px; line-height: 1.55; }
+  ol.solution-steps li { margin-bottom: 7px; }
+  ol.solution-steps li::marker { color: var(--success); font-weight: 700; }
   .timer.warn { color: #F87171; }
   .jump { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .jump .cell {
@@ -1877,6 +1881,22 @@ function optionStates(question, outcome) {
   });
 }
 
+// ТЗ §3: a correct answer is shown with the reasoning that produced it, as
+// ordered steps rather than one paragraph. The steps come from the API already
+// in order; a question without authored steps falls back to its explanation, so
+// the block is never empty.
+function solutionBlock(feedback, label = 'Step-by-step solution') {
+  const steps = (feedback && feedback.solutionSteps) || [];
+  if (!steps.length) {
+    return html`
+      <div class="label" style="color:var(--success);">${label}</div>
+      <p style="color:var(--ink); font-size:14.5px;">${(feedback || {}).correctReasoning || ''}</p>`;
+  }
+  return html`
+    <div class="label" style="color:var(--success);">${label}</div>
+    <ol class="solution-steps">${steps.map((step) => `<li>${step}</li>`).join('')}</ol>`;
+}
+
 function showCorrect(outcome, question) {
   app.innerHTML = html`
     <div class="app-inner">
@@ -1887,8 +1907,7 @@ function showCorrect(outcome, question) {
         </div>
         <p class="muted" style="color:#A7F3D0; margin-top:4px;">Great job on “${outcome.masteryDelta.skill.key.replace(/_/g, ' ')}”.</p>
         <div id="options" class="option-card-list" style="margin-top:12px;">${optionStates(question, outcome)}</div>
-        <div class="label" style="color:var(--success);">Step-by-step solution</div>
-        <p style="color:var(--ink); font-size:14.5px;">${outcome.feedback.correctReasoning}</p>
+        ${solutionBlock(outcome.feedback)}
         ${outcome.feedback.concept ? `<div class="label" style="color:var(--success);">Core concept</div>
         <p style="color:var(--ink); font-size:14.5px;">${outcome.feedback.concept}</p>` : ''}
       </div>
@@ -1912,8 +1931,7 @@ function showFeedback(outcome, question) {
       
       <div class="card">
         <h2>Step-by-step explanation</h2>
-        <div class="label">Correct reasoning</div>
-        <p>${outcome.feedback.correctReasoning}</p>
+        ${solutionBlock(outcome.feedback, 'Correct reasoning')}
         <div class="label">Why your option is wrong</div>
         <p>${outcome.feedback.whyYourAnswerIsWrong}</p>
         <div class="label">Core concept</div>
@@ -1985,7 +2003,7 @@ function showTwinResult(outcome) {
         <p style="color: var(--ink); margin:0 0 12px;">${result.message}</p>
         <div class="label">Updated Mastery: ${delta.key.replace(/_/g, ' ')}</div>
         <p class="muted">${pct(delta.before.score)} → <b>${pct(delta.after.score)}</b> · ${delta.after.statusLabel}</p>
-        <div class="label">Reasoning</div><p>${outcome.feedback.correctReasoning}</p>
+        ${solutionBlock(outcome.feedback, 'Reasoning')}
       </div>
     </div>`;
   setActions([{
@@ -2008,8 +2026,12 @@ function nextStepLabel() {
   return session.index + 1 >= session.questions.length ? 'Finish drill →' : 'Next question →';
 }
 
-// ТЗ §6: a topic session never offers fewer than 10 questions.
-const DRILL_SIZES = [10, 15, 20, 25];
+// ТЗ §6: a topic session never offers fewer than 10 questions. The list below is
+// only the offline fallback — the engine sends the real one from /api/practice
+// ("drillSizes"/"sessionMin"), so the buttons and the floor cannot drift apart.
+const DRILL_SIZES_FALLBACK = [10, 15, 20, 25];
+let drillSizes = [...DRILL_SIZES_FALLBACK];
+let sessionMin = 10;
 const DRILL_LEVELS = [
   { key: 'any', label: 'Any' },
   { key: 'easy', label: 'Easy' },
@@ -2024,6 +2046,12 @@ async function showTopics() {
   state.topics = practiceData.topics || [];
   state.topicSkills = practiceData.topicSkills || {};
   state.examShares = practiceData.examShares || {};
+  // The engine is the authority on session sizes (ТЗ §6): take its list when it
+  // arrives and keep the built-in one only if this response predates it.
+  if (Array.isArray(practiceData.drillSizes) && practiceData.drillSizes.length) {
+    drillSizes = practiceData.drillSizes;
+  }
+  if (Number.isFinite(practiceData.sessionMin)) sessionMin = practiceData.sessionMin;
   const shares = state.examShares;
   
   const byKey = Object.fromEntries(Object.values(mastery.topics || {}).map((t) => [t.key, t]));
@@ -2158,7 +2186,7 @@ async function showTopics() {
   setActions([{ label: 'Back to plan', variant: 'primary', onClick: loadHome }]);
 }
 
-function showTopicSetup(topic, size = 10, difficulty = 'any', skill = '') {
+function showTopicSetup(topic, size = sessionMin, difficulty = 'any', skill = '') {
   setActiveNav('practice');
   const estMinutes = Math.round(size * 1.2);
   const skills = (state.topicSkills && state.topicSkills[topic]) || [];
@@ -2188,7 +2216,7 @@ function showTopicSetup(topic, size = 10, difficulty = 'any', skill = '') {
         <!-- QUESTION COUNT -->
         <div class="label">Question Count</div>
         <div class="chips" id="drill-size" style="margin-bottom:16px;">
-          ${DRILL_SIZES.map((val) => `
+          ${drillSizes.map((val) => `
             <button class="chip ${val === size ? 'on' : ''}" data-size="${val}">
               ${val} questions (~${Math.round(val * 1.2)} min)
             </button>
@@ -2211,7 +2239,8 @@ function showTopicSetup(topic, size = 10, difficulty = 'any', skill = '') {
             <span style="font-size:14px; font-weight:700; color:var(--ink);">~${estMinutes} minutes</span>
           </div>
           <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-            Target pace: ~70-90s per question. Detailed explanations and micro-lessons available after every answer.
+            Target pace: ~70-90s per question. A session never drops below ${sessionMin} questions, so one broad
+            module is practised through several sub-types, not through one lucky pattern.
           </div>
         </div>
       </div>

@@ -256,14 +256,18 @@ class Session:
         )
 
         if correct:
+            # ТЗ §3 counts a right answer too: the student must still be able to
+            # check the work, so the same worked solution is sent either way.
             outcome.feedback = {
                 "correctReasoning": question.explanation,
+                "solutionSteps": question.solution_steps,
                 "concept": question.concept,
             }
         else:
             lesson = self.bank.lesson_for(question)
             outcome.classification = classification
             outcome.feedback = feedback(question, chosen, classification, lesson)
+            outcome.feedback["solutionSteps"] = question.solution_steps
             if lesson is not None:
                 outcome.lesson = lesson.public()
             twin = practice.twin_question(self.bank, question, self.attempts[:-1], exclude=set(self.session_ids))

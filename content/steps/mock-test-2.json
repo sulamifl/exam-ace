@@ -1,0 +1,28 @@
+{
+  "m2-012": [
+    "Geometric mean of a and b is √(ab) = √((5 + √7)(5 − √7))",
+    "Difference of squares: (5 + √7)(5 − √7) = 25 − 7 = 18",
+    "√18 = 3√2"
+  ],
+  "m2-017": [
+    "Point-slope form: y − y₁ = k(x − x₁)",
+    "Substitute M(−2, 5) and k = −1: y − 5 = −(x + 2)",
+    "Expand: y = −x − 2 + 5",
+    "y = −x + 3"
+  ],
+  "m2-019": [
+    "Divide numerator and denominator by cos α: (3 tan α − 1)/(tan α + 1)",
+    "Substitute tan α = 1/2: (3/2 − 1)/(1/2 + 1)",
+    "= (1/2)/(3/2) = 1/3"
+  ],
+  "m2-023": [
+    "Use cos 2α = 2cos²α − 1",
+    "cos²α = (−1/3)² = 1/9",
+    "cos 2α = 2 · (1/9) − 1 = 2/9 − 9/9 = −7/9"
+  ],
+  "m2-038": [
+    "a₂ = 2a₁ + 1 = 2 · 1 + 1 = 3",
+    "a₃ = 2a₂ + 1 = 2 · 3 + 1 = 7",
+    "a₄ = 2a₃ + 1 = 2 · 7 + 1 = 15"
+  ]
+}

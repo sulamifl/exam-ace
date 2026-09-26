@@ -51,6 +51,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT / "content"
 
+# The step-by-step solution is derived by the same function the app serves
+# (ТЗ §3), so the check below cannot drift from what a student actually sees.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from app.content import solution_steps  # noqa: E402  (needs ROOT on sys.path)
+
 REQUIRED_FIELDS = [
     "id",
     "subject",
@@ -226,6 +232,19 @@ def check_question(name: str, q: dict) -> None:
 
     if isinstance(q.get("explanation"), str) and len(q["explanation"]) < 40:
         warn(f"{where}: explanation looks too short for PRD §13")
+
+    # ТЗ §3: the correct answer has to arrive as a step-by-step solution. Authored
+    # steps win, otherwise the explanation is what the app splits into steps, so
+    # the check runs the same function the app runs instead of guessing.
+    authored = q.get("steps")
+    if authored is not None and not isinstance(authored, list):
+        error(f"{where}: steps must be the ordered list of the moves of the solution")
+    elif isinstance(authored, list) and any((not isinstance(s, str)) or not s.strip() for s in authored):
+        error(f"{where}: empty solution step")
+    else:
+        shown = solution_steps(q.get("explanation") or "", tuple(authored or ()))
+        if len(shown) < 2:
+            warn(f"{where}: the answer arrives in one step (ТЗ §3 wants the reasoning shown): {shown[:1]}")
 
     rationales = q.get("optionRationales")
     if rationales is not None:

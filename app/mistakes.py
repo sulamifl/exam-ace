@@ -159,6 +159,9 @@ def feedback(
         "correctAnswer": question.correct_answer,
         "yourAnswer": chosen,
         "correctReasoning": question.explanation,
+        # ТЗ §3: the review of a mistake shows the same step-by-step solution the
+        # practice screen shows, so a retry teaches the method and not just the answer.
+        "solutionSteps": question.solution_steps,
         "whyYourAnswerIsWrong": f"Your answer: {given}. {why_wrong}",
         "concept": question.concept,
         "likelyMistakePattern": {
