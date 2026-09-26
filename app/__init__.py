@@ -13,8 +13,10 @@ Modules:
 * ``mocks``      — mock papers, grading and review (PRD §12)
 * ``analytics``  — progress analytics (PRD §21)
 * ``loop``       — the mistake-loop session state machine (PRD §13, §38)
-* ``accounts``   — accounts kept in one JSON file, passwords hashed (PRD §6, §26)
-* ``plans``      — the free/Premium rules (PRD §12, §22, §23)
+* ``accounts``   — accounts kept in one JSON file, passwords hashed (PRD §6, §26).
+  There is no plan, no paywall and no payment code anywhere in the package
+  (ТЗ §4); an account exists so progress survives a new browser and so the two
+  personal pages of ТЗ §7.5 have an owner
 * ``metrics``    — the product metrics report of PRD §31 (CLI: ``python3 -m app.metrics``)
 * ``store``      — JSON session persistence
 * ``server``     — FastAPI app + mobile-first UI

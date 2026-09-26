@@ -15,6 +15,13 @@ from dataclasses import dataclass, field
 from .content import DIFFICULTY_RANK, EXAM_SHARES, ContentBank, Question, exam_share, exam_share_label
 from .mastery import Attempt, Mastery, repeated_concepts, skill_mastery, topic_mastery
 
+# ТЗ §6: a practice session on a topic is a *session*, not a handful of
+# questions — ten is the floor the brief sets, and every room for one sub-type of
+# a broad theme only fits on top of that floor. The UI offers exactly these four
+# sizes, so the engine and the buttons cannot drift apart.
+SESSION_MIN = 10
+DRILL_SIZES = (SESSION_MIN, 15, 20, 25)
+
 WEAK_TOPIC_BONUS = 40
 DEVELOPING_TOPIC_BONUS = 20
 UNKNOWN_TOPIC_BONUS = 10
@@ -206,7 +213,7 @@ def spread(candidates: list[Candidate], count: int) -> list[Candidate]:
 def select(
     bank: ContentBank,
     attempts: list[Attempt],
-    count: int = 5,
+    count: int = SESSION_MIN,
     topic: str | None = None,
     difficulty: str | None = None,
     exclude: set[str] | None = None,
@@ -218,8 +225,15 @@ def select(
     that is not a module — for example the subject name the landing page sends for
     its mixed drill — selects across *all* topics rather than returning nothing,
     because "mixed practice" is exactly what the caller asked for.
+
+    A session is never shorter than :data:`SESSION_MIN` (ТЗ §6): a request for 3
+    questions comes back as 10, because three questions on a broad module can only
+    ever cover one sub-type. ``count=0`` still means "nothing", which is how a
+    caller asks whether the pool is empty.
     """
     exclude = exclude or set()
+    if count > 0:
+        count = max(count, SESSION_MIN)
     modules = {name.casefold(): name for name in bank.topics()}
     module = modules.get(topic.casefold()) if topic else None
     pool = list(bank.by_topic(module)) if module else list(bank.questions.values())

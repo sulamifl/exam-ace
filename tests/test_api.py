@@ -93,7 +93,9 @@ def test_answering_an_unknown_question_is_a_404(client):
 
 def test_practice_endpoint_never_leaks_answers(client):
     payload = client.get("/api/practice", params={"topic": "Functions", "count": 3}).json()
-    assert len(payload["questions"]) == 3
+    # ТЗ §6: three questions on a broad module cannot cover its sub-types, so the
+    # engine raises the request to the session floor instead of honouring it.
+    assert len(payload["questions"]) == payload["sessionMin"] == 10
     assert payload["selection"][0]["reasons"]
     assert "Functions" in payload["topicSkills"]
     for question in payload["questions"]:
@@ -123,10 +125,33 @@ def test_mixed_drill_covers_every_topic(client):
 
     assert client.get("/api/practice", params={"topic": "Mathematics", "count": 0}).json()["questions"] == []
 
-    # A real module still scopes the pool, case-insensitively.
+    # A real module still scopes the pool, case-insensitively, and a request below
+    # the floor comes back as a full session (ТЗ §6).
     scoped = client.get("/api/practice", params={"topic": "functions", "count": 5}).json()
-    assert len(scoped["questions"]) == 5
+    assert len(scoped["questions"]) == scoped["sessionMin"] == 10
     assert {question["topic"] for question in scoped["questions"]} == {"Functions"}
+
+
+def test_every_offered_session_size_is_a_real_session(client):
+    """ТЗ §6: the sizes on the buttons and the floor in the selector are one list.
+
+    The UI renders whatever ``drillSizes`` says, so shipping a size the engine
+    would silently raise would be a lie on screen.
+    """
+    payload = client.get("/api/practice", params={"topic": "Sets and Inequalities", "count": 0}).json()
+    assert payload["sessionMin"] == 10
+    assert payload["drillSizes"] == [10, 15, 20, 25]
+    assert min(payload["drillSizes"]) >= payload["sessionMin"]
+
+    for size in payload["drillSizes"]:
+        session = client.get(
+            "/api/practice", params={"topic": "Sets and Inequalities", "count": size}
+        ).json()
+        assert len(session["questions"]) == size
+        # Every session that size must reach beyond one trick: the acceptance
+        # criterion of §6 is "covers all main sub-types", and the module has more
+        # sub-types than a single skill can express.
+        assert len({question["subtopic"] for question in session["questions"]}) >= 3
 
 
 def sign_up(client, email: str = "student@example.com") -> dict:

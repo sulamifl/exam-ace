@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 from .accounts import AccountError, UserStore
 from .content import ContentBank, exam_share, exam_share_percent
 from .loop import PERSONALISATION_GATES, Session
-from .practice import select
+from .practice import DRILL_SIZES, SESSION_MIN, select
 from .store import SessionStore
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -294,7 +294,7 @@ def next_task(session: Session = Depends(get_session)) -> dict:
 def practice_bank(
     topic: str | None = None,
     difficulty: str | None = None,
-    count: int = 5,
+    count: int = DRILL_SIZES[0],
     skill: str | None = None,
     session: Session = Depends(get_session),
 ) -> dict:
@@ -312,6 +312,10 @@ def practice_bank(
         "topics": modules,
         "topicSkills": topic_skills,
         "examShares": {name: exam_share_percent(name) for name in modules},
+        # The buttons and the floor come from the engine, so a session can never
+        # be offered a size the selector would refuse to honour (ТЗ §6).
+        "drillSizes": list(DRILL_SIZES),
+        "sessionMin": SESSION_MIN,
     }
 
 
