@@ -978,7 +978,7 @@ function showLanding() {
           <span class="muted" style="font-size:12.5px;">No Diagnostic Required</span>
         </div>
         <h2 class="section-title">Practice every CSCA topic on demand</h2>
-        <p class="section-subtitle">Deliberately target any exam module or individual skill. You are never restricted to only practicing diagnostic mistakes.</p>
+        <p class="section-subtitle">Deliberately target any exam module or individual skill.</p>
       </div>
 
       <div class="syllabus-grid">
@@ -1600,38 +1600,20 @@ function renderDiagnosticQuestion() {
   const questions = state.diagnostic.questions;
   const question = questions[state.cursor];
   state.startedAt = Date.now();
+  state.currentChoice = null;
   const progress = (state.cursor / questions.length) * 100;
   app.innerHTML = html`
     <div class="card">
       <div class="row"><h2>Diagnostic</h2><span class="muted">${state.cursor + 1} / ${questions.length}</span></div>
       <div class="bar"><i style="width:${progress}%"></i></div>
       <p class="qtext">${question.question}</p>
-      <div id="options">
-        ${question.options.map((option, index) => `
-          <button data-value="${option}">${String.fromCharCode(65 + index)}. ${option}</button>
-        `).join('')}
+      <div id="options" class="option-card-list">
+        ${optionButtons(question.options)}
       </div>
       <p class="muted">${question.topic} · ${question.skill.replace(/_/g, ' ')} · ${question.difficulty}</p>
     </div>`;
-  bindOptions(null);
+  bindOptions();
   setActions([{ label: state.cursor + 1 === questions.length ? 'Finish diagnostic' : 'Next', variant: 'primary', disabled: true, onClick: nextDiagnosticQuestion }]);
-}
-
-function bindOptions(onPick) {
-  const container = document.getElementById('options');
-  if (!container) return;
-  container.querySelectorAll('button').forEach((button) => {
-    button.onclick = () => {
-      container.querySelectorAll('button').forEach((other) => other.classList.remove('selected'));
-      button.classList.add('selected');
-      state.currentChoice = button.dataset.value;
-      if (onPick) onPick(button.dataset.value);
-      else {
-        const [primary] = actions.querySelectorAll('button');
-        if (primary) primary.disabled = false;
-      }
-    };
-  });
 }
 
 function nextDiagnosticQuestion() {
@@ -1971,12 +1953,7 @@ function renderQuestion(question, context = {}) {
       <p class="qtext">${question.question}</p>
 
       <div id="options" class="option-card-list">
-        ${question.options.map((option, index) => `
-          <button class="option-btn" data-value="${option}">
-            <span class="option-badge">${String.fromCharCode(65 + index)}</span>
-            <span>${option}</span>
-          </button>
-        `).join('')}
+        ${optionButtons(question.options)}
       </div>
 
       <div class="row" style="margin-top:14px; border-top:1px solid var(--line); padding-top:10px;">
@@ -1995,12 +1972,34 @@ function renderQuestion(question, context = {}) {
   }]);
 }
 
+/* Answer buttons live in one place. The diagnostic, the practice screen and the
+   mocks all render through this helper, and bindOptions() looks for exactly the
+   class it produces — a second, diverging renderer once left the diagnostic
+   options with no click handler bound at all. */
+function optionButtons(options, { states = null, selected = null } = {}) {
+  return options.map((option, index) => {
+    const classes = ['option-btn'];
+    if (states) {
+      if (option === states.correct) classes.push('correct');
+      else if (option === states.chosen) classes.push('wrong');
+    } else if (option === selected) {
+      classes.push('selected');
+    }
+    const off = states ? ' disabled' : '';
+    return `<button class="${classes.join(' ')}" data-value="${option}"${off}>
+      <span class="option-badge">${String.fromCharCode(65 + index)}</span>
+      <span>${option}</span>
+    </button>`;
+  }).join('');
+}
+
 function bindOptions(onPick) {
   const container = document.getElementById('options');
   if (!container) return;
-  container.querySelectorAll('.option-btn').forEach((button) => {
+  const buttons = container.querySelectorAll('.option-btn, button[data-value]');
+  buttons.forEach((button) => {
     button.onclick = () => {
-      container.querySelectorAll('.option-btn').forEach((other) => other.classList.remove('selected'));
+      buttons.forEach((other) => other.classList.remove('selected'));
       button.classList.add('selected');
       state.currentChoice = button.dataset.value;
       if (onPick) onPick(button.dataset.value);
@@ -2027,15 +2026,9 @@ async function submitAnswer(question) {
 /* ------------------------------------------------------------- feedback */
 
 function optionStates(question, outcome) {
-  return question.options.map((option, index) => {
-    const classes = ['option-btn'];
-    if (option === outcome.correctAnswer) classes.push('correct');
-    else if (option === outcome.chosen) classes.push('wrong');
-    return `<button class="${classes.join(' ')}" disabled>
-      <span class="option-badge">${String.fromCharCode(65 + index)}</span>
-      <span>${option}</span>
-    </button>`;
-  }).join('');
+  return optionButtons(question.options, {
+    states: { correct: outcome.correctAnswer, chosen: outcome.chosen },
+  });
 }
 
 function showCorrect(outcome, question) {
@@ -2727,10 +2720,8 @@ function renderMockQuestion() {
       </div>
       <div class="bar"><i style="width:${((mock.cursor + 1) / mock.questions.length) * 100}%"></i></div>
       <p class="qtext">${question.question}</p>
-      <div id="options">
-        ${question.options.map((option, index) => `
-          <button data-value="${option}" class="${chosen === option ? 'selected' : ''}">${String.fromCharCode(65 + index)}. ${option}</button>
-        `).join('')}
+      <div id="options" class="option-card-list">
+        ${optionButtons(question.options, { selected: chosen })}
       </div>
       <p class="muted" id="mockMeta">${mockProgressLabel()}</p>
       <div class="label">Jump to a question</div>
@@ -2742,10 +2733,11 @@ function renderMockQuestion() {
       <p class="muted">${resumed ? 'Resumed from your saved answers — the clock kept running. ' : ''}Exam conditions: the timer keeps running while you navigate${chosen ? ' · tap another option to change your answer' : ''}.</p>
     </div>`;
   const container = document.getElementById('options');
-  container.querySelectorAll('button').forEach((button) => {
+  const optionNodes = container.querySelectorAll('.option-btn, button[data-value]');
+  optionNodes.forEach((button) => {
     button.onclick = () => {
       mock.choice[question.id] = button.dataset.value;
-      container.querySelectorAll('button').forEach((other) => other.classList.remove('selected'));
+      optionNodes.forEach((other) => other.classList.remove('selected'));
       button.classList.add('selected');
       const cell = document.querySelectorAll('.jump .cell')[mock.cursor];
       if (cell) cell.classList.add('answered');
@@ -2872,11 +2864,8 @@ async function showMockReview(attemptId, onlyMistakes = true) {
           <span class="muted">${entry.difficulty} · ${entry.elapsed}s</span>
         </div>
         <p class="qtext">${entry.question}</p>
-        <div>
-          ${entry.options.map((option, index) => {
-            const classes = option === entry.correctAnswer ? 'correct' : (option === entry.chosen ? 'wrong' : '');
-            return `<button class="${classes}" disabled>${String.fromCharCode(65 + index)}. ${option}</button>`;
-          }).join('')}
+        <div class="option-card-list">
+          ${optionButtons(entry.options, { states: { correct: entry.correctAnswer, chosen: entry.chosen } })}
         </div>
         <p class="muted">${entry.chosen ? `You chose: ${entry.chosen}` : 'You left this unanswered'} ·
           correct answer: ${entry.correctAnswer}</p>
