@@ -17,11 +17,17 @@ recent mistakes and the countdown to exam day. An interrupted mock is a saved
 draft, not lost work: the next visit offers Resume — the same answers, the same
 position and the clock still running — or Discard.
 
-Around it, a plan layer: a visitor sees the promise first, can start as a guest, and
-can create an account at any moment without losing the work already done. The free
-plan carries the whole loop and the first two mock papers; Premium adds the complete
-mock library, the full mistake history and the deeper analytics. Locked things always
-say why, and the account screen is where the plan is switched.
+Around it, an account layer: a visitor sees the promise first, can start as a guest,
+and can create an account at any moment without losing the work already done. The
+whole product is free and open to everyone (ТЗ §4) — guests get the full mock library,
+the complete mistake history and the deeper analytics — so money buys nothing, ever.
+
+An account adds two things that belong together: progress that survives a new browser,
+and the two pages that are only meaningful as *yours* — the roadmap and the Daily Plan
+(ТЗ §7.5). Those two answer `403` before signup and `409` before the first answers,
+each with a sentence saying what to do next; the diagnostic test, practice and every
+mock test stay open to guests. The gate is never a dead end and never a paywall: a
+gated page points back into the loop.
 
 ## Documentation
 
@@ -43,12 +49,6 @@ python3 -m app.metrics           # product metrics of PRD §31, from the local s
 python3 -m pytest tests -q       # engine + API tests — the same command the hook runs
 git config core.hooksPath .githooks   # once per clone: no push without green tests
 
-# Optional: take card payments instead of switching the plan by hand (PRD §23)
-STRIPE_SECRET_KEY=sk_test_… STRIPE_WEBHOOK_SECRET=whsec_… STRIPE_PRICE_ID=price_… \
-  PUBLIC_BASE_URL=https://your-host python3 -m app.server
-
-# A demo without Stripe: opens the manual Free/Premium switch, off by default
-LOCAL_PLAN_SWITCH=1 python3 -m app.server
 ```
 
 What makes it tick:
@@ -61,14 +61,14 @@ What makes it tick:
 - sessions persist as JSON in `data/sessions/` and accounts in `data/users.json`, so a
   student can close the tab, sign in from another browser and come back to the same
   plan rebuilt from the fresh state
-- the paywall follows the same logic as everything else: `plans.py` is a readable
-  rule table, a locked paper answers `402` with its reason, and a locked analytics
-  block explains itself instead of showing empty tables
-- payments keep that honesty: with Stripe keys the upgrade goes through Checkout and
-  a *signature-checked* webhook moves the plan, and without keys the server says
-  "card payments are not configured" and refuses the upgrade as well — never a paywall
-  that cannot charge anyone, and never Premium given away because the keys are missing.
-  The manual switch survives for demos, behind `LOCAL_PLAN_SWITCH=1`
+- the whole product is free to guests and accounts alike (ТЗ §4): every mock paper, the
+  full mistake history and the deeper analytics are included, and the only pages that
+  ask for an account are the roadmap and the Daily Plan (ТЗ §7.5) — plus the progress
+  that survives a new browser
+- every allocation is explainable in the UI: a module says *“~48 % of the exam, your
+  accuracy there is 0 % over 8 answers (Weak) → 5 of 13 weeks”* instead of just
+  reordering the list, and a mixed drill is budgeted by exam share with a guaranteed
+  seat for the smallest module (PRD §11.3)
 - the product metrics of PRD §31 are a read-only CLI over those two files, and every
   number carries the sample it came from, so a rate is never read without its `n`
 
@@ -144,13 +144,11 @@ mounts a persistent disk at `/app/data`, because sessions and accounts are files
 rather than rows in a database.
 
 1. Render Dashboard → **New → Blueprint** → pick this repository.
-2. Render reads `render.yaml`, builds the image and asks for the variables marked
-   `sync: false` — leave the Stripe ones empty to run without card payments
-   (`/api/billing/checkout` then answers 503 with a readable reason, and the Account
-   screen says Premium is not on sale). `LOCAL_PLAN_SWITCH` is `0` in the Blueprint on
-   purpose: it is the demo path, and on the instance students pay on it must stay off.
-3. After the first deploy set `PUBLIC_BASE_URL` to the service URL and point the
-   Stripe webhook at `https://<service>.onrender.com/api/billing/webhook`.
+2. Render reads `render.yaml`, builds the image and starts the server. There is no
+   card payment provider to configure: the whole product is already open to everyone
+   (ТЗ §4).
+3. After the first deploy set `PUBLIC_BASE_URL` to the service URL so the app can link
+   back to itself.
 
 What matters about the image:
 
@@ -178,15 +176,12 @@ MVP — in development. Phase 1 (the personalised practice vertical slice) works
 to end: onboarding, diagnostic, roadmap, daily plan, practice, the mistake loop
 with micro-lessons and twin questions, and mastery tracking.
 
-Phase 2 is in progress: timed mock exams with per-question review, topic drills, the
-basic analytics of PRD §21 (trend, mock scores, weak spots, recent mistakes), the
-account layer — guest start, signup/login, and the free/Premium split of PRD §22 with
-its UI (landing screen, Account screen, locked papers, Premium blocks in Progress) —
-the session recovery of PRD §30 (mock autosave, Resume/Discard, the offline banner
-and the "session expired" note), the product metrics of PRD §31 — activation,
-engagement, learning and monetization, reported by `python3 -m app.metrics` from the
-stored accounts and sessions — and the payments of PRD §23 are in: Stripe Checkout for
-the one Premium plan, HMAC-checked webhooks applied exactly once, cancellation that
-runs to the end of the paid period, and a server without keys that says so: no
-checkout, Premium not on sale, and the manual switch shut unless an operator opens it
-with `LOCAL_PLAN_SWITCH=1`. Spaced repetition and the AI mentor hooks are next.
+Phase 2 is in progress: timed mock exams with per-question review, topic drills
+(10/15/20/25 questions, sub-topic spread, exam-share budget), the basic analytics of
+PRD §21 (trend, mock scores, weak spots, recent mistakes), the account layer — guest
+start and signup/login, where an account keeps progress across browsers and unlocks
+the two personal pages of ТЗ §7.5 (roadmap and Daily Plan) — the session recovery of
+PRD §30 (mock autosave, Resume/Discard, the offline banner and the "session expired"
+note), and the product metrics of PRD §31 — activation, engagement and learning,
+reported by `python3 -m app.metrics` from the stored accounts and sessions. Spaced
+repetition and the AI mentor hooks are next.

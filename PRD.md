@@ -57,29 +57,19 @@ Do not compete primarily on the number of questions.
 
 A smaller, well-tagged question bank with good explanations and recommendations is more valuable than thousands of poorly classified questions.
 
-### 4.2 Free should be genuinely useful
+### 4.2 The whole product is free and open to everyone
 
-The free product must allow a student to make meaningful progress.
+The product has no plans, tiers or paid features (ТЗ §4): a guest and an account
+holder reach exactly the same thing — the full mock library, the complete mistake
+history and the deeper analytics.
 
-Do not intentionally make the free experience frustrating.
+Do not design anything a student cannot reach without paying.
 
-### 4.3 Premium sells structure and personalization
-
-Basic practice and explanations should remain accessible.
-
-Premium should primarily provide:
-
-- full personalization,
-- adaptive planning,
-- deeper analytics,
-- more content,
-- continuous replanning.
-
-### 4.4 Every screen answers “What next?”
+### 4.3 Every screen answers “What next?”
 
 The student should always have an obvious next action.
 
-### 4.5 Mobile-first
+### 4.4 Mobile-first
 
 The primary experience should work comfortably on a phone.
 
@@ -129,7 +119,7 @@ The MVP includes:
 16. Micro-lessons
 17. Similar/twin questions
 18. Basic analytics
-19. Free/Premium access logic
+19. Accounts that keep progress across browsers
 20. User profile
 21. Basic progress tracking
 
@@ -270,9 +260,29 @@ Allow students to select:
 - subject,
 - topic,
 - subtopic,
-- difficulty.
+- difficulty,
+- drill length: 10 / 15 / 20 / 25 questions (~12 / 18 / 24 / 30 min).
 
-This is especially useful in the free version.
+This is useful for focused work on one area at a time.
+
+## 11.3 Drill composition
+
+One drill must cover the whole module instead of drilling a single sub-topic.
+The ranked candidates are therefore dealt out round-robin over the sub-topics,
+and the best-scoring question still comes first.
+
+A mixed drill is additionally budgeted by exam share (§7 weights), with two
+rules:
+
+1. **Largest remainder** — 10 questions over a 48 / 35.5 / 12.5 / 4 paper give
+   5 / 4 / 1 / 0, and the leftover seats go to the largest fractional parts.
+2. **Breadth wins when it is affordable** — the paper is 4 % Probability, so a
+   pure share would never show that module in a short drill. From 10 questions
+   up, every module gets at least one seat, paid for by the heaviest module.
+
+The shipped budgets are 4 / 4 / 1 / 1 (10 questions) and 12 / 9 / 3 / 1
+(25 questions); [`test_mixed_drill_budget_follows_exam_share()`](tests/test_engine.py:287) pins them so the
+hero copy and the selector cannot drift apart.
 
 ---
 
@@ -291,17 +301,11 @@ Features:
 - Review answers
 - Detailed explanations
 
-### Free
+### Open to everyone
 
-Launch with approximately **2–3 meaningful full mock tests** available for free.
-
-The exact number can change based on the amount and quality of available content.
-
-### Premium
-
-Premium unlocks the complete mock library.
-
-Do not make the free version look artificially crippled.
+Every full mock test is open to every student — guest or account alike (ТЗ §4).
+The exact number of papers can grow with the amount and quality of the content,
+and no paper is ever withheld.
 
 ---
 
@@ -435,6 +439,31 @@ The roadmap answers:
 
 The roadmap should adapt instead of simply being a static calendar.
 
+### Where the weeks go
+
+The plan is explainable in the UI, not just computed: every module shows its
+exam weight, the student's own accuracy and status, and the resulting weeks,
+e.g. *“~48 % of the exam, your accuracy there is 0 % over 8 answers (Weak) → 5
+of 13 weeks (17.5 h at 30 min/day)”*. Exam weight decides the first cut
+(Functions ~48 %, Geometry and Algebra ~35.5 %, Sets and Inequalities ~12.5 %,
+Probability and Statistics ~4 %), then the distance to the target score
+redistributes the remaining weeks.
+
+### Who can open it (ТЗ §7.5)
+
+The roadmap and the daily plan are personal to the account, so they are the two
+pages that ask for registration. Both keep the same contract:
+
+| Visitor state | Status | What they see |
+| --- | --- | --- |
+| No account | 403 | Gate card: “create an account — it has to survive a device change” |
+| Account, no answers yet | 409 | Gate card: “take the diagnostic test, or answer a few practice questions” |
+| Account with attempts | 200 | The roadmap / today's plan |
+
+The gate never hides the learning loop: the diagnostic test, unlimited practice
+and every mock test stay open to guests (§22), and the API says why it refused
+in the `detail` field instead of failing silently.
+
 ---
 
 # 19. Daily Plan
@@ -515,81 +544,35 @@ Do not overload students with charts.
 
 ---
 
-# 22. Free vs Premium
+# 22. Everything is free and open to guests
 
-## FREE
-
-Free users should receive meaningful preparation value.
-
-Include:
+The product has no plans and nothing to buy (ТЗ §4). A guest and an account
+holder reach the same features:
 
 - Diagnostic test
-- Multiple full mock tests
-- Substantial practice questions
+- Every full mock test
+- The whole practice library
 - Topic practice
 - Detailed mistake explanations
-- Basic micro-lessons
-- Basic analytics
-- Roadmap preview
-- Limited Daily Plan
-- Basic mistake history
-
-## PREMIUM
-
-Premium provides the complete personalized preparation system.
-
-Include:
-
-- Full personalized Roadmap
-- Daily Plan every day
-- Adaptive replanning
-- Personalized targeted practice
-- Larger/unlimited practice library
-- Full mock library
-- Deeper mistake analytics
-- More micro-lessons
+- The full micro-lesson set
 - Similar/twin questions
-- Advanced mastery tracking
+- The full mistake history
+- The deeper mistake analytics
 - Extended progress analytics
-- Full preparation history
 
-### Paywall philosophy
+An account adds two things, and they are tied to each other:
 
-Do not charge separately for:
+1. Progress that survives a new browser.
+2. A key to the two personal pages — the roadmap and the Daily Plan (§18, ТЗ
+   §7.5). Nothing is paid: the gate exists because a plan computed for one
+   device is worthless, so those pages wait for the account that owns them.
+   Everything in the learning loop above stays open to guests, and a gated page
+   never costs practice time — it points at the diagnostic test instead.
 
-- every mock,
-- every explanation,
-- every basic question,
-- basic mistake review.
-
-Premium should feel like:
-
-**Free = useful preparation tools**
-
-**Premium = complete personalized preparation system**
-
+Registration is not a paywall: there is no plan, no trial and no upsell
+anywhere in the product (ТЗ §4).
 ---
 
-# 23. Pricing
-
-Initial launch price:
-
-**$9.99/month**
-
-Reason:
-
-The target audience includes school students, so a high upfront payment creates a significant barrier.
-
-Start with one simple Premium plan.
-
-Possible later plans:
-
-- $24.99 / 3 months
-- $39.99 / until exam
-
-Do not launch with many complicated tiers.
-
----
 
 # 24. Content Strategy
 
@@ -619,7 +602,6 @@ Suggested stack:
 - Backend: Supabase
 - Database: PostgreSQL
 - Authentication: Supabase Auth
-- Payments: Stripe or equivalent
 - Hosting: Vercel or equivalent
 
 Exact technologies may change.
@@ -642,7 +624,6 @@ Initial entities:
 - user_topic_mastery
 - mock_tests
 - mock_attempts
-- subscriptions
 
 Keep schemas simple and extensible.
 
@@ -713,7 +694,6 @@ The MVP must handle:
 
 - No internet connection
 - Test submission failure
-- Payment failure
 - Empty question set
 - Missing roadmap
 - Expired session
@@ -745,13 +725,6 @@ Always give the student a clear recovery action.
 - Accuracy before vs after targeted practice
 - Improvement on previously weak skills
 - Similar-question success rate
-
-## Monetization
-
-- Free → Premium conversion
-- First payment
-- Monthly retention
-- Revenue per user
 
 ## Qualitative success
 
@@ -835,7 +808,6 @@ Do NOT build initially:
 - Full university admission platform
 - Community/forum
 - Teacher dashboard
-- Multiple complicated pricing tiers
 
 These can be evaluated after validating the core loop.
 
@@ -860,7 +832,7 @@ Add:
 - Topic practice
 - Mock tests
 - Basic analytics
-- Free/Premium access
+- Accounts that keep progress across browsers
 
 ## Phase 3
 
@@ -870,7 +842,6 @@ Improve:
 - Recommendation rules
 - Roadmap adaptation
 - UX
-- Payments
 - Reliability
 
 ---
