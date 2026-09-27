@@ -66,7 +66,7 @@ def test_a_new_visitor_starts_at_the_landing_screen(client):
     assert state["stage"] == "landing"
     assert state["profile"] is None
     assert state["account"] is None
-    assert state["content"]["diagnosticQuestions"] == 28
+    assert state["content"]["diagnosticQuestions"] == 48
     assert state["content"]["lessons"] == 66
 
 
@@ -174,7 +174,7 @@ def test_the_roadmap_and_the_plan_need_an_account(client):
     assert state["nextTask"]["question"] is not None  # practising still works
 
     diagnostic = client.get("/api/diagnostic").json()
-    assert len(diagnostic["questions"]) == 28
+    assert len(diagnostic["questions"]) == 48
     question = server.bank.diagnostic_questions()[0]
     submitted = client.post(
         "/api/diagnostic/submit",
@@ -214,12 +214,12 @@ def test_full_student_journey(client):
     # 1. Onboarding, then an account: the roadmap and the plan are for students (ТЗ §7.5).
     onboarded = client.post("/api/onboarding", json=onboarding_payload()).json()
     assert onboarded["profile"]["targetScore"] == 75
-    assert onboarded["diagnostic"]["totalQuestions"] == 28
+    assert onboarded["diagnostic"]["totalQuestions"] == 48
     sign_up(client)
 
     # 2. Diagnostic
     diagnostic = client.get("/api/diagnostic").json()
-    assert len(diagnostic["questions"]) == 28
+    assert len(diagnostic["questions"]) == 48
     assert "correctAnswer" not in diagnostic["questions"][0]
     submitted = client.post("/api/diagnostic/submit", json={"answers": diagnostic_answers()}).json()
     assert submitted["result"]["estimatedScore"] == 50
@@ -270,7 +270,7 @@ def test_full_student_journey(client):
 
     # 6. Mastery and plan progress
     mastery = client.get("/api/mastery").json()
-    assert mastery["progress"]["answered"] == 30
+    assert mastery["progress"]["answered"] == 50
     assert mastery["progress"]["mistakes"] >= 15
     assert mastery["topics"]
 

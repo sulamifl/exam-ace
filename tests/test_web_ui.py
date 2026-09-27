@@ -162,3 +162,13 @@ def test_the_roadmap_explains_every_week_it_hands_out():
     assert "data.topicPlan" in body, "§7.3 asks for a reason per module"
     assert "row.reason" in body
     assert "Exam weight:" in body, "the exam weight must be visible, not just computed"
+
+
+def test_math_functions_are_not_mistranslated_in_russian():
+    """Mathematical functions (sin, cos, tan, etc.) must remain in Latin notation and never be mistranslated to 'грех', 'загар', etc."""
+    ru_path = Path(__file__).resolve().parent.parent / "app" / "web" / "translations_ru.json"
+    ru_text = ru_path.read_text(encoding="utf-8")
+    assert not re.search(r"\bгрех[а-я]*\b", ru_text, re.I), "'sin' was mistranslated as 'грех'"
+    assert not re.search(r"\bзагар[а-я]*\b", ru_text, re.I), "'tan' was mistranslated as 'загар'"
+    assert "sanitizeRuMath" in SOURCE, "index.html must sanitize Russian translations for math symbols"
+

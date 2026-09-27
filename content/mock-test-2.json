@@ -53,7 +53,7 @@
       "skill": "compute_intersection_and_union",
       "concept": "Intersection of two finite sets",
       "questionPattern": "set_operation_mcq",
-      "question": "Let A = {1, 2, 3} and B = {2, 3, 4, 5, 6}. Then A ∩ B = ( ).",
+      "question": "Let A = {1, 2, 3} and B = {2, 3, 4, 5, 6}. Then A ∩ B = ( )",
       "options": [
         "{1, 2, 3}",
         "{2, 3, 4, 5, 6}",
@@ -84,7 +84,7 @@
       "skill": "solve_quadratic_inequality",
       "concept": "Non-strict quadratic inequality",
       "questionPattern": "quadratic_inequality_solution_set",
-      "question": "The solution set of the inequality x² − 4x − 5 ≤ 0 is ( ).",
+      "question": "The solution set of the inequality x² − 4x − 5 ≤ 0 is ( )",
       "options": [
         "[−1, 5]",
         "(−∞, −1] ∪ [5, +∞)",
@@ -115,7 +115,7 @@
       "skill": "find_function_domain",
       "concept": "Domain from a square root and a denominator",
       "questionPattern": "domain_of_function",
-      "question": "The domain of the function f(x) = √(6 − 2x)/(x + 3) is ( ).",
+      "question": "The domain of the function f(x) = √(6 − 2x)/(x + 3) is ( )",
       "options": [
         "(−∞, 3]",
         "(−∞, −3) ∪ (−3, 3]",
@@ -146,7 +146,7 @@
       "skill": "use_axis_condition",
       "concept": "Points on the x-axis have zero y-coordinate",
       "questionPattern": "point_on_axis",
-      "question": "If the point M(2a, a − 3) lies on the x-axis, then its coordinates are ( ).",
+      "question": "If the point M(2a, a − 3) lies on the x-axis, then its coordinates are ( )",
       "options": [
         "(0, 6)",
         "(−6, 0)",
@@ -177,7 +177,7 @@
       "skill": "evaluate_trig_special_angle",
       "concept": "Value of sine at a reducible angle",
       "questionPattern": "trig_value_special_angle",
-      "question": "The value of sin 240° is ( ).",
+      "question": "The value of sin 240° is ( )",
       "options": [
         "1/2",
         "−√3/2",
@@ -239,7 +239,7 @@
       "skill": "find_inverse_function",
       "concept": "Inverse of a linear function",
       "questionPattern": "inverse_function_linear",
-      "question": "The inverse function of y = (x + 2)/5 is ( ).",
+      "question": "The inverse function of y = (x + 2)/5 is ( )",
       "options": [
         "y = (x − 2)/5",
         "y = 5x + 2",
@@ -332,7 +332,7 @@
       "skill": "solve_rational_inequality",
       "concept": "Sign analysis of a rational inequality",
       "questionPattern": "rational_inequality_solution_set",
-      "question": "The solution set of the inequality (x + 1)/(x − 3) ≤ 0 is ( ).",
+      "question": "The solution set of the inequality (x + 1)/(x − 3) ≤ 0 is ( )",
       "options": [
         "[−1, 3)",
         "(−1, 3)",
@@ -363,7 +363,7 @@
       "skill": "compute_geometric_mean",
       "concept": "Geometric mean of conjugate surds",
       "questionPattern": "geometric_mean_of_two_numbers",
-      "question": "Given a = 5 + √7 and b = 5 − √7, the geometric mean of a and b is ( ).",
+      "question": "Given a = 5 + √7 and b = 5 − √7, the geometric mean of a and b is ( )",
       "options": [
         "±3√2",
         "6",
@@ -399,7 +399,7 @@
       "skill": "arithmetic_sequence_general_term",
       "concept": "General term of an arithmetic sequence",
       "questionPattern": "arithmetic_sequence_nth_term",
-      "question": "An arithmetic sequence {aₙ} has a₁ = 4 and a₂ = 7. Then a₁₀ = ( ).",
+      "question": "An arithmetic sequence {aₙ} has a₁ = 4 and a₂ = 7. Then a₁₀ = ( )",
       "options": [
         "28",
         "30",
@@ -430,7 +430,7 @@
       "skill": "find_angle_of_inclination",
       "concept": "Angle of inclination from the slope",
       "questionPattern": "angle_of_inclination_from_equation",
-      "question": "The angle of inclination of the line y = √3 x + 5 is ( ).",
+      "question": "The angle of inclination of the line y = √3 x + 5 is ( )",
       "options": [
         "30°",
         "60°",
@@ -462,7 +462,7 @@
       "skill": "trig_value_given_quadrant",
       "concept": "Determining sine from cosine and quadrant",
       "questionPattern": "trig_ratio_from_quadrant",
-      "question": "Given cos α = 2/3 and α lies in the fourth quadrant, then sin α = ( ).",
+      "question": "Given cos α = 2/3 and α lies in the fourth quadrant, then sin α = ( )",
       "options": [
         "√5/3",
         "−2/3",
@@ -493,7 +493,7 @@
       "skill": "compute_distance_between_points",
       "concept": "Distance formula",
       "questionPattern": "distance_between_two_points",
-      "question": "The distance between the points P(−1, −4) and Q(4, 8) is ( ).",
+      "question": "The distance between the points P(−1, −4) and Q(4, 8) is ( )",
       "options": [
         "13",
         "√13",
@@ -524,7 +524,7 @@
       "skill": "write_line_equation",
       "concept": "Point-slope form of a line",
       "questionPattern": "line_equation_from_point_slope",
-      "question": "The equation of the line passing through M(−2, 5) with slope −1 is ( ).",
+      "question": "The equation of the line passing through M(−2, 5) with slope −1 is ( )",
       "options": [
         "y = x + 3",
         "y = −x − 3",
@@ -561,7 +561,7 @@
       "skill": "write_circle_equation",
       "concept": "Circle through a point with a given centre",
       "questionPattern": "circle_equation_from_point",
-      "question": "A circle passes through A(6, −1) and has centre (3, 3). Its equation is ( ).",
+      "question": "A circle passes through A(6, −1) and has centre (3, 3). Its equation is ( )",
       "options": [
         "(x + 3)² + (y + 3)² = 25",
         "(x − 3)² + (y − 3)² = 25",
@@ -592,7 +592,7 @@
       "skill": "simplify_trig_expression",
       "concept": "Homogeneous trigonometric expression",
       "questionPattern": "trig_homogeneous_ratio",
-      "question": "If tan α = 1/2, then (3 sin α − cos α)/(sin α + cos α) = ( ).",
+      "question": "If tan α = 1/2, then (3 sin α − cos α)/(sin α + cos α) = ( )",
       "options": [
         "3",
         "−1/3",
@@ -628,7 +628,7 @@
       "skill": "find_sequence_general_term",
       "concept": "General term of a geometric sequence",
       "questionPattern": "general_term_from_terms",
-      "question": "The general term of the sequence 2, 6, 18, 54, … is aₙ = ( ).",
+      "question": "The general term of the sequence 2, 6, 18, 54, … is aₙ = ( )",
       "options": [
         "aₙ = 2 · 3^(n−1)",
         "aₙ = 3ⁿ",
@@ -721,7 +721,7 @@
       "skill": "apply_double_angle",
       "concept": "Double-angle formula for cosine",
       "questionPattern": "double_angle_cosine",
-      "question": "If cos α = −1/3, then cos 2α = ( ).",
+      "question": "If cos α = −1/3, then cos 2α = ( )",
       "options": [
         "7/9",
         "2/9",
@@ -757,7 +757,7 @@
       "skill": "find_intersection_of_lines",
       "concept": "Intersection of two lines",
       "questionPattern": "intersection_of_two_lines",
-      "question": "The coordinates of the intersection point of the lines 2x + 3y = 12 and x − y = 1 are ( ).",
+      "question": "The coordinates of the intersection point of the lines 2x + 3y = 12 and x − y = 1 are ( )",
       "options": [
         "(3, 2)",
         "(2, 3)",
@@ -789,7 +789,7 @@
       "skill": "find_hyperbola_foci",
       "concept": "Foci of a hyperbola",
       "questionPattern": "hyperbola_foci",
-      "question": "The foci of the hyperbola x²/16 − y²/9 = 1 are ( ).",
+      "question": "The foci of the hyperbola x²/16 − y²/9 = 1 are ( )",
       "options": [
         "(0, ±5)",
         "(±7, 0)",
@@ -820,7 +820,7 @@
       "skill": "evaluate_logarithms",
       "concept": "Evaluation of logarithms",
       "questionPattern": "logarithm_computation",
-      "question": "The value of log₃ 27 + log₂ 16 is ( ).",
+      "question": "The value of log₃ 27 + log₂ 16 is ( )",
       "options": [
         "12",
         "7",
@@ -882,7 +882,7 @@
       "skill": "write_parabola_equation",
       "concept": "Parabola opening downward with focus on the y-axis",
       "questionPattern": "parabola_equation_from_focus",
-      "question": "The standard equation of the parabola with vertex at the origin and focus F(0, −2) is ( ).",
+      "question": "The standard equation of the parabola with vertex at the origin and focus F(0, −2) is ( )",
       "options": [
         "x² = −8y",
         "x² = 8y",
@@ -913,7 +913,7 @@
       "skill": "compute_distance_between_points",
       "concept": "Distance formula",
       "questionPattern": "distance_between_two_points",
-      "question": "The distance between the points P(5, 3) and Q(−3, −3) is ( ).",
+      "question": "The distance between the points P(5, 3) and Q(−3, −3) is ( )",
       "options": [
         "√10",
         "10",
@@ -976,7 +976,7 @@
       "skill": "find_circle_centre_radius",
       "concept": "Completing the square for a circle",
       "questionPattern": "circle_centre_radius_from_general",
-      "question": "The circle x² + y² + 8x − 2y + 8 = 0 has centre and radius ( ).",
+      "question": "The circle x² + y² + 8x − 2y + 8 = 0 has centre and radius ( )",
       "options": [
         "(4, −1), r = 3",
         "(−4, 1), r = 9",
@@ -1007,7 +1007,7 @@
       "skill": "apply_angle_addition",
       "concept": "Cosine of a sum with an acute angle",
       "questionPattern": "trig_sum_formula",
-      "question": "Given sin α = 3/5 and 0 < α < π/2, the value of cos(α + π/4) is ( ).",
+      "question": "Given sin α = 3/5 and 0 < α < π/2, the value of cos(α + π/4) is ( )",
       "options": [
         "√2/10",
         "7√2/10",
@@ -1069,7 +1069,7 @@
       "skill": "simplify_trig_expression",
       "concept": "Double-angle identities in a ratio",
       "questionPattern": "trig_double_angle_expression",
-      "question": "Given sin α = 3/5 and 0 < α < π/2, the value of (1 + sin 2α)/cos 2α is ( ).",
+      "question": "Given sin α = 3/5 and 0 < α < π/2, the value of (1 + sin 2α)/cos 2α is ( )",
       "options": [
         "1/7",
         "24/25",
@@ -1162,7 +1162,7 @@
       "skill": "apply_half_angle",
       "concept": "Half-angle formula for cosine with a quadrant check",
       "questionPattern": "half_angle_cosine",
-      "question": "Given sin α = −12/13 and α ∈ (π, 3π/2), the value of cos(α/2) is ( ).",
+      "question": "Given sin α = −12/13 and α ∈ (π, 3π/2), the value of cos(α/2) is ( )",
       "options": [
         "2√13/13",
         "−2√13/13",
@@ -1193,7 +1193,7 @@
       "skill": "evaluate_recursive_sequence",
       "concept": "First-order linear recurrence",
       "questionPattern": "recursive_sequence_term",
-      "question": "A sequence {aₙ} satisfies a₁ = 1 and aₙ₊₁ = 2aₙ + 1. Then a₄ = ( ).",
+      "question": "A sequence {aₙ} satisfies a₁ = 1 and aₙ₊₁ = 2aₙ + 1. Then a₄ = ( )",
       "options": [
         "7",
         "9",
@@ -1229,7 +1229,7 @@
       "skill": "find_parabola_directrix",
       "concept": "Directrix of a right-opening parabola",
       "questionPattern": "parabola_directrix",
-      "question": "The equation of the directrix of the parabola y² = 6x is ( ).",
+      "question": "The equation of the directrix of the parabola y² = 6x is ( )",
       "options": [
         "x = 3/2",
         "y = −3/2",
@@ -1260,7 +1260,7 @@
       "skill": "compare_logarithm_values",
       "concept": "Comparing logarithms with different bases",
       "questionPattern": "compare_log_values",
-      "question": "Given a = log₂ 5, b = log₃ 5 and c = 1, the relationship among a, b and c is ( ).",
+      "question": "Given a = log₂ 5, b = log₃ 5 and c = 1, the relationship among a, b and c is ( )",
       "options": [
         "c < b < a",
         "a < b < c",
@@ -1291,7 +1291,7 @@
       "skill": "write_ellipse_equation",
       "concept": "Ellipse from foci and major axis",
       "questionPattern": "ellipse_equation_from_foci",
-      "question": "An ellipse has foci F₁(3, 0), F₂(−3, 0) and its major axis has length 10. Its equation is ( ).",
+      "question": "An ellipse has foci F₁(3, 0), F₂(−3, 0) and its major axis has length 10. Its equation is ( )",
       "options": [
         "x²/16 + y²/25 = 1",
         "x²/25 + y²/9 = 1",
@@ -1322,7 +1322,7 @@
       "skill": "compute_dot_product",
       "concept": "Dot product of two vectors",
       "questionPattern": "vector_dot_product",
-      "question": "Given a = (3, 1) and b = (−1, 2), the value of a · b is ( ).",
+      "question": "Given a = (3, 1) and b = (−1, 2), the value of a · b is ( )",
       "options": [
         "5",
         "−1",
@@ -1358,7 +1358,7 @@
       "skill": "apply_perpendicular_condition",
       "concept": "Perpendicular line through an intersection point",
       "questionPattern": "perpendicular_line_through_intersection",
-      "question": "A line l is perpendicular to the line 2x − y + 3 = 0 and passes through the intersection of x + y − 2 = 0 and x − 2y + 1 = 0. The equation of l is ( ).",
+      "question": "A line l is perpendicular to the line 2x − y + 3 = 0 and passes through the intersection of x + y − 2 = 0 and x − 2y + 1 = 0. The equation of l is ( )",
       "options": [
         "2x − y − 1 = 0",
         "x − 2y + 1 = 0",
@@ -1390,7 +1390,7 @@
       "skill": "apply_complex_modulus",
       "concept": "Maximum modulus of a shifted complex number",
       "questionPattern": "complex_modulus_maximum",
-      "question": "If the complex number z satisfies |z| = 3, the maximum value of |z − 2| is ( ).",
+      "question": "If the complex number z satisfies |z| = 3, the maximum value of |z − 2| is ( )",
       "options": [
         "5",
         "1",
@@ -1421,7 +1421,7 @@
       "skill": "compute_geometric_sequence_sum",
       "concept": "Sums of a geometric sequence in blocks",
       "questionPattern": "geometric_sequence_block_sums",
-      "question": "For a geometric sequence {aₙ}, the sum of the first n terms is Sₙ. If S₃ = 7 and S₆ = 63, then S₉ = ( ).",
+      "question": "For a geometric sequence {aₙ}, the sum of the first n terms is Sₙ. If S₃ = 7 and S₆ = 63, then S₉ = ( )",
       "options": [
         "441",
         "448",
@@ -1453,7 +1453,7 @@
       "skill": "compute_spatial_distance",
       "concept": "Distance between two points in space",
       "questionPattern": "distance_in_space",
-      "question": "The distance from the point A(2, −1, 2) to the origin is ( ).",
+      "question": "The distance from the point A(2, −1, 2) to the origin is ( )",
       "options": [
         "√5",
         "3",
@@ -1484,7 +1484,7 @@
       "skill": "compute_mean",
       "concept": "Effect of changing one value on the mean",
       "questionPattern": "mean_after_replacement",
-      "question": "The mean of five numbers is 12. If the value 8 is replaced by 18, the new mean is ( ).",
+      "question": "The mean of five numbers is 12. If the value 8 is replaced by 18, the new mean is ( )",
       "options": [
         "12",
         "13",
@@ -1515,7 +1515,7 @@
       "skill": "compute_classical_probability",
       "concept": "Probability of selecting two balls of the same colour",
       "questionPattern": "combination_probability",
-      "question": "There are 4 red balls and 6 blue balls in a bag. Two balls are drawn at random without replacement. The probability that both are red is ( ).",
+      "question": "There are 4 red balls and 6 blue balls in a bag. Two balls are drawn at random without replacement. The probability that both are red is ( )",
       "options": [
         "2/15",
         "1/5",

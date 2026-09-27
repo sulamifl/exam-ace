@@ -47,7 +47,7 @@ class OnboardingPayload(BaseModel):
     subject: str = "mathematics"
     examDate: str = Field(..., examples=["2026-06-01"])
     targetScore: int = Field(..., ge=1, le=100)
-    dailyMinutes: int
+    dailyMinutes: int | None = None
 
 
 class DiagnosticAnswer(BaseModel):
@@ -243,8 +243,29 @@ def account(session: Session = Depends(get_session)) -> dict:
 
 @app.post("/api/onboarding")
 def onboarding(payload: OnboardingPayload, session: Session = Depends(get_session)) -> dict:
+    data = payload.model_dump()
+    if not data.get("dailyMinutes"):
+        from datetime import date
+        try:
+            exam_date = date.fromisoformat(data["examDate"])
+            days = max(1, (exam_date - date.today()).days)
+            # Rough calculation: closer to exam -> more minutes, higher target -> more minutes.
+            # Max 90 mins, Min 15 mins.
+            target = data["targetScore"]
+            if days <= 14:
+                minutes = 90 if target > 50 else 60
+            elif days <= 30:
+                minutes = 60 if target > 60 else 45
+            elif days <= 60:
+                minutes = 45 if target > 70 else 30
+            else:
+                minutes = 30 if target > 80 else 15
+            data["dailyMinutes"] = minutes
+        except Exception:
+            data["dailyMinutes"] = 30
+            
     try:
-        result = session.onboard(payload.model_dump())
+        result = session.onboard(data)
     except (ValueError, KeyError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     _save(session)

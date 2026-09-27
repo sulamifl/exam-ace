@@ -71,7 +71,7 @@ def wrong_attempts(bank: ContentBank, topic: str, count: int = 5) -> list[Attemp
 def test_content_bank_indexes_the_real_bank(bank):
     assert len(bank.questions) >= 200
     assert len(bank.lessons) == 66
-    assert len(bank.diagnostic_questions()) == 28
+    assert len(bank.diagnostic_questions()) == 48
     assert len(bank.mocks) == 3
     assert bank.high_value_skills()
     for skill in bank.skills():
@@ -111,7 +111,8 @@ def test_status_thresholds_follow_the_prd():
     assert status_for(0.60, 3) == "developing"
     assert status_for(0.79, 3) == "developing"
     assert status_for(0.80, 3) == "strong"
-    assert status_for(1.0, 2) == "unknown"
+    assert status_for(1.0, 2) == "strong"
+    assert status_for(1.0, 0) == "unknown"
 
 
 def test_attempt_records_correctness():
@@ -430,7 +431,7 @@ def test_vertical_slice_walks_the_whole_loop(bank):
         },
         today=TODAY,
     )
-    assert onboard["diagnostic"]["totalQuestions"] == 28
+    assert onboard["diagnostic"]["totalQuestions"] == 48
 
     answers = [
         {

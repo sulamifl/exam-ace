@@ -1,915 +1,1827 @@
 {
-  "id": "diagnostic-v1",
-  "title": "CSCA Mathematics — Diagnostic Test",
-  "description": "Baseline diagnostic used during onboarding. Covers all four syllabus modules so the platform can estimate the student's current level and detect weak and strong topics before generating the personal roadmap.",
+  "id": "diagnostic-june2026",
+  "title": "CSCA Mathematics Examination (June 27, 2026)",
+  "description": "Complete past exam paper from June 27, 2026. 48 multiple-choice questions assessing foundational mastery across all four CSCA syllabus modules.",
   "subject": "mathematics",
-  "durationMinutes": 35,
   "totalScore": 100,
-  "questionCount": 28,
-  "moduleDistribution": {
-    "Sets and Inequalities": 4,
-    "Functions": 11,
-    "Geometry and Algebra": 10,
-    "Probability and Statistics": 3
-  },
+  "questionCount": 48,
+  "instructions": "Each question has 4 options, of which only 1 option is correct. Choose the most appropriate answer.",
+  "sections": [
+    {
+      "id": "sec-1",
+      "title": "Section 1: Core Mathematical Competencies",
+      "questionCount": 48
+    }
+  ],
   "questions": [
     {
-      "id": "diag-001",
+      "id": "diag-june26-001",
       "subject": "mathematics",
       "topic": "Sets and Inequalities",
-      "subtopic": "Set representation & membership",
+      "subtopic": "Set representation",
       "difficulty": "easy",
-      "skill": "identify_number_sets",
-      "concept": "Membership in the standard number sets N, Z, Q, R",
-      "questionPattern": "membership_statement_true",
-      "question": "Which of the following statements is correct? ( )",
+      "skill": "represent_set_from_condition",
+      "concept": "Set elements and subset notation",
+      "questionPattern": "represent_set_from_condition",
+      "question": "If the set A = {x | x² = 1}, then which of the following representations is correct? ( )",
       "options": [
-        "−5 ∈ N",
-        "2/3 ∈ Z",
-        "√9 ∈ Q",
-        "π ∈ Q"
+        "A = -1",
+        "{1} ⊆ A",
+        "1 ⊆ A",
+        "A = {1}"
       ],
-      "correctAnswer": "√9 ∈ Q",
-      "explanation": "√9 = 3, and 3 is a rational number (3 = 3/1), so √9 ∈ Q is true. −5 is negative and therefore not a natural number; 2/3 is a fraction, not an integer; π is irrational, so it does not belong to Q. Only the third statement holds.",
-      "commonMistake": "Assuming every square root is irrational and wrongly rejecting √9 ∈ Q.",
+      "correctAnswer": "{1} ⊆ A",
+      "explanation": "Solving x² = 1 gives x = 1 or x = -1, so A = {-1, 1}. The element 1 belongs to A, which means the singleton set {1} is a subset of A ({1} ⊆ A).",
+      "solutionSteps": [
+        "Solve x² = 1 to find elements of set A: x = ±1.",
+        "Write set A explicitly: A = {-1, 1}.",
+        "Check options: 1 is an element, so {1} is a subset ({1} ⊆ A)."
+      ],
+      "commonMistake": "Confusing element membership (∈) with subset relation (⊆).",
       "mistakeType": "concept_gap",
-      "estimatedTime": 35,
+      "estimatedTime": 75,
       "tags": [
-        "sets",
-        "number-sets",
+        "june2026",
+        "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [
-        "pr-sets-001",
-        "m1-001"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Solve x² = 1 to find elements of set A: x = ±1.",
+        "Write set A explicitly: A = {-1, 1}.",
+        "Check options: 1 is an element, so {1} is a subset ({1} ⊆ A)."
       ]
     },
     {
-      "id": "diag-002",
+      "id": "diag-june26-002",
       "subject": "mathematics",
       "topic": "Sets and Inequalities",
-      "subtopic": "Set operations (union / intersection / subset)",
+      "subtopic": "Set operations",
       "difficulty": "easy",
       "skill": "compute_intersection_and_union",
-      "concept": "Union and intersection of two finite sets",
-      "questionPattern": "set_operation_mcq",
-      "question": "Let A = {2, 4, 6, 8} and B = {4, 6, 9}. Which of the following statements is correct? ( )",
+      "concept": "Intersection of sets",
+      "questionPattern": "compute_intersection_and_union",
+      "question": "If the sets A = {1, 2, 3} and B = {2, 3, ..., 2026}, then A ∩ B = ( )",
       "options": [
-        "A ∪ B = {4, 6}",
-        "A ∩ B = {2, 4, 6, 8, 9}",
-        "A ∩ B = {4, 6}",
-        "A ∪ B = {2, 8, 9}"
+        "{2, 3}",
+        "{1, 2, 3}",
+        "{2, 3, ..., 2026}",
+        "{1, 2, ..., 2026}"
       ],
-      "correctAnswer": "A ∩ B = {4, 6}",
-      "explanation": "The intersection contains the elements common to both sets: 4 and 6, so A ∩ B = {4, 6}. The union would be {2, 4, 6, 8, 9}. The options that assign {4, 6} to the union, or the full collection to the intersection, mix up the two operations.",
-      "commonMistake": "Swapping the meaning of union (∪) and intersection (∩).",
+      "correctAnswer": "{2, 3}",
+      "explanation": "The intersection A ∩ B contains the elements common to both sets. Elements 2 and 3 belong to both A and B, while 1 is not in B. Thus A ∩ B = {2, 3}.",
+      "solutionSteps": [
+        "List elements of A: 1, 2, 3.",
+        "Identify which of them are in B: 2 and 3.",
+        "Form the intersection: A ∩ B = {2, 3}."
+      ],
+      "commonMistake": "Confusing intersection (∩) with union (∪).",
       "mistakeType": "concept_gap",
-      "estimatedTime": 40,
+      "estimatedTime": 75,
       "tags": [
-        "sets",
-        "intersection",
+        "june2026",
+        "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [
-        "pr-sets-002",
-        "m1-002"
+      "relatedQuestionIds": [],
+      "steps": [
+        "List elements of A: 1, 2, 3.",
+        "Identify which of them are in B: 2 and 3.",
+        "Form the intersection: A ∩ B = {2, 3}."
       ]
     },
     {
-      "id": "diag-003",
+      "id": "diag-june26-003",
       "subject": "mathematics",
       "topic": "Sets and Inequalities",
       "subtopic": "Quadratic inequalities",
       "difficulty": "easy",
       "skill": "solve_quadratic_inequality",
-      "concept": "Solution of a quadratic inequality via its roots",
-      "questionPattern": "quadratic_inequality_solution_set",
-      "question": "The solution set of the inequality x² − 3x − 10 < 0 is ( ).",
+      "concept": "Interval method for quadratic inequalities",
+      "questionPattern": "solve_quadratic_inequality",
+      "question": "The solution set of the quadratic inequality 3(x + 4)(x - 2) < 0 is ( )",
       "options": [
-        "(−∞, −2) ∪ (5, +∞)",
-        "(−2, 5)",
-        "(−5, 2)",
-        "(−∞, −5) ∪ (2, +∞)"
+        "(2, +∞)",
+        "(-4, 2)",
+        "(-∞, -4) ∪ (2, +∞)",
+        "(-∞, 2) ∪ (-4, +∞)"
       ],
-      "correctAnswer": "(−2, 5)",
-      "explanation": "Factorise: x² − 3x − 10 = (x − 5)(x + 2). The parabola opens upward and its roots are −2 and 5. A product of two factors is negative only between the roots, so the solution set is (−2, 5). Note the strict inequality, so the endpoints are excluded.",
-      "commonMistake": "Choosing the union of the two outer intervals as if the inequality were ‘> 0’.",
+      "correctAnswer": "(-4, 2)",
+      "explanation": "Divide by 3: (x + 4)(x - 2) < 0. The roots of the quadratic equation are x = -4 and x = 2. Since the parabola opens upward, the expression is strictly negative between the roots: (-4, 2).",
+      "solutionSteps": [
+        "Find the roots: x = -4 and x = 2.",
+        "Draw the sign chart: positive on (-∞, -4), negative on (-4, 2), positive on (2, +∞).",
+        "Select the interval where expression < 0: (-4, 2)."
+      ],
+      "commonMistake": "Picking the outer intervals instead of the inner interval.",
       "mistakeType": "concept_gap",
-      "estimatedTime": 50,
+      "estimatedTime": 75,
       "tags": [
-        "inequalities",
-        "quadratic",
+        "june2026",
+        "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [
-        "pr-sets-006",
-        "m1-003"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Find the roots: x = -4 and x = 2.",
+        "Draw the sign chart: positive on (-∞, -4), negative on (-4, 2), positive on (2, +∞).",
+        "Select the interval where expression < 0: (-4, 2)."
       ]
     },
     {
-      "id": "diag-004",
-      "subject": "mathematics",
-      "topic": "Sets and Inequalities",
-      "subtopic": "Rational (fractional) inequalities",
-      "difficulty": "medium",
-      "skill": "solve_rational_inequality",
-      "concept": "Sign analysis of a rational inequality",
-      "questionPattern": "rational_inequality_solution_set",
-      "question": "The solution set of the inequality (3x + 6)/(x − 4) ≤ 0 is ( ).",
-      "options": [
-        "(−2, 4]",
-        "[−2, 4]",
-        "[−2, 4)",
-        "(−∞, −2] ∪ (4, +∞)"
-      ],
-      "correctAnswer": "[−2, 4)",
-      "explanation": "The numerator vanishes at x = −2 (included because the inequality is non-strict) and the denominator at x = 4 (always excluded). Testing x = 0 gives 6/(−4) < 0, so the expression is non-positive between −2 and 4. Hence the solution set is [−2, 4).",
-      "commonMistake": "Including x = 4 in the solution set; the denominator must never be zero.",
-      "mistakeType": "concept_gap",
-      "estimatedTime": 70,
-      "tags": [
-        "inequalities",
-        "rational",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-sets-007",
-        "m2-003"
-      ]
-    },
-    {
-      "id": "diag-005",
+      "id": "diag-june26-004",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Domain and range",
+      "subtopic": "Domain of function",
       "difficulty": "medium",
       "skill": "find_function_domain",
-      "concept": "Domain restrictions from a square root and a fraction",
-      "questionPattern": "domain_of_function",
-      "question": "The domain of the function f(x) = √(4 − x) + 1/(x + 1) is ( ).",
+      "concept": "Domain of rational functions",
+      "questionPattern": "find_function_domain",
+      "question": "The domain of the function y = 1/(x - 1) + 1/(x - 2) + 1/(x - 3) is ( )",
       "options": [
-        "(−∞, 4]",
-        "(−∞, −1) ∪ (−1, 4]",
-        "(−∞, −1) ∪ (−1, 4)",
-        "[−1, 4]"
+        "(-∞, 1) ∪ (1, 2) ∪ (2, 3) ∪ (3, +∞)",
+        "{1, 2, 3}",
+        "[1, 3]",
+        "R"
       ],
-      "correctAnswer": "(−∞, −1) ∪ (−1, 4]",
-      "explanation": "The square root requires 4 − x ≥ 0, i.e. x ≤ 4. The fraction requires x + 1 ≠ 0, i.e. x ≠ −1. Combining both conditions and excluding the single excluded point gives (−∞, −1) ∪ (−1, 4].",
-      "commonMistake": "Forgetting that the endpoint x = 4 is allowed (the root may equal zero) while x = −1 must be removed.",
-      "mistakeType": "logical_error",
-      "estimatedTime": 65,
+      "correctAnswer": "(-∞, 1) ∪ (1, 2) ∪ (2, 3) ∪ (3, +∞)",
+      "explanation": "Each denominator cannot equal zero: x - 1 ≠ 0, x - 2 ≠ 0, and x - 3 ≠ 0. Therefore x ≠ 1, x ≠ 2, and x ≠ 3. The domain consists of all real numbers except 1, 2, and 3: (-∞, 1) ∪ (1, 2) ∪ (2, 3) ∪ (3, +∞).",
+      "solutionSteps": [
+        "Set denominators ≠ 0: x ≠ 1, x ≠ 2, x ≠ 3.",
+        "Write the union of open intervals: (-∞, 1) ∪ (1, 2) ∪ (2, 3) ∪ (3, +∞)."
+      ],
+      "commonMistake": "Confusing the excluded points {1, 2, 3} with the domain itself.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
       "tags": [
-        "functions",
-        "domain",
+        "june2026",
+        "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [
-        "pr-fn-001",
-        "m1-004"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Set denominators ≠ 0: x ≠ 1, x ≠ 2, x ≠ 3.",
+        "Write the union of open intervals: (-∞, 1) ∪ (1, 2) ∪ (2, 3) ∪ (3, +∞)."
       ]
     },
     {
-      "id": "diag-006",
+      "id": "diag-june26-005",
       "subject": "mathematics",
-      "topic": "Functions",
-      "subtopic": "Parity (even / odd)",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Coordinate plane",
       "difficulty": "easy",
-      "skill": "determine_function_parity",
-      "concept": "Even and odd functions",
-      "questionPattern": "identify_even_function",
-      "question": "Which of the following functions is an even function? ( )",
+      "skill": "identify_quadrant",
+      "concept": "Signs of coordinates across quadrants",
+      "questionPattern": "identify_quadrant",
+      "question": "If point P(x, y) lies in the second quadrant, then point Q(2x, 3y) lies in ( )",
       "options": [
-        "f(x) = x³ + x",
-        "f(x) = x + 2",
-        "f(x) = x² + cos x",
-        "f(x) = x³"
+        "the fourth quadrant",
+        "the third quadrant",
+        "the second quadrant",
+        "the first quadrant"
       ],
-      "correctAnswer": "f(x) = x² + cos x",
-      "explanation": "A function is even when f(−x) = f(x) for all x in its domain. For f(x) = x² + cos x we get f(−x) = (−x)² + cos(−x) = x² + cos x = f(x). The functions x³ + x and x³ are odd, and x + 2 is neither even nor odd.",
-      "commonMistake": "Judging parity from the presence of a squared term alone instead of verifying f(−x).",
-      "mistakeType": "concept_gap",
-      "estimatedTime": 45,
+      "correctAnswer": "the second quadrant",
+      "explanation": "In the second quadrant, the x-coordinate is negative (x < 0) and the y-coordinate is positive (y > 0). Multiplying by positive constants preserves signs: 2x < 0 and 3y > 0. Thus Q(2x, 3y) also lies in the second quadrant.",
+      "solutionSteps": [
+        "Identify signs for quadrant II: x < 0, y > 0.",
+        "Determine signs for Q: 2x < 0, 3y > 0.",
+        "Conclude that Q is in quadrant II."
+      ],
+      "commonMistake": "Assuming scaling coordinates changes the quadrant.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
       "tags": [
-        "functions",
-        "parity",
+        "june2026",
+        "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [
-        "pr-fn-005",
-        "m2-006"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Identify signs for quadrant II: x < 0, y > 0.",
+        "Determine signs for Q: 2x < 0, 3y > 0.",
+        "Conclude that Q is in quadrant II."
       ]
     },
     {
-      "id": "diag-007",
+      "id": "diag-june26-006",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Trigonometric values",
+      "difficulty": "easy",
+      "skill": "evaluate_trig_special_angle",
+      "concept": "Special angle trigonometric values",
+      "questionPattern": "evaluate_trig_special_angle",
+      "question": "Which of the following results is correct? ( )",
+      "options": [
+        "tan(π/3) = 2",
+        "cos(π/3) = 1/2",
+        "sin(π) = 1",
+        "sin(π/3) = 1/2"
+      ],
+      "correctAnswer": "cos(π/3) = 1/2",
+      "explanation": "Evaluating standard trigonometric values: tan(π/3) = √3, cos(π/3) = 1/2, sin(π) = 0, sin(π/3) = √3/2. Therefore, only cos(π/3) = 1/2 is correct.",
+      "solutionSteps": [
+        "Recall cos(π/3) = cos(60°) = 1/2.",
+        "Verify other values: sin(π/3) = √3/2, tan(π/3) = √3, sin(π) = 0."
+      ],
+      "commonMistake": "Confusing sin(π/3) and cos(π/3).",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Recall cos(π/3) = cos(60°) = 1/2.",
+        "Verify other values: sin(π/3) = √3/2, tan(π/3) = √3, sin(π) = 0."
+      ]
+    },
+    {
+      "id": "diag-june26-007",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Function parity",
+      "difficulty": "easy",
+      "skill": "determine_function_parity",
+      "concept": "Definition and properties of odd functions",
+      "questionPattern": "determine_function_parity",
+      "question": "Which of the following statements about the odd function y = f(x) is incorrect? ( )",
+      "options": [
+        "The domain of the function is symmetric about the origin",
+        "In the domain of the function, f(-x) = f(x)",
+        "The graph of the function is symmetric about the origin",
+        "In the domain of the function, f(-x) = -f(x)"
+      ],
+      "correctAnswer": "In the domain of the function, f(-x) = f(x)",
+      "explanation": "An odd function satisfies f(-x) = -f(x), and its graph is symmetric with respect to the origin. The equation f(-x) = f(x) is the definition of an even function, so statement B is incorrect.",
+      "solutionSteps": [
+        "Recall definition of odd function: f(-x) = -f(x).",
+        "Notice B asserts f(-x) = f(x), which defines an even function.",
+        "Choose B as the incorrect statement."
+      ],
+      "commonMistake": "Misreading the question and looking for the correct statement instead of the incorrect one.",
+      "mistakeType": "misread_question",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Recall definition of odd function: f(-x) = -f(x).",
+        "Notice B asserts f(-x) = f(x), which defines an even function.",
+        "Choose B as the incorrect statement."
+      ]
+    },
+    {
+      "id": "diag-june26-008",
       "subject": "mathematics",
       "topic": "Functions",
       "subtopic": "Inverse functions",
       "difficulty": "medium",
       "skill": "find_inverse_function",
-      "concept": "Inverse of a linear function",
-      "questionPattern": "inverse_function_linear",
-      "question": "The inverse function of y = 2x − 5 is ( ).",
+      "concept": "Domain and range of inverse functions",
+      "questionPattern": "find_inverse_function",
+      "question": "The inverse function of y = 2x, x ∈ [-1, 1] is ( )",
       "options": [
-        "y = (x − 5)/2",
-        "y = 2x + 5",
-        "y = (5 − x)/2",
-        "y = (x + 5)/2"
+        "y = x/2, x ∈ [-1, 1]",
+        "y = x/2",
+        "y = x/2, x ∈ [-2, 2]",
+        "y = 2x, x ∈ [-1, 1]"
       ],
-      "correctAnswer": "y = (x + 5)/2",
-      "explanation": "Write x in terms of y: from y = 2x − 5 we get x = (y + 5)/2. Swapping the variable names gives the inverse y = (x + 5)/2. Check: f(0) = −5 and f⁻¹(−5) = 0, as required.",
-      "commonMistake": "Failing to reverse the sign of the constant term when solving for x.",
-      "mistakeType": "calculation_error",
-      "estimatedTime": 60,
+      "correctAnswer": "y = x/2, x ∈ [-2, 2]",
+      "explanation": "From y = 2x, solve for x: x = y/2, so the inverse function is y = x/2. Since the domain of the original function is x ∈ [-1, 1], its range is y ∈ [-2, 2]. The domain of the inverse function is the range of the original, so x ∈ [-2, 2].",
+      "solutionSteps": [
+        "Express x via y: x = y/2.",
+        "Swap variables: y = x/2.",
+        "Find the range of y = 2x on [-1, 1]: [-2, 2].",
+        "State the inverse with domain: y = x/2, x ∈ [-2, 2]."
+      ],
+      "commonMistake": "Forgetting to restrict the domain of the inverse function to the range of the original.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
       "tags": [
-        "functions",
-        "inverse",
+        "june2026",
+        "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [
-        "pr-fn-007",
-        "m1-008"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Express x via y: x = y/2.",
+        "Swap variables: y = x/2.",
+        "Find the range of y = 2x on [-1, 1]: [-2, 2].",
+        "State the inverse with domain: y = x/2, x ∈ [-2, 2]."
       ]
     },
     {
-      "id": "diag-008",
+      "id": "diag-june26-009",
       "subject": "mathematics",
       "topic": "Functions",
       "subtopic": "Monotonicity",
-      "difficulty": "medium",
-      "skill": "identify_monotonic_function",
-      "concept": "Monotonicity of elementary functions",
-      "questionPattern": "which_function_decreasing",
-      "question": "Which of the following functions is decreasing on (0, +∞)? ( )",
-      "options": [
-        "y = √x",
-        "y = log₂ x",
-        "y = (1/2)^x",
-        "y = x³"
-      ],
-      "correctAnswer": "y = (1/2)^x",
-      "explanation": "An exponential function aˣ is decreasing exactly when 0 < a < 1, so y = (1/2)^x is decreasing on the whole real line and therefore also on (0, +∞). The other functions are increasing on (0, +∞).",
-      "commonMistake": "Assuming every exponential function increases, regardless of the value of the base.",
-      "mistakeType": "concept_gap",
-      "estimatedTime": 55,
-      "tags": [
-        "functions",
-        "monotonicity",
-        "exponential",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-fn-004",
-        "m2-010"
-      ]
-    },
-    {
-      "id": "diag-009",
-      "subject": "mathematics",
-      "topic": "Functions",
-      "subtopic": "Power, exponential & logarithmic functions",
-      "difficulty": "medium",
-      "skill": "evaluate_logarithms",
-      "concept": "Evaluation of logarithms",
-      "questionPattern": "logarithm_computation",
-      "question": "The value of log₃ 81 + log₂(1/8) is ( ).",
-      "options": [
-        "1",
-        "7",
-        "−1",
-        "12"
-      ],
-      "correctAnswer": "1",
-      "explanation": "log₃ 81 = log₃ 3⁴ = 4, and log₂(1/8) = log₂ 2⁻³ = −3. Their sum is 4 + (−3) = 1.",
-      "commonMistake": "Treating log₂(1/8) as a positive value.",
-      "mistakeType": "calculation_error",
-      "estimatedTime": 50,
-      "tags": [
-        "functions",
-        "logarithm",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-fn-010",
-        "m1-028"
-      ]
-    },
-    {
-      "id": "diag-010",
-      "subject": "mathematics",
-      "topic": "Functions",
-      "subtopic": "Arithmetic sequences",
       "difficulty": "easy",
-      "skill": "arithmetic_sequence_general_term",
-      "concept": "General term of an arithmetic sequence",
-      "questionPattern": "arithmetic_sequence_nth_term",
-      "question": "If {aₙ} is an arithmetic sequence with first term a₁ = 5 and common difference d = 4, then a₂₀ = ( ).",
+      "skill": "identify_monotonic_function",
+      "concept": "Monotonicity of exponential functions",
+      "questionPattern": "identify_monotonic_function",
+      "question": "Which of the following functions is monotonically decreasing on R? ( )",
       "options": [
-        "77",
-        "80",
-        "81",
-        "85"
+        "y = e^(-x)",
+        "y = x² - 1",
+        "y = 100^x",
+        "y = cos(x)"
       ],
-      "correctAnswer": "81",
-      "explanation": "Use aₙ = a₁ + (n − 1)d. With n = 20: a₂₀ = 5 + 19 · 4 = 5 + 76 = 81.",
-      "commonMistake": "Using (n − 1)d incorrectly as nd, which would give 85.",
-      "mistakeType": "wrong_formula",
-      "estimatedTime": 45,
+      "correctAnswer": "y = e^(-x)",
+      "explanation": "The function y = e^(-x) = (1/e)^x has base 1/e < 1. Any exponential function a^x with 0 < a < 1 is strictly decreasing on all of R.",
+      "solutionSteps": [
+        "Rewrite y = e^(-x) as (1/e)^x.",
+        "Observe that base 1/e < 1.",
+        "Conclude that the function is monotonically decreasing on R."
+      ],
+      "commonMistake": "Thinking 100^x is decreasing because of the large base.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
       "tags": [
-        "sequences",
-        "arithmetic",
+        "june2026",
+        "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [
-        "pr-fn-013",
-        "m1-013"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Rewrite y = e^(-x) as (1/e)^x.",
+        "Observe that base 1/e < 1.",
+        "Conclude that the function is monotonically decreasing on R."
       ]
     },
     {
-      "id": "diag-011",
+      "id": "diag-june26-010",
+      "subject": "mathematics",
+      "topic": "Sets and Inequalities",
+      "subtopic": "Rational inequalities",
+      "difficulty": "medium",
+      "skill": "solve_rational_inequality",
+      "concept": "Solving rational inequalities",
+      "questionPattern": "solve_rational_inequality",
+      "question": "The solution set of the rational inequality -2/(x - 2) ≤ 0 is ( )",
+      "options": [
+        "(-∞, 2)",
+        "(2, +∞)",
+        "[0, 2]",
+        "(-∞, 2]"
+      ],
+      "correctAnswer": "(2, +∞)",
+      "explanation": "Dividing both sides by -2 reverses the inequality sign: 1/(x - 2) ≥ 0. The numerator is positive, so the fraction is positive when the denominator is positive: x - 2 > 0 ⇒ x > 2. The solution set is (2, +∞).",
+      "solutionSteps": [
+        "Divide by -2 and flip sign: 1/(x - 2) ≥ 0.",
+        "Set denominator > 0: x - 2 > 0 ⇒ x > 2.",
+        "Solution interval: (2, +∞)."
+      ],
+      "commonMistake": "Forgetting to reverse the inequality sign when dividing by negative number -2.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Divide by -2 and flip sign: 1/(x - 2) ≥ 0.",
+        "Set denominator > 0: x - 2 > 0 ⇒ x > 2.",
+        "Solution interval: (2, +∞)."
+      ]
+    },
+    {
+      "id": "diag-june26-011",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Coordinate plane",
+      "difficulty": "easy",
+      "skill": "identify_quadrant",
+      "concept": "Third quadrant coordinates",
+      "questionPattern": "identify_quadrant",
+      "question": "Which of the following points lies in the third quadrant? ( )",
+      "options": [
+        "(-1, -2)",
+        "(-1, 2)",
+        "(1, 2)",
+        "(1, -2)"
+      ],
+      "correctAnswer": "(-1, -2)",
+      "explanation": "In the third quadrant, both coordinates are negative (x < 0 and y < 0). Point (-1, -2) has x = -1 < 0 and y = -2 < 0, so it lies in the third quadrant.",
+      "solutionSteps": [
+        "Check sign rule for quadrant III: x < 0, y < 0.",
+        "Identify (-1, -2) as the only point with both coordinates negative."
+      ],
+      "commonMistake": "Confusing signs of the second and third quadrants.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Check sign rule for quadrant III: x < 0, y < 0.",
+        "Identify (-1, -2) as the only point with both coordinates negative."
+      ]
+    },
+    {
+      "id": "diag-june26-012",
       "subject": "mathematics",
       "topic": "Functions",
       "subtopic": "Geometric sequences",
       "difficulty": "medium",
-      "skill": "geometric_sequence_common_ratio",
-      "concept": "Common ratio of a geometric sequence",
-      "questionPattern": "geometric_sequence_ratio",
-      "question": "If {aₙ} is a geometric sequence with a₁ = 3 and a₄ = 24, then the common ratio q = ( ).",
+      "skill": "compute_geometric_mean",
+      "concept": "Geometric mean property",
+      "questionPattern": "compute_geometric_mean",
+      "question": "Given that a, b, and c form a geometric sequence and satisfy ac = 100, then b = ( )",
+      "options": [
+        "±100",
+        "10",
+        "100",
+        "±10"
+      ],
+      "correctAnswer": "±10",
+      "explanation": "For any three consecutive terms of a geometric sequence, b² = ac. Since ac = 100, we have b² = 100 ⇒ b = ±10. Both +10 and -10 are valid because the common ratio can be negative.",
+      "solutionSteps": [
+        "Apply property b² = ac.",
+        "Substitute ac = 100: b² = 100.",
+        "Solve for b: b = ±10."
+      ],
+      "commonMistake": "Considering only the positive root 10 and forgetting ±10.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Apply property b² = ac.",
+        "Substitute ac = 100: b² = 100.",
+        "Solve for b: b = ±10."
+      ]
+    },
+    {
+      "id": "diag-june26-013",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Angle of inclination",
+      "difficulty": "medium",
+      "skill": "find_angle_of_inclination",
+      "concept": "Slope and angle of inclination",
+      "questionPattern": "find_angle_of_inclination",
+      "question": "If a line passes through the points (-1, 1) and (0, 2), then the angle of inclination of the line is ( )",
+      "options": [
+        "135°",
+        "30°",
+        "45°",
+        "60°"
+      ],
+      "correctAnswer": "45°",
+      "explanation": "The slope of the line is k = (y₂ - y₁) / (x₂ - x₁) = (2 - 1) / (0 - (-1)) = 1 / 1 = 1. Since k = tan(α) = 1 and 0° ≤ α < 180°, the angle of inclination is α = 45°.",
+      "solutionSteps": [
+        "Compute slope: k = (2 - 1) / (0 - (-1)) = 1.",
+        "Solve tan(α) = 1 for 0° ≤ α < 180°: α = 45°."
+      ],
+      "commonMistake": "Arithmetic sign error when subtracting negative x-coordinate.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Compute slope: k = (2 - 1) / (0 - (-1)) = 1.",
+        "Solve tan(α) = 1 for 0° ≤ α < 180°: α = 45°."
+      ]
+    },
+    {
+      "id": "diag-june26-014",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Trigonometric definitions",
+      "difficulty": "medium",
+      "skill": "trig_value_given_quadrant",
+      "concept": "Trigonometric functions on terminal ray",
+      "questionPattern": "trig_value_given_quadrant",
+      "question": "If point P(1, 2) lies on the terminal side of angle α, then sin(α) = ( )",
+      "options": [
+        "√5 / 5",
+        "√2 / 2",
+        "1/2",
+        "2√5 / 5"
+      ],
+      "correctAnswer": "2√5 / 5",
+      "explanation": "The distance from the origin to P(1, 2) is r = √(x² + y²) = √(1² + 2²) = √5. By definition, sin(α) = y / r = 2 / √5 = 2√5 / 5.",
+      "solutionSteps": [
+        "Calculate r: r = √(1 + 4) = √5.",
+        "Compute sin(α) = y/r = 2/√5.",
+        "Rationalize denominator: 2√5 / 5."
+      ],
+      "commonMistake": "Computing cos(α) = x/r = √5/5 instead of sin(α).",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Calculate r: r = √(1 + 4) = √5.",
+        "Compute sin(α) = y/r = 2/√5.",
+        "Rationalize denominator: 2√5 / 5."
+      ]
+    },
+    {
+      "id": "diag-june26-015",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Slope of line",
+      "difficulty": "easy",
+      "skill": "compute_slope",
+      "concept": "Slope between two points",
+      "questionPattern": "compute_slope",
+      "question": "The slope of the line passing through points A(-1, 1) and B(2, 3) is ( )",
+      "options": [
+        "2/3",
+        "-2/3",
+        "3/2",
+        "-3/2"
+      ],
+      "correctAnswer": "2/3",
+      "explanation": "The slope formula is k = (y₂ - y₁) / (x₂ - x₁). Substituting the coordinates: k = (3 - 1) / (2 - (-1)) = 2 / 3.",
+      "solutionSteps": [
+        "Apply slope formula: k = (y₂ - y₁) / (x₂ - x₁).",
+        "Substitute coordinates: (3 - 1) / (2 - (-1)) = 2 / 3."
+      ],
+      "commonMistake": "Inverting the fraction to Δx / Δy = 3/2.",
+      "mistakeType": "wrong_formula",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Apply slope formula: k = (y₂ - y₁) / (x₂ - x₁).",
+        "Substitute coordinates: (3 - 1) / (2 - (-1)) = 2 / 3."
+      ]
+    },
+    {
+      "id": "diag-june26-016",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Arithmetic sequence",
+      "difficulty": "easy",
+      "skill": "arithmetic_sequence_general_term",
+      "concept": "N-th term of arithmetic progression",
+      "questionPattern": "arithmetic_sequence_general_term",
+      "question": "Given that {a_n} is an arithmetic sequence with a₁ = 1 and d = 2, then a₉ = ( )",
+      "options": [
+        "20",
+        "18",
+        "19",
+        "17"
+      ],
+      "correctAnswer": "17",
+      "explanation": "The general term is a_n = a₁ + (n - 1)d. For n = 9: a₉ = 1 + (9 - 1) · 2 = 1 + 16 = 17.",
+      "solutionSteps": [
+        "Use formula: a₉ = a₁ + 8d.",
+        "Substitute: 1 + 8 · 2 = 17."
+      ],
+      "commonMistake": "Using 9d instead of (9 - 1)d = 8d, getting 1 + 18 = 19.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Use formula: a₉ = a₁ + 8d.",
+        "Substitute: 1 + 8 · 2 = 17."
+      ]
+    },
+    {
+      "id": "diag-june26-017",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Distance formula",
+      "difficulty": "easy",
+      "skill": "compute_distance_between_points",
+      "concept": "Distance between points in the plane",
+      "questionPattern": "compute_distance_between_points",
+      "question": "The distance from point P(a, b) to point Q(a + 1, b - 1) is ( )",
+      "options": [
+        "√((2a + 1)² + (2b - 1)²)",
+        "2",
+        "√2",
+        "4"
+      ],
+      "correctAnswer": "√2",
+      "explanation": "Using the distance formula: d = √((x₂ - x₁)² + (y₂ - y₁)²) = √(((a + 1) - a)² + ((b - 1) - b)²) = √(1² + (-1)²) = √(1 + 1) = √2.",
+      "solutionSteps": [
+        "Compute differences: Δx = 1, Δy = -1.",
+        "Square and add: 1² + (-1)² = 2.",
+        "Take square root: √2."
+      ],
+      "commonMistake": "Adding coordinates instead of subtracting, leading to option A.",
+      "mistakeType": "wrong_formula",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Compute differences: Δx = 1, Δy = -1.",
+        "Square and add: 1² + (-1)² = 2.",
+        "Take square root: √2."
+      ]
+    },
+    {
+      "id": "diag-june26-018",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Equations of lines",
+      "difficulty": "easy",
+      "skill": "write_line_equation",
+      "concept": "Direct proportionality line equation",
+      "questionPattern": "write_line_equation",
+      "question": "The equation of the line passing through the origin with slope 2 is ( )",
+      "options": [
+        "y = x + 2",
+        "y = x",
+        "y = 2x",
+        "y = 2x + 2"
+      ],
+      "correctAnswer": "y = 2x",
+      "explanation": "The equation of a line with slope k passing through the origin (0, 0) is y = kx. Since k = 2, the equation is y = 2x.",
+      "solutionSteps": [
+        "Identify origin line formula: y = kx.",
+        "Substitute k = 2: y = 2x."
+      ],
+      "commonMistake": "Adding an intercept term 2 to get y = 2x + 2.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Identify origin line formula: y = kx.",
+        "Substitute k = 2: y = 2x."
+      ]
+    },
+    {
+      "id": "diag-june26-019",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Circle equations",
+      "difficulty": "easy",
+      "skill": "write_circle_equation",
+      "concept": "Standard equation of a circle",
+      "questionPattern": "write_circle_equation",
+      "question": "The equation of the circle centered at (2, 5) with radius 5 is ( )",
+      "options": [
+        "(x - 2)² + (y - 5)² = 5",
+        "(x - 2)² + (y - 5)² = 25",
+        "(x + 2)² + (y + 5)² = 25",
+        "(x - 5)² + (y - 2)² = 25"
+      ],
+      "correctAnswer": "(x - 2)² + (y - 5)² = 25",
+      "explanation": "The standard circle equation is (x - h)² + (y - k)² = r². For center (2, 5) and radius 5, r² = 25. Thus the equation is (x - 2)² + (y - 5)² = 25.",
+      "solutionSteps": [
+        "Recall circle formula: (x - h)² + (y - k)² = r².",
+        "Substitute h = 2, k = 5, r = 5: (x - 2)² + (y - 5)² = 25."
+      ],
+      "commonMistake": "Writing r = 5 on the right side instead of r² = 25.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Recall circle formula: (x - h)² + (y - k)² = r².",
+        "Substitute h = 2, k = 5, r = 5: (x - 2)² + (y - 5)² = 25."
+      ]
+    },
+    {
+      "id": "diag-june26-020",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Trigonometric identities",
+      "difficulty": "medium",
+      "skill": "simplify_trig_expression",
+      "concept": "Trigonometric relationship between cos and tan",
+      "questionPattern": "simplify_trig_expression",
+      "question": "If cos²(α) = 1/2, then tan(α) = ( )",
+      "options": [
+        "1",
+        "±1",
+        "2",
+        "1/2"
+      ],
+      "correctAnswer": "±1",
+      "explanation": "Since sin²(α) = 1 - cos²(α) = 1 - 1/2 = 1/2, we have tan²(α) = sin²(α) / cos²(α) = (1/2) / (1/2) = 1. Therefore tan(α) = ±1.",
+      "solutionSteps": [
+        "Find sin²(α) = 1 - 1/2 = 1/2.",
+        "Compute tan²(α) = 1/2 / 1/2 = 1.",
+        "Take square root: tan(α) = ±1."
+      ],
+      "commonMistake": "Ignoring the negative sign when taking square root.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Find sin²(α) = 1 - 1/2 = 1/2.",
+        "Compute tan²(α) = 1/2 / 1/2 = 1.",
+        "Take square root: tan(α) = ±1."
+      ]
+    },
+    {
+      "id": "diag-june26-021",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Geometric sequences",
+      "difficulty": "medium",
+      "skill": "compute_geometric_sequence_sum",
+      "concept": "Alternating geometric progression",
+      "questionPattern": "compute_geometric_sequence_sum",
+      "question": "Given that the general term of the geometric sequence {a_n} is a_n = 2 · (-1)^(n + 1), then ( )",
+      "options": [
+        "The common ratio of the sequence is q = -2",
+        "The first term of the sequence is a₁ = -2",
+        "The 100th term of the sequence is a₁₀₀ = 2",
+        "The sum of the first 10 terms is equal to 0"
+      ],
+      "correctAnswer": "The sum of the first 10 terms is equal to 0",
+      "explanation": "The sequence alternates: a₁ = 2, a₂ = -2, a₃ = 2, a₄ = -2, ... The sum of any even number of terms is 0 because the terms cancel in pairs: 2 + (-2) = 0. Therefore, the sum of the first 10 terms is 0.",
+      "solutionSteps": [
+        "Compute first terms: a₁ = 2, a₂ = -2.",
+        "Notice pairs cancel: 2 + (-2) = 0.",
+        "Sum of 10 terms contains 5 pairs of 0, so S₁₀ = 0."
+      ],
+      "commonMistake": "Assuming common ratio is -2 instead of -1.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Compute first terms: a₁ = 2, a₂ = -2.",
+        "Notice pairs cancel: 2 + (-2) = 0.",
+        "Sum of 10 terms contains 5 pairs of 0, so S₁₀ = 0."
+      ]
+    },
+    {
+      "id": "diag-june26-022",
+      "subject": "mathematics",
+      "topic": "Sets and Inequalities",
+      "subtopic": "Inequality properties",
+      "difficulty": "easy",
+      "skill": "apply_inequality_properties",
+      "concept": "Inequality properties under addition",
+      "questionPattern": "apply_inequality_properties",
+      "question": "Given that a > b and c ∈ R, then ( )",
+      "options": [
+        "a² > b²",
+        "ac > bc",
+        "a + c > b + c",
+        "|a| > |b|"
+      ],
+      "correctAnswer": "a + c > b + c",
+      "explanation": "Adding any real number c to both sides of a true inequality preserves the inequality: a + c > b + c for all c ∈ R. Multiplying by c could reverse or nullify if c ≤ 0, and squaring can fail if signs differ.",
+      "solutionSteps": [
+        "Recall the inequality addition theorem: a > b implies a + c > b + c for any real number c.",
+        "Conclude that adding c preserves the strict inequality: a + c > b + c."
+      ],
+      "commonMistake": "Assuming ac > bc without checking the sign of c.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Recall the inequality addition theorem: a > b implies a + c > b + c for any real number c.",
+        "Conclude that adding c preserves the strict inequality: a + c > b + c."
+      ]
+    },
+    {
+      "id": "diag-june26-023",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Quadratic function",
+      "difficulty": "easy",
+      "skill": "determine_function_parity",
+      "concept": "Parabola symmetry",
+      "questionPattern": "determine_function_parity",
+      "question": "Which of the following statements about the function y = x² is correct? ( )",
+      "options": [
+        "The graph of the function is symmetric about the origin",
+        "The function is monotonically decreasing on its domain",
+        "The graph of the function is symmetric about the y-axis",
+        "The function is monotonically increasing on its domain"
+      ],
+      "correctAnswer": "The graph of the function is symmetric about the y-axis",
+      "explanation": "Since f(-x) = (-x)² = x² = f(x), the function y = x² is an even function. The graph of any even function is symmetric about the y-axis.",
+      "solutionSteps": [
+        "Check f(-x) = f(x): even function.",
+        "Even functions are symmetric about the y-axis."
+      ],
+      "commonMistake": "Thinking y = x² is monotonic on all of R (it decreases on negative and increases on positive numbers).",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Check f(-x) = f(x): even function.",
+        "Even functions are symmetric about the y-axis."
+      ]
+    },
+    {
+      "id": "diag-june26-024",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Arithmetic sequence",
+      "difficulty": "easy",
+      "skill": "arithmetic_sequence_general_term",
+      "concept": "Finding term of arithmetic sequence",
+      "questionPattern": "arithmetic_sequence_general_term",
+      "question": "If the sequence {a_n} is an arithmetic sequence, and a₁ = 1, a₂ = 3, then a₅ = ( )",
+      "options": [
+        "11",
+        "5",
+        "9",
+        "7"
+      ],
+      "correctAnswer": "9",
+      "explanation": "The common difference is d = a₂ - a₁ = 3 - 1 = 2. Then a₅ = a₁ + 4d = 1 + 4 · 2 = 9.",
+      "solutionSteps": [
+        "Find d = 3 - 1 = 2.",
+        "Calculate a₅ = 1 + 4 · 2 = 9."
+      ],
+      "commonMistake": "Calculating a₅ = a₁ + 5d = 11.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Find d = 3 - 1 = 2.",
+        "Calculate a₅ = 1 + 4 · 2 = 9."
+      ]
+    },
+    {
+      "id": "diag-june26-025",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Double angle formulas",
+      "difficulty": "medium",
+      "skill": "apply_double_angle",
+      "concept": "Double angle cosine identity",
+      "questionPattern": "apply_double_angle",
+      "question": "If sin²(α) = 1/4, then cos(2α) = ( )",
+      "options": [
+        "-7/8",
+        "7/8",
+        "1/2",
+        "-1/2"
+      ],
+      "correctAnswer": "1/2",
+      "explanation": "Using the double-angle formula for cosine: cos(2α) = 1 - 2sin²(α) = 1 - 2 · (1/4) = 1 - 1/2 = 1/2.",
+      "solutionSteps": [
+        "Apply cos(2α) = 1 - 2sin²(α).",
+        "Substitute sin²(α) = 1/4: 1 - 2(1/4) = 1/2."
+      ],
+      "commonMistake": "Using cos(2α) = 1 - sin²(α) instead of 1 - 2sin²(α).",
+      "mistakeType": "wrong_formula",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Apply cos(2α) = 1 - 2sin²(α).",
+        "Substitute sin²(α) = 1/4: 1 - 2(1/4) = 1/2."
+      ]
+    },
+    {
+      "id": "diag-june26-026",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Line intersections",
+      "difficulty": "medium",
+      "skill": "find_intersection_of_lines",
+      "concept": "Intersection of two straight lines",
+      "questionPattern": "find_intersection_of_lines",
+      "question": "Given line l₁: y = x + 3 and line l₂ passing through A(1, 0) and B(0, 1), the intersection point of l₁ and l₂ is ( )",
+      "options": [
+        "(-3/2, 3/2)",
+        "(-2, 1)",
+        "(-1, 2)",
+        "(0, 3)"
+      ],
+      "correctAnswer": "(-1, 2)",
+      "explanation": "Line l₂ passes through intercepts (1, 0) and (0, 1), so its equation is x/1 + y/1 = 1 ⇒ y = 1 - x. Set equations equal: x + 3 = 1 - x ⇒ 2x = -2 ⇒ x = -1. Then y = -1 + 3 = 2. The intersection point is (-1, 2).",
+      "solutionSteps": [
+        "Write equation for l₂: y = 1 - x.",
+        "Solve system: x + 3 = 1 - x ⇒ x = -1.",
+        "Find y: y = 2.",
+        "Point: (-1, 2)."
+      ],
+      "commonMistake": "Sign error in solving 2x = -2.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Write equation for l₂: y = 1 - x.",
+        "Solve system: x + 3 = 1 - x ⇒ x = -1.",
+        "Find y: y = 2.",
+        "Point: (-1, 2)."
+      ]
+    },
+    {
+      "id": "diag-june26-027",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Circle equations",
+      "difficulty": "easy",
+      "skill": "write_circle_equation",
+      "concept": "Circle passing through point",
+      "questionPattern": "write_circle_equation",
+      "question": "If a circle passes through point A(2, 2) and has center (2, 0), then the equation of the circle is ( )",
+      "options": [
+        "(x - 2)² + (y - 2)² = 4",
+        "(x - 2)² + y² = 2",
+        "(x - 2)² + y² = 4",
+        "x² + (y - 2)² = 2"
+      ],
+      "correctAnswer": "(x - 2)² + y² = 4",
+      "explanation": "The radius is the distance from the center (2, 0) to A(2, 2): r = √((2 - 2)² + (2 - 0)²) = 2. Thus r² = 4. The equation with center (2, 0) is (x - 2)² + y² = 4.",
+      "solutionSteps": [
+        "Calculate radius: r = 2.",
+        "Form equation: (x - 2)² + (y - 0)² = 2² = 4."
+      ],
+      "commonMistake": "Using r = 2 on the right side instead of r² = 4.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Calculate radius: r = 2.",
+        "Form equation: (x - 2)² + (y - 0)² = 2² = 4."
+      ]
+    },
+    {
+      "id": "diag-june26-028",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Hyperbola",
+      "difficulty": "medium",
+      "skill": "find_hyperbola_foci",
+      "concept": "Foci of horizontal hyperbola",
+      "questionPattern": "find_hyperbola_foci",
+      "question": "The foci of the hyperbola x²/16 - y²/9 = 1 are ( )",
+      "options": [
+        "(±25, 0)",
+        "(0, ±25)",
+        "(0, ±5)",
+        "(±5, 0)"
+      ],
+      "correctAnswer": "(±5, 0)",
+      "explanation": "For the hyperbola x²/a² - y²/b² = 1, a² = 16 and b² = 9. The focal distance satisfies c² = a² + b² = 16 + 9 = 25 ⇒ c = 5. Since the x-term is positive, the transverse axis lies along the x-axis, so the foci are (±5, 0).",
+      "solutionSteps": [
+        "Calculate c² = a² + b² = 16 + 9 = 25.",
+        "Take root: c = 5.",
+        "Foci on x-axis: (±5, 0)."
+      ],
+      "commonMistake": "Confusing hyperbola c² = a² + b² with ellipse c² = a² - b².",
+      "mistakeType": "wrong_formula",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Calculate c² = a² + b² = 16 + 9 = 25.",
+        "Take root: c = 5.",
+        "Foci on x-axis: (±5, 0)."
+      ]
+    },
+    {
+      "id": "diag-june26-029",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Logarithms",
+      "difficulty": "medium",
+      "skill": "evaluate_logarithms",
+      "concept": "Base change and evaluation of logarithms",
+      "questionPattern": "evaluate_logarithms",
+      "question": "log₅(8) / log₂₅(4) + log₅(1) = ( )",
       "options": [
         "3",
         "2",
-        "8",
+        "0",
         "4"
       ],
-      "correctAnswer": "2",
-      "explanation": "For a geometric sequence a₄ = a₁q³, so 24 = 3q³, giving q³ = 8 and q = 2.",
-      "steps": [
-        "a₄ = a₁q³, so 24 = 3q³",
-        "q³ = 24/3 = 8",
-        "q = 2"
+      "correctAnswer": "3",
+      "explanation": "log₅(1) = 0. Using change of base: log₂₅(4) = log_{5²}(2²) = (2/2) log₅(2) = log₅(2). Then log₅(8) / log₂₅(4) = log₅(2³) / log₅(2) = 3 log₅(2) / log₅(2) = 3. Result: 3 + 0 = 3.",
+      "solutionSteps": [
+        "Evaluate log₅(1) = 0.",
+        "Simplify denominator: log₂₅(4) = log₅(2).",
+        "Simplify numerator: log₅(8) = 3 log₅(2).",
+        "Divide: 3 log₅(2) / log₅(2) = 3."
       ],
-      "commonMistake": "Dividing 24 by 3 and reporting 8 as q without taking the cube root.",
-      "mistakeType": "wrong_formula",
-      "estimatedTime": 55,
-      "tags": [
-        "sequences",
-        "geometric",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-fn-015",
-        "m2-015"
-      ]
-    },
-    {
-      "id": "diag-012",
-      "subject": "mathematics",
-      "topic": "Functions",
-      "subtopic": "Trigonometric functions (values, identities, reduction)",
-      "difficulty": "easy",
-      "skill": "evaluate_trig_special_angle",
-      "concept": "Values of sine at special angles",
-      "questionPattern": "trig_value_special_angle",
-      "question": "The value of sin 150° is ( ).",
-      "options": [
-        "−1/2",
-        "√3/2",
-        "1/2",
-        "−√3/2"
-      ],
-      "correctAnswer": "1/2",
-      "explanation": "Using the reduction sin 150° = sin(180° − 30°) = sin 30° = 1/2. The angle 150° lies in the second quadrant, where sine is positive.",
-      "commonMistake": "Applying the wrong sign because 150° is in the second quadrant.",
-      "mistakeType": "wrong_formula",
-      "estimatedTime": 35,
-      "tags": [
-        "trigonometry",
-        "special-angles",
-        "easy"
-      ],
-      "relatedQuestionIds": [
-        "pr-fn-018",
-        "m1-006"
-      ]
-    },
-    {
-      "id": "diag-013",
-      "subject": "mathematics",
-      "topic": "Functions",
-      "subtopic": "Trigonometric functions (values, identities, reduction)",
-      "difficulty": "medium",
-      "skill": "trig_value_given_quadrant",
-      "concept": "Determining a trig value from a quadrant",
-      "questionPattern": "trig_value_from_quadrant",
-      "question": "Given cos α = 5/13 and α lies in the fourth quadrant, then sin α = ( ).",
-      "options": [
-        "12/13",
-        "−12/13",
-        "−5/13",
-        "5/13"
-      ],
-      "correctAnswer": "−12/13",
-      "explanation": "From sin²α = 1 − cos²α = 1 − 25/169 = 144/169 we get |sin α| = 12/13. In the fourth quadrant sine is negative, hence sin α = −12/13.",
-      "commonMistake": "Ignoring the quadrant sign and answering +12/13.",
-      "mistakeType": "logical_error",
-      "estimatedTime": 60,
-      "tags": [
-        "trigonometry",
-        "quadrants",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-fn-017",
-        "m1-015"
-      ]
-    },
-    {
-      "id": "diag-014",
-      "subject": "mathematics",
-      "topic": "Functions",
-      "subtopic": "Double / half angle",
-      "difficulty": "medium",
-      "skill": "apply_double_angle",
-      "concept": "Double-angle formula for cosine",
-      "questionPattern": "double_angle_cosine",
-      "question": "If sin α = 1/3, then cos 2α = ( ).",
-      "options": [
-        "7/9",
-        "−7/9",
-        "2/9",
-        "1/9"
-      ],
-      "correctAnswer": "7/9",
-      "explanation": "Use cos 2α = 1 − 2sin²α = 1 − 2 · (1/9) = 1 − 2/9 = 7/9.",
-      "steps": [
-        "Use cos 2α = 1 − 2sin²α",
-        "sin²α = (1/3)² = 1/9",
-        "cos 2α = 1 − 2 · (1/9) = 1 − 2/9 = 7/9"
-      ],
-      "commonMistake": "Using cos 2α = 2cos²α − 1 without first finding cos α, or doubling sin α instead of squaring it.",
-      "mistakeType": "wrong_formula",
-      "estimatedTime": 60,
-      "tags": [
-        "trigonometry",
-        "double-angle",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-fn-021",
-        "m2-025"
-      ]
-    },
-    {
-      "id": "diag-015",
-      "subject": "mathematics",
-      "topic": "Functions",
-      "subtopic": "Double / half angle",
-      "difficulty": "hard",
-      "skill": "apply_half_angle",
-      "concept": "Half-angle formula with quadrant sign",
-      "questionPattern": "half_angle_cosine",
-      "question": "Given cos α = −3/5, α ∈ (π/2, π), the value of cos(α/2) is ( ).",
-      "options": [
-        "−√5/5",
-        "√5/5",
-        "2√5/5",
-        "−2√5/5"
-      ],
-      "correctAnswer": "√5/5",
-      "explanation": "cos(α/2) = ±√((1 + cos α)/2) = ±√((1 − 3/5)/2) = ±√(1/5) = ±√5/5. Since α ∈ (π/2, π), we have α/2 ∈ (π/4, π/2), which lies in the first quadrant, so cos(α/2) > 0. Hence cos(α/2) = √5/5.",
-      "commonMistake": "Dropping the sign check and choosing the negative root.",
-      "mistakeType": "logical_error",
-      "estimatedTime": 85,
-      "tags": [
-        "trigonometry",
-        "half-angle",
-        "hard"
-      ],
-      "relatedQuestionIds": [
-        "pr-fn-022",
-        "m3-034"
-      ]
-    },
-    {
-      "id": "diag-016",
-      "subject": "mathematics",
-      "topic": "Geometry and Algebra",
-      "subtopic": "Coordinate system & quadrants",
-      "difficulty": "easy",
-      "skill": "identify_quadrant",
-      "concept": "Signs of coordinates by quadrant",
-      "questionPattern": "identify_point_quadrant",
-      "question": "Which of the following points lies in the second quadrant? ( )",
-      "options": [
-        "(2, 3)",
-        "(2, −3)",
-        "(−2, 3)",
-        "(−2, −3)"
-      ],
-      "correctAnswer": "(−2, 3)",
-      "explanation": "Points in the second quadrant have a negative x-coordinate and a positive y-coordinate. Only (−2, 3) satisfies both conditions.",
-      "commonMistake": "Confusing the second quadrant (x < 0, y > 0) with the fourth quadrant (x > 0, y < 0).",
+      "commonMistake": "Thinking log₅(1) = 1 instead of 0.",
       "mistakeType": "careless_mistake",
-      "estimatedTime": 30,
+      "estimatedTime": 75,
       "tags": [
-        "geometry",
-        "quadrants",
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Evaluate log₅(1) = 0.",
+        "Simplify denominator: log₂₅(4) = log₅(2).",
+        "Simplify numerator: log₅(8) = 3 log₅(2).",
+        "Divide: 3 log₅(2) / log₅(2) = 3."
+      ]
+    },
+    {
+      "id": "diag-june26-030",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Sequences",
+      "difficulty": "medium",
+      "skill": "find_sequence_general_term",
+      "concept": "General term of alternating geometric progression",
+      "questionPattern": "find_sequence_general_term",
+      "question": "If the sequence {a_n} is 1/2, -1/4, 1/8, ..., then the general term a_n = ( )",
+      "options": [
+        "1 / (2^(n - 1))",
+        "1 / 2^n",
+        "(-1)^(n - 1) / 2^n",
+        "(-1)^n / 2^n"
+      ],
+      "correctAnswer": "(-1)^(n - 1) / 2^n",
+      "explanation": "The sequence is geometric with first term a₁ = 1/2 and common ratio q = -1/2. Thus a_n = a₁ · q^(n - 1) = (1/2) · (-1/2)^(n - 1) = (-1)^(n - 1) / 2^n.",
+      "solutionSteps": [
+        "Find q = (-1/4) / (1/2) = -1/2.",
+        "Formula: a_n = (1/2)(-1/2)^(n - 1) = (-1)^(n - 1) / 2^n."
+      ],
+      "commonMistake": "Using power (-1)^n which gives negative first term instead of positive.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Find q = (-1/4) / (1/2) = -1/2.",
+        "Formula: a_n = (1/2)(-1/2)^(n - 1) = (-1)^(n - 1) / 2^n."
+      ]
+    },
+    {
+      "id": "diag-june26-031",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Trigonometric functions",
+      "difficulty": "easy",
+      "skill": "describe_trig_function_properties",
+      "concept": "Properties of cosine function",
+      "questionPattern": "describe_trig_function_properties",
+      "question": "Which of the following statements about the function y = cos(x) is correct? ( )",
+      "options": [
+        "The graph of the function is symmetric about the origin",
+        "The function has infinitely many zeros",
+        "cos(π) = cos(2π)",
+        "The function is monotonically increasing on [2π, 3π]"
+      ],
+      "correctAnswer": "The function has infinitely many zeros",
+      "explanation": "The zeros of y = cos(x) occur at x = π/2 + kπ for all integers k ∈ Z. Since there are infinitely many integers k, the function has infinitely many zeros.",
+      "solutionSteps": [
+        "Recall cos(x) = 0 at x = π/2 + πk.",
+        "Since k ∈ Z, there are infinitely many zeros."
+      ],
+      "commonMistake": "Believing cosine is odd (it is even, symmetric about the y-axis).",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [
-        "pr-geo-001",
-        "m1-011"
-      ]
-    },
-    {
-      "id": "diag-017",
-      "subject": "mathematics",
-      "topic": "Geometry and Algebra",
-      "subtopic": "Lines (slope, angle, equation, parallel / perpendicular, intersection)",
-      "difficulty": "medium",
-      "skill": "compute_slope",
-      "concept": "Slope of a line through two points",
-      "questionPattern": "slope_through_two_points",
-      "question": "The slope of the line passing through A(−1, 4) and B(3, −2) is ( ).",
-      "options": [
-        "3/2",
-        "−2/3",
-        "2/3",
-        "−3/2"
-      ],
-      "correctAnswer": "−3/2",
-      "explanation": "Slope k = (y₂ − y₁)/(x₂ − x₁) = (−2 − 4)/(3 − (−1)) = −6/4 = −3/2.",
+      "relatedQuestionIds": [],
       "steps": [
-        "Slope k = (y₂ − y₁)/(x₂ − x₁)",
-        "Substitute A(−1, 4) and B(3, −2): (−2 − 4)/(3 − (−1))",
-        "= −6/4 = −3/2"
-      ],
-      "commonMistake": "Subtracting the coordinates in the wrong order and losing the sign.",
-      "mistakeType": "calculation_error",
-      "estimatedTime": 55,
-      "tags": [
-        "geometry",
-        "lines",
-        "slope",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-geo-004",
-        "m2-009"
+        "Recall cos(x) = 0 at x = π/2 + πk.",
+        "Since k ∈ Z, there are infinitely many zeros."
       ]
     },
     {
-      "id": "diag-018",
-      "subject": "mathematics",
-      "topic": "Geometry and Algebra",
-      "subtopic": "Distance & midpoint",
-      "difficulty": "medium",
-      "skill": "compute_distance_between_points",
-      "concept": "Distance formula",
-      "questionPattern": "distance_between_two_points",
-      "question": "The distance between the points P(−2, 1) and Q(1, 5) is ( ).",
-      "options": [
-        "√7",
-        "25",
-        "5",
-        "√13"
-      ],
-      "correctAnswer": "5",
-      "explanation": "|PQ| = √((1 − (−2))² + (5 − 1)²) = √(3² + 4²) = √25 = 5.",
-      "commonMistake": "Forgetting to take the square root and answering 25.",
-      "mistakeType": "calculation_error",
-      "estimatedTime": 50,
-      "tags": [
-        "geometry",
-        "distance",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-geo-003",
-        "m1-017"
-      ]
-    },
-    {
-      "id": "diag-019",
-      "subject": "mathematics",
-      "topic": "Geometry and Algebra",
-      "subtopic": "Circles",
-      "difficulty": "medium",
-      "skill": "write_circle_equation",
-      "concept": "Standard equation of a circle",
-      "questionPattern": "circle_equation_from_center_radius",
-      "question": "A circle has centre (3, −2) and radius 4. Its equation is ( ).",
-      "options": [
-        "(x + 3)² + (y − 2)² = 16",
-        "(x − 3)² + (y + 2)² = 4",
-        "(x − 3)² + (y + 2)² = 16",
-        "(x + 3)² + (y − 2)² = 4"
-      ],
-      "correctAnswer": "(x − 3)² + (y + 2)² = 16",
-      "explanation": "The standard form is (x − a)² + (y − b)² = r² with centre (a, b) = (3, −2) and r = 4. Substituting gives (x − 3)² + (y + 2)² = 16.",
-      "commonMistake": "Writing r on the right-hand side instead of r².",
-      "mistakeType": "wrong_formula",
-      "estimatedTime": 55,
-      "tags": [
-        "geometry",
-        "circle",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-geo-008",
-        "m1-019"
-      ]
-    },
-    {
-      "id": "diag-020",
-      "subject": "mathematics",
-      "topic": "Geometry and Algebra",
-      "subtopic": "Lines (slope, angle, equation, parallel / perpendicular, intersection)",
-      "difficulty": "medium",
-      "skill": "find_intersection_of_lines",
-      "concept": "Intersection point of two lines",
-      "questionPattern": "intersection_of_two_lines",
-      "question": "The coordinates of the intersection point of the lines 2x + y − 3 = 0 and x − y + 3 = 0 are ( ).",
-      "options": [
-        "(3, 0)",
-        "(0, 3)",
-        "(1, 2)",
-        "(−1, 2)"
-      ],
-      "correctAnswer": "(0, 3)",
-      "explanation": "From x − y + 3 = 0 we get y = x + 3. Substituting into 2x + y − 3 = 0 gives 2x + (x + 3) − 3 = 0, so 3x = 0 and x = 0. Then y = 3. The intersection point is (0, 3).",
-      "commonMistake": "Substituting without rearranging, which produces a sign error.",
-      "mistakeType": "calculation_error",
-      "estimatedTime": 70,
-      "tags": [
-        "geometry",
-        "lines",
-        "intersection",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-geo-006",
-        "m2-025"
-      ]
-    },
-    {
-      "id": "diag-021",
+      "id": "diag-june26-032",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
       "subtopic": "Parabola",
       "difficulty": "medium",
-      "skill": "find_parabola_focus",
-      "concept": "Focus of a parabola y² = 2px",
-      "questionPattern": "parabola_focus",
-      "question": "The coordinates of the focus of the parabola y² = 8x are ( ).",
+      "skill": "find_parabola_directrix",
+      "concept": "Directrix of vertical parabola",
+      "questionPattern": "find_parabola_directrix",
+      "question": "Which of the following statements about the parabola y = x²/4 is correct? ( )",
       "options": [
-        "(2, 0)",
-        "(0, 2)",
-        "(4, 0)",
-        "(0, 4)"
+        "The axis of symmetry is y = 0",
+        "The parabola passes through the point (4, -4)",
+        "The focus is (0, ±1)",
+        "The directrix is y = -1"
       ],
-      "correctAnswer": "(2, 0)",
-      "explanation": "For y² = 2px the focus is (p/2, 0). Comparing 2p = 8 gives p = 4, so the focus is (2, 0).",
-      "commonMistake": "Reporting p instead of p/2, which gives (4, 0).",
-      "mistakeType": "wrong_formula",
-      "estimatedTime": 60,
-      "tags": [
-        "geometry",
-        "parabola",
-        "medium"
+      "correctAnswer": "The directrix is y = -1",
+      "explanation": "Rewriting y = x²/4 in standard form gives x² = 4y = 2py, so 2p = 4 ⇒ p = 2. The focus is (0, p/2) = (0, 1), and the directrix equation is y = -p/2 = -1.",
+      "solutionSteps": [
+        "Standard form: x² = 4y.",
+        "Parameter: 2p = 4 ⇒ p = 2.",
+        "Directrix: y = -p/2 = -1."
       ],
-      "relatedQuestionIds": [
-        "pr-geo-012",
-        "m1-030"
-      ]
-    },
-    {
-      "id": "diag-022",
-      "subject": "mathematics",
-      "topic": "Geometry and Algebra",
-      "subtopic": "Ellipse",
-      "difficulty": "medium",
-      "skill": "analyse_ellipse_properties",
-      "concept": "Foci and axes of an ellipse",
-      "questionPattern": "ellipse_properties_true_statement",
-      "question": "Which of the following statements about the ellipse x²/16 + y²/9 = 1 is correct? ( )",
-      "options": [
-        "The foci are (0, ±√7)",
-        "The minor axis has length 8",
-        "The foci are (±√7, 0)",
-        "The vertices on the major axis are (±3, 0)"
-      ],
-      "correctAnswer": "The foci are (±√7, 0)",
-      "explanation": "Here a² = 16 and b² = 9, so a = 4, b = 3 and c = √(a² − b²) = √7. Because the larger denominator is under x², the major axis is horizontal and the foci lie at (±√7, 0). The minor axis has length 2b = 6, and the major-axis vertices are (±4, 0).",
-      "commonMistake": "Placing the foci on the y-axis without checking which denominator is larger.",
+      "commonMistake": "Confusing focus coordinate with directrix equation.",
       "mistakeType": "concept_gap",
       "estimatedTime": 75,
       "tags": [
-        "geometry",
-        "ellipse",
+        "june2026",
+        "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [
-        "pr-geo-014",
-        "m3-043"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Standard form: x² = 4y.",
+        "Parameter: 2p = 4 ⇒ p = 2.",
+        "Directrix: y = -p/2 = -1."
       ]
     },
     {
-      "id": "diag-023",
+      "id": "diag-june26-033",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Hyperbola",
-      "difficulty": "hard",
-      "skill": "compute_hyperbola_eccentricity",
-      "concept": "Eccentricity of a hyperbola",
-      "questionPattern": "hyperbola_eccentricity",
-      "question": "The eccentricity of the hyperbola x²/9 − y²/16 = 1 is ( ).",
+      "subtopic": "Parallel and perpendicular lines",
+      "difficulty": "medium",
+      "skill": "apply_perpendicular_condition",
+      "concept": "Perpendicularity of lines",
+      "questionPattern": "apply_perpendicular_condition",
+      "question": "Which of the following statements about the three lines l₁: x + 2y + 1 = 0, l₂: x - y = 0, and l₃: 2x - y + 8 = 0 is correct? ( )",
       "options": [
-        "4/3",
-        "3/5",
-        "5/4",
-        "5/3"
+        "l₁ is parallel to l₃",
+        "l₁ is perpendicular to l₂",
+        "l₁ is parallel to l₂",
+        "l₁ is perpendicular to l₃"
       ],
-      "correctAnswer": "5/3",
-      "explanation": "Here a² = 9 and b² = 16, so a = 3 and c = √(a² + b²) = √25 = 5. The eccentricity is e = c/a = 5/3.",
-      "commonMistake": "Using c² = a² − b² (the ellipse relation) instead of c² = a² + b².",
-      "mistakeType": "wrong_formula",
-      "estimatedTime": 80,
+      "correctAnswer": "l₁ is perpendicular to l₃",
+      "explanation": "Normal vector of l₁ is n₁ = (1, 2). Normal vector of l₃ is n₃ = (2, -1). Their dot product is n₁ · n₃ = 1 · 2 + 2 · (-1) = 0. Since the dot product is zero, l₁ and l₃ are perpendicular.",
+      "solutionSteps": [
+        "Extract normal vectors: n₁ = (1, 2), n₃ = (2, -1).",
+        "Compute dot product: 1(2) + 2(-1) = 0.",
+        "Conclude l₁ ⊥ l₃."
+      ],
+      "commonMistake": "Confusing parallelism (proportional normals) with perpendicularity (zero dot product).",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
       "tags": [
-        "geometry",
-        "hyperbola",
-        "hard"
+        "june2026",
+        "diagnostic",
+        "medium"
       ],
-      "relatedQuestionIds": [
-        "pr-geo-016",
-        "m1-026"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Extract normal vectors: n₁ = (1, 2), n₃ = (2, -1).",
+        "Compute dot product: 1(2) + 2(-1) = 0.",
+        "Conclude l₁ ⊥ l₃."
       ]
     },
     {
-      "id": "diag-024",
+      "id": "diag-june26-034",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Angle subtraction formula",
+      "difficulty": "medium",
+      "skill": "apply_angle_addition",
+      "concept": "Tangent difference formula",
+      "questionPattern": "apply_angle_addition",
+      "question": "Given that tan(π/4) = 1 and tan(π/6) = √3 / 3, then tan(π/12) = ( )",
+      "options": [
+        "1 - √3 / 3",
+        "1 + √3 / 3",
+        "2 - √3",
+        "2 + √3"
+      ],
+      "correctAnswer": "2 - √3",
+      "explanation": "Since π/12 = π/4 - π/6: tan(π/12) = (tan(π/4) - tan(π/6)) / (1 + tan(π/4)tan(π/6)) = (1 - √3/3) / (1 + √3/3) = (3 - √3) / (3 + √3) = (3 - √3)² / 6 = (12 - 6√3) / 6 = 2 - √3.",
+      "solutionSteps": [
+        "Express angle: π/12 = π/4 - π/6.",
+        "Apply formula: (1 - √3/3)/(1 + √3/3).",
+        "Rationalize: 2 - √3."
+      ],
+      "commonMistake": "Subtracting values directly: tan(π/4) - tan(π/6) = 1 - √3/3.",
+      "mistakeType": "wrong_formula",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Express angle: π/12 = π/4 - π/6.",
+        "Apply formula: (1 - √3/3)/(1 + √3/3).",
+        "Rationalize: 2 - √3."
+      ]
+    },
+    {
+      "id": "diag-june26-035",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Domain of function",
+      "difficulty": "medium",
+      "skill": "find_function_domain",
+      "concept": "Domain with square root and logarithm",
+      "questionPattern": "find_function_domain",
+      "question": "The domain of the function y = √(x + 3) / (x - 2) + 3log(x) is ( )",
+      "options": [
+        "[-3, +∞)",
+        "(-3, 0) ∪ (0, 2) ∪ (2, +∞)",
+        "(0, 2) ∪ (2, +∞)",
+        "[-3, 0) ∪ (0, 2) ∪ (2, +∞)"
+      ],
+      "correctAnswer": "(0, 2) ∪ (2, +∞)",
+      "explanation": "Three conditions must hold: x + 3 ≥ 0 (from square root) ⇒ x ≥ -3; x - 2 ≠ 0 (from denominator) ⇒ x ≠ 2; and x > 0 (from logarithm). Intersecting all three gives x > 0 and x ≠ 2, which is (0, 2) ∪ (2, +∞).",
+      "solutionSteps": [
+        "Condition 1: x ≥ -3.",
+        "Condition 2: x ≠ 2.",
+        "Condition 3: x > 0.",
+        "Intersection: (0, 2) ∪ (2, +∞)."
+      ],
+      "commonMistake": "Forgetting the logarithm domain requirement x > 0.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Condition 1: x ≥ -3.",
+        "Condition 2: x ≠ 2.",
+        "Condition 3: x > 0.",
+        "Intersection: (0, 2) ∪ (2, +∞)."
+      ]
+    },
+    {
+      "id": "diag-june26-036",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Half angle formula",
+      "difficulty": "medium",
+      "skill": "apply_half_angle",
+      "concept": "Half-angle formula and quadrant signs",
+      "questionPattern": "apply_half_angle",
+      "question": "If α ∈ (3π/2, 2π) and cos(α) = 3/5, then sin(α/2) = ( )",
+      "options": [
+        "√5 / 5",
+        "±√5 / 5",
+        "±2√5 / 5",
+        "2√5 / 5"
+      ],
+      "correctAnswer": "√5 / 5",
+      "explanation": "Since 3π/2 < α < 2π, dividing by 2 gives 3π/4 < α/2 < π (second quadrant), where sine is positive. Half-angle formula: sin²(α/2) = (1 - cos α) / 2 = (1 - 3/5) / 2 = 1/5. Thus sin(α/2) = +1/√5 = √5 / 5.",
+      "solutionSteps": [
+        "Determine quadrant of α/2: (3π/4, π) ⇒ quadrant II ⇒ sin > 0.",
+        "Apply formula: sin²(α/2) = (1 - 3/5)/2 = 1/5.",
+        "Positive root: √5 / 5."
+      ],
+      "commonMistake": "Keeping ± instead of determining the unique sign from the quadrant.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Determine quadrant of α/2: (3π/4, π) ⇒ quadrant II ⇒ sin > 0.",
+        "Apply formula: sin²(α/2) = (1 - 3/5)/2 = 1/5.",
+        "Positive root: √5 / 5."
+      ]
+    },
+    {
+      "id": "diag-june26-037",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Reduction formulas",
+      "difficulty": "easy",
+      "skill": "apply_reduction_formulas",
+      "concept": "Trigonometric reduction identities",
+      "questionPattern": "apply_reduction_formulas",
+      "question": "Which of the following expressions about reduction formulas is correct? ( )",
+      "options": [
+        "sin(π + α) = sin(α)",
+        "cos(2π - α) = cos(α)",
+        "tan(π + α) = -tan(α)",
+        "sin(π/2 + α) = sin(α)"
+      ],
+      "correctAnswer": "cos(2π - α) = cos(α)",
+      "explanation": "By periodicity and evenness of cosine: cos(2π - α) = cos(-α) = cos(α), so statement B is correct. In contrast: sin(π + α) = -sin(α), tan(π + α) = tan(α), and sin(π/2 + α) = cos(α).",
+      "solutionSteps": [
+        "Apply 2π periodicity of cosine: cos(2π - α) = cos(-α).",
+        "Apply the even property of cosine: cos(-α) = cos(α).",
+        "Conclude that cos(2π - α) = cos(α) is correct."
+      ],
+      "commonMistake": "Forgetting that sin changes sign under π + α.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Apply 2π periodicity of cosine: cos(2π - α) = cos(-α).",
+        "Apply the even property of cosine: cos(-α) = cos(α).",
+        "Conclude that cos(2π - α) = cos(α) is correct."
+      ]
+    },
+    {
+      "id": "diag-june26-038",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Trigonometric evaluation",
+      "difficulty": "medium",
+      "skill": "apply_half_angle",
+      "concept": "Evaluating half-angle from known cosine",
+      "questionPattern": "apply_half_angle",
+      "question": "Given that cos(α) = -1/2 and α ∈ (π/2, π), the value of sin(α/2) is ( )",
+      "options": [
+        "-1/2",
+        "-√3 / 2",
+        "1/2",
+        "√3 / 2"
+      ],
+      "correctAnswer": "√3 / 2",
+      "explanation": "Since α ∈ (π/2, π) and cos(α) = -1/2, α = 2π/3. Then α/2 = π/3, which gives sin(α/2) = sin(π/3) = √3 / 2.",
+      "solutionSteps": [
+        "Find angle α: α = 2π/3.",
+        "Half angle: α/2 = π/3.",
+        "Compute sin(π/3) = √3 / 2."
+      ],
+      "commonMistake": "Confusing sin(π/3) with cos(π/3) = 1/2.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Find angle α: α = 2π/3.",
+        "Half angle: α/2 = π/3.",
+        "Compute sin(π/3) = √3 / 2."
+      ]
+    },
+    {
+      "id": "diag-june26-039",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Tangent properties",
+      "difficulty": "medium",
+      "skill": "describe_trig_function_properties",
+      "concept": "Monotonicity and domain of tan(-2x)",
+      "questionPattern": "describe_trig_function_properties",
+      "question": "Which of the following statements about the function y = tan(-2x) is correct? ( )",
+      "options": [
+        "The function is bounded on its domain",
+        "The domain of the function is R",
+        "The fundamental period of the function is π",
+        "The function is monotonically decreasing on (-π/4, π/4)"
+      ],
+      "correctAnswer": "The function is monotonically decreasing on (-π/4, π/4)",
+      "explanation": "Since y = tan(-2x) = -tan(2x), on the interval (-π/4, π/4) the argument 2x ranges from -π/2 to π/2. On this interval, tan(2x) is strictly increasing. Because of the negative sign, -tan(2x) is strictly decreasing on (-π/4, π/4).",
+      "solutionSteps": [
+        "Rewrite as y = -tan(2x).",
+        "Check interval (-π/4, π/4): 2x ∈ (-π/2, π/2).",
+        "tan(2x) increases, so -tan(2x) decreases."
+      ],
+      "commonMistake": "Assuming period is π instead of π/2.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Rewrite as y = -tan(2x).",
+        "Check interval (-π/4, π/4): 2x ∈ (-π/2, π/2).",
+        "tan(2x) increases, so -tan(2x) decreases."
+      ]
+    },
+    {
+      "id": "diag-june26-040",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Ellipse equations",
+      "difficulty": "medium",
+      "skill": "write_ellipse_equation",
+      "concept": "Equation of vertical ellipse",
+      "questionPattern": "write_ellipse_equation",
+      "question": "If the center of ellipse C is at the origin, its foci are on the y-axis, the focal distance is 4, and the eccentricity is 2/3, then the equation of C is ( )",
+      "options": [
+        "x²/12 + y²/8 = 1",
+        "x²/9 + y²/5 = 1",
+        "x²/5 + y²/9 = 1",
+        "x²/8 + y²/12 = 1"
+      ],
+      "correctAnswer": "x²/5 + y²/9 = 1",
+      "explanation": "The focal distance is 2c = 4 ⇒ c = 2. Eccentricity e = c/a = 2/3 ⇒ a = 3 ⇒ a² = 9. Then b² = a² - c² = 9 - 4 = 5. Since foci lie on the y-axis, the major axis is along y: x²/b² + y²/a² = 1 ⇒ x²/5 + y²/9 = 1.",
+      "solutionSteps": [
+        "Find c = 2.",
+        "Find a: e = c/a = 2/3 ⇒ a = 3.",
+        "Find b²: b² = a² - c² = 9 - 4 = 5.",
+        "Equation with vertical major axis: x²/5 + y²/9 = 1."
+      ],
+      "commonMistake": "Placing a² under x² instead of under y².",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Find c = 2.",
+        "Find a: e = c/a = 2/3 ⇒ a = 3.",
+        "Find b²: b² = a² - c² = 9 - 4 = 5.",
+        "Equation with vertical major axis: x²/5 + y²/9 = 1."
+      ]
+    },
+    {
+      "id": "diag-june26-041",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Sequences",
+      "difficulty": "hard",
+      "skill": "find_sequence_general_term",
+      "concept": "Finding general term from sum S_n",
+      "questionPattern": "find_sequence_general_term",
+      "question": "If the sum of the first n terms of the sequence {a_n} is S_n = n³ + n² + n, then the general term a_n = ( )",
+      "options": [
+        "3n² - n + 1",
+        "n² + n + 1",
+        "3n² + n + 1",
+        "3n² + 2n + 1"
+      ],
+      "correctAnswer": "3n² - n + 1",
+      "explanation": "For n ≥ 2: a_n = S_n - S_{n-1} = (n³ + n² + n) - ((n - 1)³ + (n - 1)² + (n - 1)). Expanding: S_{n-1} = n³ - 2n² + 2n - 1. Subtracting gives a_n = 3n² - n + 1. For n = 1: S₁ = 3 and 3(1)² - 1 + 1 = 3, so the formula is valid for all n ≥ 1.",
+      "solutionSteps": [
+        "Use a_n = S_n - S_{n-1}.",
+        "Expand S_{n-1} = n³ - 2n² + 2n - 1.",
+        "Subtract: a_n = 3n² - n + 1.",
+        "Verify for n = 1."
+      ],
+      "commonMistake": "Algebraic errors in expanding (n - 1)³.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "hard"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Use a_n = S_n - S_{n-1}.",
+        "Expand S_{n-1} = n³ - 2n² + 2n - 1.",
+        "Subtract: a_n = 3n² - n + 1.",
+        "Verify for n = 1."
+      ]
+    },
+    {
+      "id": "diag-june26-042",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Logarithms",
+      "difficulty": "medium",
+      "skill": "compare_logarithm_values",
+      "concept": "Logarithmic inequalities",
+      "questionPattern": "compare_logarithm_values",
+      "question": "Which of the following statements about logarithmic functions is correct? ( )",
+      "options": [
+        "log₂(3) < log₃(5)",
+        "If log_a(x) > log_a(x²) (a > 1), then 0 < x < 1",
+        "log₁₀₀(10) = log₁₀(1)",
+        "If log_a(x) > log_b(x), then a > b"
+      ],
+      "correctAnswer": "If log_a(x) > log_a(x²) (a > 1), then 0 < x < 1",
+      "explanation": "When a > 1, the logarithmic function log_a(t) is strictly increasing. Therefore log_a(x) > log_a(x²) ⇔ x > x² with x > 0. Solving x(1 - x) > 0 gives 0 < x < 1, so statement B is correct.",
+      "solutionSteps": [
+        "Note base a > 1 ⇒ function increases.",
+        "Inequality reduces to x > x² with x > 0.",
+        "Solve x² - x < 0 ⇒ 0 < x < 1."
+      ],
+      "commonMistake": "Assuming log₂(3) < log₃(5) without evaluating (log₂(3) > 1.5 > log₃(5)).",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "medium"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Note base a > 1 ⇒ function increases.",
+        "Inequality reduces to x > x² with x > 0.",
+        "Solve x² - x < 0 ⇒ 0 < x < 1."
+      ]
+    },
+    {
+      "id": "diag-june26-043",
+      "subject": "mathematics",
+      "topic": "Geometry and Algebra",
+      "subtopic": "Ellipse",
+      "difficulty": "easy",
+      "skill": "analyse_ellipse_properties",
+      "concept": "Standard ellipse center and symmetry",
+      "questionPattern": "analyse_ellipse_properties",
+      "question": "Which of the following statements about the ellipse x²/a² + y²/b² = 1 (a, b > 0) is correct? ( )",
+      "options": [
+        "The foci of the ellipse lie on the x-axis",
+        "The sum of the distances from any point on the ellipse to the two foci is equal to 2a",
+        "The center of the ellipse is at the origin",
+        "The eccentricity of the ellipse is e = b/a"
+      ],
+      "correctAnswer": "The center of the ellipse is at the origin",
+      "explanation": "The standard equation x²/a² + y²/b² = 1 is centered at (0, 0) regardless of whether a > b or b > a. If b > a, the foci lie on the y-axis and the focal sum is 2b, so only statement C is universally correct.",
+      "solutionSteps": [
+        "Examine center: (0, 0) is always the center.",
+        "Note statements A and B assume a > b, which is not stated."
+      ],
+      "commonMistake": "Assuming a > b without verification.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "easy"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Examine center: (0, 0) is always the center.",
+        "Note statements A and B assume a > b, which is not stated."
+      ]
+    },
+    {
+      "id": "diag-june26-044",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
       "subtopic": "Vectors",
-      "difficulty": "medium",
+      "difficulty": "hard",
       "skill": "perform_vector_operations",
-      "concept": "Linear combinations of vectors",
-      "questionPattern": "vector_linear_combination",
-      "question": "Given a = (2, −1) and b = (3, 4), the vector a + 2b = ( ).",
+      "concept": "Minimum length of vector linear combination",
+      "questionPattern": "perform_vector_operations",
+      "question": "Given that plane vectors a, b, c satisfy |a| = 1, |b| = 1, a · b = -1/2, and c = λa + (1 - λ)b (λ ∈ R), the minimum value of |c| is ( )",
       "options": [
-        "(5, 3)",
-        "(8, 7)",
-        "(8, −9)",
-        "(−4, −9)"
+        "1/2",
+        "√3 / 2",
+        "1",
+        "√2 / 2"
       ],
-      "correctAnswer": "(8, 7)",
-      "explanation": "First 2b = (6, 8). Then a + 2b = (2 + 6, −1 + 8) = (8, 7).",
-      "commonMistake": "Adding b only once, giving (5, 3).",
+      "correctAnswer": "1/2",
+      "explanation": "|c|² = (λa + (1 - λ)b)² = λ² + 2λ(1 - λ)(-1/2) + (1 - λ)² = 3λ² - 3λ + 1. The minimum of this quadratic occurs at λ = 1/2: 3(1/4) - 3(1/2) + 1 = 1/4. Thus the minimum length is √1/4 = 1/2.",
+      "solutionSteps": [
+        "Expand |c|² as a quadratic in λ: 3λ² - 3λ + 1.",
+        "Find vertex at λ = 1/2.",
+        "Calculate minimum: 1/4.",
+        "Take square root: 1/2."
+      ],
+      "commonMistake": "Forgetting to take square root of |c|² = 1/4.",
       "mistakeType": "careless_mistake",
-      "estimatedTime": 50,
+      "estimatedTime": 75,
       "tags": [
-        "geometry",
-        "vectors",
-        "medium"
+        "june2026",
+        "diagnostic",
+        "hard"
       ],
-      "relatedQuestionIds": [
-        "pr-geo-018",
-        "m1-044"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Expand |c|² as a quadratic in λ: 3λ² - 3λ + 1.",
+        "Find vertex at λ = 1/2.",
+        "Calculate minimum: 1/4.",
+        "Take square root: 1/2."
       ]
     },
     {
-      "id": "diag-025",
+      "id": "diag-june26-045",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Geometric sequence sum",
+      "difficulty": "hard",
+      "skill": "compute_geometric_sequence_sum",
+      "concept": "Sum formula from sequence recurrence",
+      "questionPattern": "compute_geometric_sequence_sum",
+      "question": "Let the sum of the first n terms of a geometric sequence {a_n} be S_n, and 2S_n = 3a_{n+1} - 3 (n = 1, 2, ...), then S_n = ( )",
+      "options": [
+        "2/3 · (3/5)^n - 2/3",
+        "3/2 · (5/3)^n - 3/2",
+        "3/2 · (3/5)^n - 3/2",
+        "3/2 · (5/3)^n - 2/3"
+      ],
+      "correctAnswer": "3/2 · (5/3)^n - 3/2",
+      "explanation": "Subtracting 2S_n = 3a_{n+1} - 3 from 2S_{n+1} = 3a_{n+2} - 3 yields 2a_{n+1} = 3a_{n+2} - 3a_{n+1} ⇒ 3a_{n+2} = 5a_{n+1} ⇒ q = 5/3. For n = 1: 2a₁ = 3a₂ - 3 = 5a₁ - 3 ⇒ a₁ = 1. Then S_n = a₁(q^n - 1)/(q - 1) = ((5/3)^n - 1)/(2/3) = 3/2 · (5/3)^n - 3/2.",
+      "solutionSteps": [
+        "Find q: 3a_{n+2} = 5a_{n+1} ⇒ q = 5/3.",
+        "Find a₁ = 1 from n = 1.",
+        "Compute S_n = 3/2 · (5/3)^n - 3/2."
+      ],
+      "commonMistake": "Inverting the ratio q to 3/5.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "hard"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Find q: 3a_{n+2} = 5a_{n+1} ⇒ q = 5/3.",
+        "Find a₁ = 1 from n = 1.",
+        "Compute S_n = 3/2 · (5/3)^n - 3/2."
+      ]
+    },
+    {
+      "id": "diag-june26-046",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
       "subtopic": "Complex numbers",
       "difficulty": "medium",
       "skill": "multiply_complex_numbers",
-      "concept": "Multiplication of complex numbers",
-      "questionPattern": "complex_multiplication",
-      "question": "The complex number (2 + 3i)(1 − i) equals ( ).",
+      "concept": "Algebraic operations on complex numbers",
+      "questionPattern": "multiply_complex_numbers",
+      "question": "If z = -1 + i, where i is the imaginary unit, then (z + 1)/(z + 2) + (z + 2)/(z + 1) = ( )",
       "options": [
-        "5 − i",
-        "−1 + 5i",
-        "5 + 5i",
-        "5 + i"
+        "3/2 + 1/2 i",
+        "2",
+        "3/2 - 1/2 i",
+        "1"
       ],
-      "correctAnswer": "5 + i",
-      "explanation": "Expand: (2 + 3i)(1 − i) = 2 − 2i + 3i − 3i² = 2 + i + 3 = 5 + i, using i² = −1.",
-      "steps": [
-        "Expand: (2 + 3i)(1 − i) = 2 − 2i + 3i − 3i²",
-        "Collect the like terms: 2 + i − 3i²",
-        "Use i² = −1, so −3i² = +3, giving 2 + i + 3",
-        "= 5 + i"
+      "correctAnswer": "3/2 - 1/2 i",
+      "explanation": "With z = -1 + i, we have z + 1 = i and z + 2 = 1 + i. The first fraction is i / (1 + i) = i(1 - i) / 2 = (1 + i) / 2. The second fraction is (1 + i) / i = -i(1 + i) = 1 - i. Adding them gives (1 + i)/2 + (1 - i) = 3/2 - 1/2 i.",
+      "solutionSteps": [
+        "Substitute z: z + 1 = i, z + 2 = 1 + i.",
+        "Evaluate i / (1 + i) = (1 + i)/2.",
+        "Evaluate (1 + i) / i = 1 - i.",
+        "Sum: (1 + i)/2 + (1 - i) = 3/2 - 1/2 i."
       ],
-      "commonMistake": "Forgetting that i² = −1 and leaving the last term as −3i² instead of +3.",
+      "commonMistake": "Sign error when dividing by i.",
       "mistakeType": "calculation_error",
-      "estimatedTime": 60,
+      "estimatedTime": 75,
       "tags": [
-        "geometry",
-        "complex-numbers",
+        "june2026",
+        "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [
-        "pr-geo-020",
-        "m2-046"
+      "relatedQuestionIds": [],
+      "steps": [
+        "Substitute z: z + 1 = i, z + 2 = 1 + i.",
+        "Evaluate i / (1 + i) = (1 + i)/2.",
+        "Evaluate (1 + i) / i = 1 - i.",
+        "Sum: (1 + i)/2 + (1 - i) = 3/2 - 1/2 i."
       ]
     },
     {
-      "id": "diag-026",
+      "id": "diag-june26-047",
+      "subject": "mathematics",
+      "topic": "Functions",
+      "subtopic": "Reciprocal sequence",
+      "difficulty": "hard",
+      "skill": "compute_arithmetic_sequence_sum",
+      "concept": "Reciprocal transformation of recursive sequence",
+      "questionPattern": "compute_arithmetic_sequence_sum",
+      "question": "Given that {a_n} satisfies a₁ = 1/2 and a_{n+1} = a_n / (1 + 2a_n), let b_n = 1/a_n, then S_n = b₁ + b₂ + ... + b_n = ( )",
+      "options": [
+        "n(n + 1)",
+        "n(n - 1)",
+        "n² / 2",
+        "n²"
+      ],
+      "correctAnswer": "n(n + 1)",
+      "explanation": "Take reciprocals: b_{n+1} = 1/a_{n+1} = (1 + 2a_n)/a_n = 1/a_n + 2 = b_n + 2. Thus {b_n} is an arithmetic progression with d = 2 and b₁ = 2. The general term is b_n = 2n, so S_n = 2(1 + 2 + ... + n) = 2 · n(n + 1)/2 = n(n + 1).",
+      "solutionSteps": [
+        "Reciprocal: b_{n+1} = b_n + 2.",
+        "Initial term: b₁ = 1/(1/2) = 2.",
+        "General term: b_n = 2n.",
+        "Sum S_n = 2 · n(n + 1)/2 = n(n + 1)."
+      ],
+      "commonMistake": "Missing the factor 2 and concluding S_n = n(n + 1)/2.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 75,
+      "tags": [
+        "june2026",
+        "diagnostic",
+        "hard"
+      ],
+      "relatedQuestionIds": [],
+      "steps": [
+        "Reciprocal: b_{n+1} = b_n + 2.",
+        "Initial term: b₁ = 1/(1/2) = 2.",
+        "General term: b_n = 2n.",
+        "Sum S_n = 2 · n(n + 1)/2 = n(n + 1)."
+      ]
+    },
+    {
+      "id": "diag-june26-048",
       "subject": "mathematics",
       "topic": "Probability and Statistics",
       "subtopic": "Classical probability",
-      "difficulty": "easy",
+      "difficulty": "hard",
       "skill": "compute_classical_probability",
-      "concept": "Classical probability of a single event",
-      "questionPattern": "single_event_probability",
-      "question": "A bag contains 5 red balls, 3 blue balls and 2 green balls. One ball is drawn at random. The probability that it is red is ( ).",
+      "concept": "Combinatorics and alternating probability",
+      "questionPattern": "compute_classical_probability",
+      "question": "There are n white balls and n red balls (all distinct). From these, n balls are randomly selected in order. Let P(n) be the probability that the colors of the selected balls strictly alternate (W-R-W-R... or R-W-R-W...). Which of the following relations is correct? ( )",
       "options": [
-        "1/2",
-        "3/10",
-        "1/5",
-        "2/5"
+        "P(2) > P(4) > P(6)",
+        "P(2) > P(6) > P(4)",
+        "P(6) > P(4) > P(2)",
+        "P(4) > P(2) > P(6)"
       ],
-      "correctAnswer": "1/2",
-      "explanation": "The total number of balls is 5 + 3 + 2 = 10. The probability of drawing a red ball is 5/10 = 1/2.",
-      "commonMistake": "Using the number of colours instead of the number of balls as the denominator.",
+      "correctAnswer": "P(2) > P(4) > P(6)",
+      "explanation": "For n = 2: P(2) = 8 / (4 · 3) = 2/3 ≈ 0.667. For n = 4: P(4) = 288 / (8 · 7 · 6 · 5) = 6/35 ≈ 0.171. For larger n, the alternating pattern requires an increasingly improbable sequence of matching colors, so P(n) strictly decreases: P(2) > P(4) > P(6).",
+      "solutionSteps": [
+        "Calculate P(2) = 2/3 ≈ 0.667.",
+        "Calculate P(4) = 6/35 ≈ 0.171.",
+        "Compare: P(2) > P(4) > P(6)."
+      ],
+      "commonMistake": "Assuming the probability increases with sample size.",
       "mistakeType": "concept_gap",
-      "estimatedTime": 40,
+      "estimatedTime": 75,
       "tags": [
-        "probability",
-        "classical",
-        "easy"
+        "june2026",
+        "diagnostic",
+        "hard"
       ],
-      "relatedQuestionIds": [
-        "pr-prob-001",
-        "m2-048"
-      ]
-    },
-    {
-      "id": "diag-027",
-      "subject": "mathematics",
-      "topic": "Probability and Statistics",
-      "subtopic": "Numerical characteristics of data (mean, variance)",
-      "difficulty": "easy",
-      "skill": "compute_mean",
-      "concept": "Arithmetic mean of a data set",
-      "questionPattern": "compute_mean_of_data",
-      "question": "The mean of the data 4, 6, 8, 10, 12 is ( ).",
-      "options": [
-        "6",
-        "10",
-        "8",
-        "40"
-      ],
-      "correctAnswer": "8",
-      "explanation": "The sum is 4 + 6 + 8 + 10 + 12 = 40, and there are 5 values, so the mean is 40/5 = 8.",
+      "relatedQuestionIds": [],
       "steps": [
-        "Sum: 4 + 6 + 8 + 10 + 12 = 40",
-        "There are 5 values, so divide by 5",
-        "Mean = 40/5 = 8"
-      ],
-      "commonMistake": "Reporting the sum (40) or the middle value without dividing by the count.",
-      "mistakeType": "calculation_error",
-      "estimatedTime": 35,
-      "tags": [
-        "statistics",
-        "mean",
-        "easy"
-      ],
-      "relatedQuestionIds": [
-        "pr-prob-007",
-        "m3-027"
-      ]
-    },
-    {
-      "id": "diag-028",
-      "subject": "mathematics",
-      "topic": "Probability and Statistics",
-      "subtopic": "Classical probability",
-      "difficulty": "medium",
-      "skill": "compute_probability_two_events",
-      "concept": "Probability with two independent dice",
-      "questionPattern": "two_dice_sum_probability",
-      "question": "Two fair dice are rolled. The probability that the sum of the two numbers is 7 is ( ).",
-      "options": [
-        "1/12",
-        "1/6",
-        "5/36",
-        "1/9"
-      ],
-      "correctAnswer": "1/6",
-      "explanation": "There are 36 equally likely outcomes. The pairs summing to 7 are (1,6), (2,5), (3,4), (4,3), (5,2) and (6,1) — six outcomes. The probability is 6/36 = 1/6.",
-      "commonMistake": "Counting only three unordered pairs instead of six ordered outcomes.",
-      "mistakeType": "logical_error",
-      "estimatedTime": 70,
-      "tags": [
-        "probability",
-        "two-events",
-        "medium"
-      ],
-      "relatedQuestionIds": [
-        "pr-prob-003",
-        "m1-048",
-        "pr-prob-005",
-        "pr-prob-006"
+        "Calculate P(2) = 2/3 ≈ 0.667.",
+        "Calculate P(4) = 6/35 ≈ 0.171.",
+        "Compare: P(2) > P(4) > P(6)."
       ]
     }
   ]

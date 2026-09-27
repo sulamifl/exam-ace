@@ -711,12 +711,47 @@ const state = {
 
 let RU_DATA = null;
 
+function sanitizeRuMath(text) {
+  if (typeof text !== 'string') return text;
+  return text
+    // sin mistranslations (e.g. Значение греха 150° -> Значение sin 150°)
+    .replace(/\bЗначение\s+греха\b/gi, 'Значение sin')
+    .replace(/\bзначение\s+греха\b/gi, 'значение sin')
+    .replace(/\bгрех\s*\(/gi, 'sin(')
+    .replace(/\bгрех\s*([0-9°α-ωΑ-Ωa-z])/gi, 'sin $1')
+    .replace(/\bгрех\b/gi, 'sin')
+    // tan mistranslations (e.g. загар 135° -> tan 135°)
+    .replace(/\bЗначение\s+загара?\b/gi, 'Значение tan')
+    .replace(/\bзначение\s+загара?\b/gi, 'значение tan')
+    .replace(/\bзагар\s*\(/gi, 'tan(')
+    .replace(/\bзагар\s*([0-9°α-ωΑ-Ωa-z])/gi, 'tan $1')
+    .replace(/(^|[=+\-·*(\[,])\s*загар\b/gi, '$1 tan')
+    // cos mistranslations (e.g. потому что 150° -> cos 150°)
+    .replace(/^потому что\s*([0-9°α-ωΑ-Ωa-z])/gi, 'cos $1')
+    .replace(/(^|[=+\-·*(\[,])\s*потому что\s*([0-9°α-ωΑ-Ωa-z])/gi, '$1 cos $2')
+    .replace(/,\s*потому что\s+([a-zα-ωΑ-Ω])\b/gi, ', cos $1');
+}
+
+function sanitizeRuData(obj) {
+  if (!obj) return obj;
+  if (typeof obj === 'string') return sanitizeRuMath(obj);
+  if (Array.isArray(obj)) return obj.map(sanitizeRuData);
+  if (typeof obj === 'object') {
+    const res = {};
+    for (const k of Object.keys(obj)) {
+      res[k] = sanitizeRuData(obj[k]);
+    }
+    return res;
+  }
+  return obj;
+}
+
 async function loadRuData() {
   if (RU_DATA) return RU_DATA;
   try {
     const res = await fetch('/translations_ru.json');
     if (res.ok) {
-      RU_DATA = await res.json();
+      RU_DATA = sanitizeRuData(await res.json());
     }
   } catch (e) {
     console.warn('Failed to load Russian translations:', e);
@@ -967,6 +1002,23 @@ function tDifficulty(diff) {
   return map[diff] || diff;
 }
 
+function tMistakeType(type) {
+  if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.taxonomy || !RU_DATA.taxonomy.mistakeTypes) {
+    const labels = {
+      concept_gap: 'Concept gap',
+      calculation_error: 'Calculation error',
+      misread_question: 'Misread question',
+      wrong_formula: 'Wrong formula or method',
+      logical_error: 'Logical reasoning error',
+      careless_mistake: 'Careless mistake',
+      time_pressure: 'Time pressure',
+      unknown: 'Unknown',
+    };
+    return labels[type] || type || '';
+  }
+  return RU_DATA.taxonomy.mistakeTypes[type] || type || '';
+}
+
 function tQ(question) {
   if (!question) return question;
   if (state.lang !== 'ru' || !RU_DATA || !RU_DATA.questions || !RU_DATA.questions[question.id]) {
@@ -1024,6 +1076,90 @@ function tPlanBlockReason(kind, defaultReason, block = null) {
     return 'Короткий смешанный тест для закрепления сегодняшнего материала перед завершением занятий.';
   }
   return defaultReason;
+}
+
+function tLevelDescription(level, defaultText, isRu = (state.lang === 'ru')) {
+  if (!isRu) return defaultText;
+  const map = {
+    weak: 'Основы в приоритете — базовые понятия в слабейших темах пока неустойчивы.',
+    developing: 'Базовый уровень — вы справляетесь со стандартными задачами, но теряете баллы на сложных формулировках.',
+    strong: 'Высокий уровень — осталось отточить скорость, внимательность и экзаменационную технику.',
+    unknown: 'Недостаточно данных — продолжайте тренировки для более точной оценки.',
+  };
+  return map[level] || defaultText;
+}
+
+function tIntensity(intensity, isRu = (state.lang === 'ru')) {
+  if (!isRu || !intensity) return intensity;
+  if (intensity.includes('Maintain')) return 'Поддержание — короткие повторения для сохранения стабильного уровня';
+  if (intensity.includes('Steady')) return 'Размеренный — регулярная практика по слабым темам';
+  if (intensity.includes('Intensive')) return 'Интенсивный — большая часть времени направлена на слабые темы';
+  if (intensity.includes('Maximum')) return 'Максимальный — приоритет слабым темам, остальное отложено на финальную неделю';
+  return intensity;
+}
+
+function tStatusTarget(target, isRu = (state.lang === 'ru')) {
+  if (!isRu || !target) return target;
+  if (target.includes('Developing')) return target.replace('Reach Developing', 'Достигнуть базового уровня').replace('Developing', 'Базовый уровень');
+  if (target.includes('Strong')) return target.replace('Reach Strong', 'Достигнуть высокого уровня').replace('Maintain Strong', 'Закрепить высокий уровень');
+  return target;
+}
+
+function tPatternReason(pattern, fb, question, isRu = (state.lang === 'ru')) {
+  if (!isRu || !pattern) return (pattern && pattern.reason) || '';
+  const type = pattern.type;
+  if (type === 'careless_mistake') {
+    return 'Ответ дан слишком быстро — недостаточно времени на внимательное прочтение.';
+  }
+  if (type === 'time_pressure') {
+    return pattern.reason && pattern.reason.includes('Spent')
+      ? 'Потрачено слишком много времени на задание — риск не успеть на реальном экзамене.'
+      : 'Ответ не был выбран до истечения времени таймера.';
+  }
+  if (type === 'calculation_error') {
+    return (question && question.correctAnswer && fb && fb.yourAnswer)
+      ? `Величина верна, но не совпадает знак: ваш ответ ${fb.yourAnswer}, правильный: ${question.correctAnswer}.`
+      : 'Арифметическая ошибка или промах со знаком при правильном общем ходе мыслей.';
+  }
+  if (type === 'concept_gap') {
+    const sName = question ? tSkill(question.skill) : 'данному навыку';
+    return `Повторная ошибка по навыку «${sName}» указывает на пробел в теоретической концепции.`;
+  }
+  if (type === 'misread_question') {
+    return 'Выбран вариант, отвечающий на смежный вопрос — скорее всего, неверно прочитано условие задачи.';
+  }
+  if (pattern.reason && pattern.reason.includes('designed trap')) {
+    return 'Типичная экзаменационная ловушка, заложенная в структуру задания.';
+  }
+  return 'Анализ ответа на основе структуры задания.';
+}
+
+function tTrendHeadline(trend, isRu = (state.lang === 'ru')) {
+  if (!isRu || !trend) return (trend && trend.headline) || '';
+  if (!trend.points || !trend.points.length) {
+    return 'Ответов пока нет — график динамики начнется с вашего первого задания.';
+  }
+  if (trend.points.length < 2) {
+    return `Пока решено только ${trend.points[0].answered} заданий — еще немного практики, и появится график.`;
+  }
+  const span = trend.points.reduce((acc, p) => acc + p.answered, 0);
+  const pts = Math.abs(Math.round((trend.delta || 0) * 100));
+  if (trend.direction === 'up') {
+    return `Рост на ${pts} п. за последние ${span} ответов.`;
+  }
+  if (trend.direction === 'down') {
+    return `Снижение на ${pts} п. за последние ${span} ответов.`;
+  }
+  const last = trend.points[trend.points.length - 1];
+  return `Стабильный результат за последние ${span} ответов — ${Math.round((last ? last.accuracy : 0) * 100)}% сейчас.`;
+}
+
+function tRoadmapRationale(data, isRu = (state.lang === 'ru')) {
+  if (!isRu) return data.rationale;
+  const topRow = (data.topicPlan && data.topicPlan[0]) ? data.topicPlan[0] : null;
+  const wTopic = topRow ? tTopic(topRow.topic) : 'Функции';
+  const hTopic = tTopic('Functions');
+  return `${data.daysLeft} дн. до экзамена при ${data.dailyMinutes} мин/день. Недели распределяются по весу на экзамене (${hTopic} занимает ~48% экзамена), а затем по удаленности от цели; тема «${wTopic}» требует наибольшего внимания сейчас.`;
 }
 
 function updateNavLabels() {
@@ -1200,12 +1336,9 @@ async function api(path, options = {}) {
     throw new Error('No connection. Check your network and try again.');
   }
   // The cookie pointed at a session the server no longer has: not a silent restart.
+  // The user requested to suppress this banner.
   if (response.headers.get('X-Session-Note') === 'expired') {
-    showBanner(
-      'This browser lost its session, so a fresh one was started. Log in to get your progress back.',
-      showAccount,
-      'Log in',
-    );
+    // Session expired but we don't show a banner.
   }
   if (!response.ok) {
     let detail = response.statusText;
@@ -1646,14 +1779,7 @@ function showOnboarding(error) {
       <div class="label">${isRu ? 'Целевой балл (из 100)' : 'Target score (out of 100)'}</div>
       <input id="f-target" type="number" min="1" max="100" value="75"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-      <div class="label">${isRu ? 'Время занятий в день' : 'Study time per day'}</div>
-      <select id="f-minutes" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
-        <option value="15">${isRu ? '15 мин' : '15 min'}</option>
-        <option value="30" selected>${isRu ? '30 мин' : '30 min'}</option>
-        <option value="45">${isRu ? '45 мин' : '45 min'}</option>
-        <option value="60">${isRu ? '60 мин' : '60 min'}</option>
-        <option value="90">${isRu ? '90+ мин' : '90+ min'}</option>
-      </select>
+
     </div>
     ${state.guest && !state.accountId ? html`
       <div class="card">
@@ -1672,7 +1798,6 @@ function showOnboarding(error) {
             subject: document.getElementById('f-subject').value,
             examDate: document.getElementById('f-date').value,
             targetScore: Number(document.getElementById('f-target').value),
-            dailyMinutes: Number(document.getElementById('f-minutes').value),
           }),
         });
         startDiagnostic();
@@ -1755,7 +1880,7 @@ async function doLogout() {
   state.account = null;
   state.accountId = null;
   state.guest = false;
-  state.notice = 'Logged out. Your work stays on the account.';
+  state.notice = (state.lang === 'ru') ? 'Вы вышли из системы. Ваши результаты сохранены в аккаунте.' : 'Logged out. Your work stays on the account.';
   showLanding();
 }
 
@@ -1825,9 +1950,13 @@ function renderDiagnosticQuestion() {
   state.startedAt = Date.now();
   state.currentChoice = null;
   const progress = (state.cursor / questions.length) * 100;
+  const isRu = state.lang === 'ru';
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>${t('diagnostic_title', 'Diagnostic')}</h2><span class="muted">${state.cursor + 1} / ${questions.length}</span></div>
+      <div class="row">
+        <h2>${isRu ? 'Диагностический тест' : 'Diagnostic Test'}</h2>
+        <span class="muted">${isRu ? `Вопрос ${state.cursor + 1} из ${questions.length}` : `Question ${state.cursor + 1} of ${questions.length}`}</span>
+      </div>
       <div class="bar"><i style="width:${progress}%"></i></div>
       <p class="qtext">${question.question}</p>
       <div id="options" class="option-card-list">
@@ -1836,7 +1965,12 @@ function renderDiagnosticQuestion() {
       <p class="muted">${tTopic(rawQ.topic)} · ${tSkill(rawQ.skill)} · ${tDifficulty(rawQ.difficulty)}</p>
     </div>`;
   bindOptions();
-  setActions([{ label: state.cursor + 1 === questions.length ? t('finish_diagnostic', 'Finish diagnostic') : t('next', 'Next'), variant: 'primary', disabled: true, onClick: nextDiagnosticQuestion }]);
+  setActions([{
+    label: state.cursor + 1 === questions.length ? (isRu ? 'Завершить тест →' : 'Finish diagnostic →') : (isRu ? 'Следующий вопрос →' : 'Next question →'),
+    variant: 'primary',
+    disabled: true,
+    onClick: nextDiagnosticQuestion,
+  }]);
 }
 
 function nextDiagnosticQuestion() {
@@ -1853,7 +1987,8 @@ function nextDiagnosticQuestion() {
 }
 
 async function submitDiagnostic() {
-  app.innerHTML = '<p class="muted">Scoring your diagnostic…</p>';
+  const isRu = state.lang === 'ru';
+  app.innerHTML = `<p class="muted">${isRu ? 'Оценка результатов диагностики…' : 'Scoring your diagnostic…'}</p>`;
   setActions([]);
   const data = await api('/api/diagnostic/submit', {
     method: 'POST',
@@ -1877,11 +2012,11 @@ function showResults(data) {
         <div style="text-align:right"><div class="label">${isRu ? 'Целевой балл' : 'Target'}</div><div class="big">${result.targetScore}</div></div>
       </div>
       <p class="muted">${isRu ? 'Отставание от цели:' : 'Gap to target:'} <b>${result.gap > 0 ? result.gap : (isRu ? 'в графике' : 'on target')}</b> ·
-        ${result.levelDescription}</p>
+        ${tLevelDescription(result.level, result.levelDescription, isRu)}</p>
     </div>
     <div class="card">
       <h2>${isRu ? 'Интенсивность занятий' : 'Study intensity'}</h2>
-      <p>${result.recommendedIntensity}</p>
+      <p>${tIntensity(result.recommendedIntensity, isRu)}</p>
       <p class="muted">${result.recommendedMinutes} ${isRu ? 'мин в день для достижения цели.' : 'min per day keeps you on track.'}</p>
     </div>
     <div class="card">
@@ -1897,8 +2032,8 @@ function showResults(data) {
       <h2>${isRu ? 'План подготовки (превью)' : 'Roadmap preview'}</h2>
       ${(result.roadmapPreview || []).map((week) => html`
         <div class="block">
-          <div class="row"><b>${week.label}</b><span class="muted">${week.start} → ${week.end}</span></div>
-          <div class="meta muted">${isRu ? 'Фокус:' : 'Focus:'} ${isRu ? tTopic(week.focus) : week.focus} · ${isRu ? 'Цель:' : 'Target:'} ${week.target}</div>
+          <div class="row"><b>${isRu ? week.label.replace('Week', 'Неделя') : week.label}</b><span class="muted">${week.start} → ${week.end}</span></div>
+          <div class="meta muted">${isRu ? 'Фокус:' : 'Focus:'} ${isRu ? tTopic(week.focus) : week.focus} · ${isRu ? 'Цель:' : 'Target:'} ${tStatusTarget(week.target, isRu)}</div>
         </div>`).join('')}
     </div>
     <div class="card">
@@ -1922,9 +2057,47 @@ function showResults(data) {
       </p>
       <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">${isRu ? 'Создать бесплатный аккаунт' : 'Create a free account'}</button>
     </div>`}`;
-  setActions([data.plan
-    ? { label: isRu ? 'Начать план на сегодня' : 'Start today’s plan', variant: 'primary', onClick: loadHome }
-    : { label: isRu ? 'Тренироваться без аккаунта' : 'Practise without an account', variant: 'primary', onClick: showTopics }]);
+  setActions([
+    { label: isRu ? 'Разобрать ошибки' : 'Review Mistakes', variant: 'secondary', onClick: () => showDiagnosticReview(data) },
+    data.plan
+      ? { label: isRu ? 'Начать план на сегодня' : 'Start today’s plan', variant: 'primary', onClick: loadHome }
+      : { label: isRu ? 'Тренироваться без аккаунта' : 'Practise without an account', variant: 'primary', onClick: showTopics }
+  ]);
+}
+
+function showDiagnosticReview(data) {
+  state.currentView = 'diagnostic_review';
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = isRu ? 'Разбор диагностики' : 'Diagnostic Review';
+  
+  const answers = data.result.answers || [];
+  const mistakes = answers.filter(a => !a.correct);
+  
+  app.innerHTML = html`
+    <div class="card">
+      <h2>${isRu ? 'Ошибки диагностики' : 'Diagnostic Mistakes'}</h2>
+      <p class="muted">${mistakes.length ? (isRu ? 'Вопросы, в которых вы допустили ошибки:' : 'Here are the questions you missed:') : (isRu ? 'Отличная работа! Вы не допустили ни одной ошибки в тесте.' : 'Great job! You made no mistakes on the diagnostic.')}</p>
+    </div>
+    ${mistakes.map((outcome, i) => {
+      const qRu = (isRu && RU_DATA && RU_DATA.questions && RU_DATA.questions[outcome.questionId]) || null;
+      const qText = (qRu && qRu.question) || outcome.questionText || '';
+      const expl = (qRu && qRu.explanation) || (outcome.feedback && outcome.feedback.explanation) || '';
+      return html`
+        <div class="card" style="margin-top: 12px;">
+          <div style="margin-bottom: 12px; line-height: 1.5; font-size:15px; font-weight:600;">${qText}</div>
+          <p style="color: #F87171; margin-bottom: 6px;"><b>${isRu ? 'Ваш ответ:' : 'Your answer:'}</b> ${outcome.chosen || (isRu ? '(пропущено)' : '(skipped)')}</p>
+          <p style="color: #34D399; margin-bottom: 12px;"><b>${isRu ? 'Правильный ответ:' : 'Correct answer:'}</b> ${outcome.correctAnswer}</p>
+          ${expl ? html`
+            <div style="margin-top: 12px; padding: 12px; background: rgba(255,255,255,0.05); border-radius: 8px; line-height:1.5; font-size:14px;">
+              <b>${isRu ? 'Объяснение:' : 'Explanation:'}</b><br/>${expl}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('')}
+  `;
+  
+  setActions([{ label: isRu ? 'Назад к результатам' : 'Back to Results', variant: 'primary', onClick: () => showResults(data) }]);
 }
 
 function showPlanGate(gate) {
@@ -2256,7 +2429,7 @@ function renderQuestion(question, context = {}) {
           ${context.title ? (isRu && I18N.ru[context.title] ? I18N.ru[context.title] : context.title) : t('nav_practice', 'Practice')}
         </span>
         <span class="muted" style="font-size:13px; font-weight:600;">
-          ${progress ? (isRu ? `Вопрос ${progress.index + 1} из ${progress.total}` : `Question ${progress.index + 1} of ${progress.total}`) : `${rawQ.estimatedTime}s target`}
+          ${progress ? (isRu ? `Вопрос ${progress.index + 1} из ${progress.total}` : `Question ${progress.index + 1} of ${progress.total}`) : (isRu ? `Норма: ~${rawQ.estimatedTime} с` : `${rawQ.estimatedTime}s target`)}
         </span>
       </div>
       ${progress ? `<div class="bar" style="margin:0 0 16px;"><i style="width:${Math.round(((progress.index + 1) / progress.total) * 100)}%"></i></div>` : ''}
@@ -2288,6 +2461,15 @@ function renderQuestion(question, context = {}) {
    mocks all render through this helper, and bindOptions() looks for exactly the
    class it produces — a second, diverging renderer once left the diagnostic
    options with no click handler bound at all. */
+function escapeAttr(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function optionButtons(options, { states = null, selected = null, displayOptions = null } = {}) {
   return options.map((option, index) => {
     const classes = ['option-btn'];
@@ -2299,9 +2481,10 @@ function optionButtons(options, { states = null, selected = null, displayOptions
     }
     const off = states ? ' disabled' : '';
     const label = (displayOptions && displayOptions[index]) ? displayOptions[index] : option;
-    return `<button class="${classes.join(' ')}" data-value="${option}"${off}>
+    const safeLabel = String(label).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<button class="${classes.join(' ')}" data-value="${escapeAttr(option)}"${off}>
       <span class="option-badge">${String.fromCharCode(65 + index)}</span>
-      <span>${label}</span>
+      <span>${safeLabel}</span>
     </button>`;
   }).join('');
 }
@@ -2321,6 +2504,19 @@ function bindOptions(onPick) {
         if (primary) primary.disabled = false;
       }
     };
+  });
+}
+
+function recordSessionAnswer(question, outcome) {
+  if (!state.session) return;
+  state.session.correct += outcome.correct ? 1 : 0;
+  state.session.results.push({
+    id: question.id,
+    question: question.question,
+    skill: question.skill,
+    correct: outcome.correct,
+    chosen: outcome.chosen,
+    correctAnswer: outcome.correctAnswer
   });
 }
 
@@ -2430,7 +2626,7 @@ function showFeedback(outcome, question) {
       <div class="card">
         <h2>${t('mistake_breakdown', 'Mistake breakdown')}</h2>
         <p style="margin:4px 0;">${statusPill('developing', patternLabel)}</p>
-        <p class="muted">${pattern.reason}</p>
+        <p class="muted">${tPatternReason(pattern, fb, question, isRu)}</p>
         ${trap ? `<div class="label">${t('common_trap', 'Common trap')}</div><p>${trap}</p>` : ''}
         <div class="label">${t('how_to_avoid', 'How to avoid it')}</div>
         <p>${howToAvoid}</p>
@@ -2796,6 +2992,42 @@ function showTopicSetup(topic, size = sessionMin, difficulty = 'any', skill = ''
   ]);
 }
 
+async function startDrill(topic, size, difficulty = 'any', skill = '') {
+  const url = new URL('/api/practice', window.location.origin);
+  if (topic && topic !== 'any') url.searchParams.set('topic', topic);
+  if (size) url.searchParams.set('count', size);
+  if (difficulty && difficulty !== 'any') url.searchParams.set('difficulty', difficulty);
+  if (skill) url.searchParams.set('skill', skill);
+  
+  const data = await api(url.pathname + url.search);
+  if (!data.questions || !data.questions.length) {
+    const isRu = state.lang === 'ru';
+    window.alert(isRu ? 'Не найдено вопросов для этой тренировки.' : 'No questions found for this drill.');
+    return;
+  }
+  
+  state.session = {
+    questions: data.questions,
+    results: [],
+    correct: 0,
+    index: 0,
+    topic: topic === 'Mathematics' ? 'any' : (topic || 'any'),
+    mixed: !topic || topic === 'any' || topic === 'Mathematics',
+    difficulty,
+    skill
+  };
+  
+  renderSessionQuestion();
+}
+
+function advanceSession() {
+  state.session.index++;
+  if (state.session.index >= state.session.questions.length) {
+    return showDrillSummary();
+  }
+  renderSessionQuestion();
+}
+
 function renderSessionQuestion() {
   state.currentView = 'drillQuestion';
   const session = state.session;
@@ -2993,13 +3225,17 @@ async function startMock(paperId) {
 }
 
 async function restartMock(paperId) {
-  if (!window.confirm('Start this paper over? The saved answers are dropped.')) return;
+  const isRu = state.lang === 'ru';
+  const msg = isRu ? 'Начать этот тест заново? Сохраненные ответы будут сброшены.' : 'Start this paper over? The saved answers are dropped.';
+  if (!window.confirm(msg)) return;
   await api('/api/mocks/draft/discard', { method: 'POST', body: JSON.stringify({ paperId }) });
   return startMock(paperId);
 }
 
 async function discardMockDraft(paperId, then) {
-  if (!window.confirm('Discard the unfinished mock? Everything answered in it is dropped.')) return;
+  const isRu = state.lang === 'ru';
+  const msg = isRu ? 'Удалить черновик пробного теста? Все сохраненные ответы будут сброшены.' : 'Discard the unfinished mock? Everything answered in it is dropped.';
+  if (!window.confirm(msg)) return;
   await api('/api/mocks/draft/discard', { method: 'POST', body: JSON.stringify({ paperId: paperId || null }) });
   return (then || showMocks)();
 }
@@ -3198,8 +3434,8 @@ function showMockResult(data) {
     </div>
     <div class="card">
       <h2>${isRu ? 'Что дальше' : 'What now'}</h2>
-      <p>${data.nextTask.title}</p>
-      <p class="muted">${data.nextTask.reason}</p>
+      <p>${isRu && data.nextTask ? tPlanBlockTitle(data.nextTask.kind, data.nextTask.title) : ((data.nextTask && data.nextTask.title) || '')}</p>
+      <p class="muted">${isRu && data.nextTask ? tPlanBlockReason(data.nextTask.kind, data.nextTask.reason, data.nextTask) : ((data.nextTask && data.nextTask.reason) || '')}</p>
       <p class="muted">${isRu ? 'Каждая ошибка из пробного теста уже проанализирована и добавлена в план занятий на сегодня.' : "Every mock mistake is already classified and waiting in today's plan."}</p>
     </div>`;
   setActions([
@@ -3245,7 +3481,7 @@ async function showMockReview(attemptId, onlyMistakes = true) {
           <div class="label">${isRu ? 'Почему ваш ответ неверен' : 'Why your answer was wrong'}</div><p>${(isRu && qRu.commonMistake) ? `Ваш ответ: ${entry.chosen}. ${qRu.commonMistake}` : entry.feedback.whyYourAnswerIsWrong}</p>
           <div class="label">${isRu ? 'Тип ошибки' : 'Mistake type'}</div>
           <p>${statusPill('developing', isRu ? tMistakeType(entry.mistakeType.type) : entry.mistakeType.label)}
-            <span class="muted">${entry.mistakeType.reason}</span></p>
+            <span class="muted">${tPatternReason(entry.mistakeType, null, entry, isRu)}</span></p>
           ${entry.mistakeType.designedTrap ? `<div class="label">${isRu ? 'Типичная ловушка' : 'Common trap'}</div><p>${isRu && qRu.commonMistake ? qRu.commonMistake : entry.mistakeType.designedTrap}</p>` : ''}
           <div class="label">${isRu ? 'Как избежать ошибки' : 'How to avoid it'}</div><p>${entry.feedback.howToAvoid}</p>` : ''}
       </div>`;
@@ -3304,7 +3540,7 @@ async function showProgress() {
             style="height:${Math.max(6, Math.round(point.accuracy * peak))}px"></i>`).join('')}
         </div>
         <div class="spark-axis">${trend.points.map((point) => `<span>${point.label}</span>`).join('')}</div>` : ''}
-      <p class="muted">${trend.headline}</p>
+      <p class="muted">${tTrendHeadline(trend, isRu)}</p>
     </div>
 
     <div class="card">
@@ -3421,7 +3657,7 @@ async function showRoadmap() {
         <span class="muted" style="font-size:12.5px;">${data.dailyMinutes} ${isRu ? 'мин / день' : 'min / day'}</span>
       </div>
       <p style="color: #F9FAFB; font-size:14.5px; margin:0 0 8px; line-height:1.5; font-weight:500;">
-        ${data.rationale}
+        ${tRoadmapRationale(data, isRu)}
       </p>
       <p class="muted" style="font-size:12.5px; margin:0;">
         ${isRu ? 'Автоматически перестраивается на основе последних ответов. Пропущенные дни корректируют будущие недели, исключая перегрузку.' : 'Rebuilt automatically from your latest attempts. Missed days adjust future weeks so you never get overwhelmed.'}
@@ -3444,9 +3680,18 @@ async function showRoadmap() {
                 ${statusPill(row.status, statusLabel)}
               </div>
               <div class="bar" style="margin:6px 0 4px;"><i style="width:${sharePct}%;"></i></div>
-              <div class="meta muted" style="line-height:1.5;">${row.reason}</div>
+              <div class="meta muted" style="line-height:1.5;">${(() => {
+                if (!isRu) return row.reason;
+                const timePhrase = row.weeks
+                  ? `${row.weeks} из ${(data.weeks || []).length} недель (${Number(row.studyHours)} ч при ${data.dailyMinutes} мин/день)`
+                  : 'только повторение в рамках других недель';
+                const accPhrase = row.answered
+                  ? `, точность ${Math.round(row.accuracy)}% за ${row.answered} ответов`
+                  : ', пока нет ответов';
+                return `~${Math.round(row.examShare)}% экзамена${accPhrase} (${tStatus(row.status)}) → ${timePhrase}.`;
+              })()}</div>
               <div class="meta muted" style="display:flex; justify-content:space-between; font-size:12px;">
-                <span>${isRu ? 'Вес темы (Exam weight):' : 'Exam weight:'} <b>~${Math.round(row.examShare)}% ${isRu ? 'экзамена' : 'of the paper'}</b></span>
+                <span>${isRu ? 'Вес темы в экзамене:' : 'Exam weight:'} <b>~${Math.round(row.examShare)}% ${isRu ? 'экзамена' : 'of the paper'}</b></span>
                 <span>${row.weeks ? `${Number(row.studyHours)} ${isRu ? 'ч запланировано' : 'h planned'}` : (isRu ? 'только повторение' : 'support only')}</span>
               </div>
             </div>`;
@@ -3464,7 +3709,7 @@ async function showRoadmap() {
           <div class="block" style="background:${isCurrent ? 'rgba(99, 102, 241, 0.08)' : 'transparent'}; border:${isCurrent ? '1px solid rgba(99, 102, 241, 0.3)' : 'none'}; border-radius:${isCurrent ? 'var(--radius)' : '0'}; padding:${isCurrent ? '14px' : '12px 0'}; margin-top:${isCurrent ? '12px' : '10px'};">
             <div class="row" style="margin-bottom:6px;">
               <div style="display:flex; align-items:center; gap:8px;">
-                <b>${week.label}</b>
+                <b>${isRu ? week.label.replace('Week', 'Неделя') : week.label}</b>
                 ${isCurrent ? `<span class="pill free" style="font-size:11px; padding:2px 8px;">${isRu ? 'ТЕКУЩАЯ НЕДЕЛЯ' : 'CURRENT WEEK'}</span>` : ''}
               </div>
               <span class="muted" style="font-size:12.5px; font-weight:500;">${week.start} → ${week.end}</span>
@@ -3475,7 +3720,7 @@ async function showRoadmap() {
             </div>
 
             <div class="meta muted" style="margin-bottom:4px;">
-              🎯 ${isRu ? 'Цель недели:' : 'Target Goal:'} <b style="color:var(--ink);">${week.target}</b>
+              🎯 ${isRu ? 'Цель недели:' : 'Target Goal:'} <b style="color:var(--ink);">${tStatusTarget(week.target, isRu)}</b>
             </div>
 
             ${supportTopics.length ? html`

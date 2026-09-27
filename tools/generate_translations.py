@@ -100,7 +100,21 @@ TAXONOMY = {
 def clean_math(text: str) -> str:
     res = text.replace("->", "→").replace("<-", "←")
     res = re.sub(r"Какое из следующих утверждений (является правильным|верно)\s*\?", "Какое из следующих утверждений верно?", res)
+    # Math functions like sin, cos, tan should never be translated into Russian words
+    res = re.sub(r"(?i)\bзначение\s+греха\b", "значение sin", res)
+    res = re.sub(r"(?i)\bгрех\s*\(", "sin(", res)
+    res = re.sub(r"(?i)\bгрех\s*([0-9°α-ωΑ-Ωa-z])", r"sin \1", res)
+    res = re.sub(r"(?i)\bгрех\b", "sin", res)
+    res = re.sub(r"(?i)\bзначение\s+загара?\b", "значение tan", res)
+    res = re.sub(r"(?i)\bзагар\s*\(", "tan(", res)
+    res = re.sub(r"(?i)\bзагар\s*([0-9°α-ωΑ-Ωa-z])", r"tan \1", res)
+    res = re.sub(r"(?i)(?<=[=+\-·*(\[,])\s*загар\b", " tan", res)
+    res = re.sub(r"(?i)^загар\b", "tan", res)
+    res = re.sub(r"(?i)^потому что\s*([0-9°α-ωΑ-Ωa-z])", r"cos \1", res)
+    res = re.sub(r"(?i)(?<=[=+\-·*(\[,])\s*потому что\s*([0-9°α-ωΑ-Ωa-z])", r" cos \1", res)
+    res = re.sub(r"(?i),\s*потому что\s+([a-zα-ωΑ-Ω])\b", r", cos \1", res)
     return res.strip()
+
 
 
 def has_english_words(s: str) -> bool:

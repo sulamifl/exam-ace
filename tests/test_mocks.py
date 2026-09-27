@@ -219,8 +219,8 @@ def test_mock_mistakes_enter_the_daily_plan(client):
     assert submitted["result"]["unanswered"] == 28
 
     progress = client.get("/api/mastery").json()["progress"]
-    assert progress["answered"] == 76  # 28 diagnostic answers + 48 mock answers
-    assert progress["correct"] == 28
+    assert progress["answered"] == 96  # 48 diagnostic answers + 48 mock answers
+    assert progress["correct"] == 48
     assert progress["mistakes"] == 48  # 20 wrong + 28 left blank
 
     blocks = client.get("/api/plan").json()["blocks"]

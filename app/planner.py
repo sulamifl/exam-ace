@@ -15,6 +15,7 @@ from .content import ContentBank, exam_share, exam_share_label
 from .mastery import Attempt, Mastery, ordered_topics, repeated_concepts, topic_mastery
 from .practice import ranked
 from .profile import Profile
+from .roadmap import topic_needs
 
 SECONDS_PER_QUESTION = 90
 
@@ -120,7 +121,7 @@ def build(
     today = today or date.today()
     topics = topic_mastery(attempts)
     order = ordered_topics(topics, bank)
-    focus = _focus_topic(bank, order, topics)
+    focus = _focus_topic(bank, order, topics, attempts)
     mistakes = pending_mistakes(attempts)
 
     weights = dict(BLOCK_WEIGHTS)
@@ -249,24 +250,17 @@ def _heaviest_label(bank: ContentBank, limit: int = 2) -> str:
     return ", ".join(f"{topic} ~{exam_share_label(topic)}" for topic in heaviest)
 
 
-def _focus_topic(bank: ContentBank, order: list[str], topics: dict[str, Mastery]) -> str:
+def _focus_topic(bank: ContentBank, order: list[str], topics: dict[str, Mastery], attempts: list[Attempt]) -> str:
     """The module today's focus block works on (ТЗ §7).
 
-    Weakness decides, the exam share breaks the tie — so a fresh account (every
-    module "unknown") starts on Functions, the module worth ~48% of the paper,
-    instead of on whichever topic happens to come first.
+    The algorithm evaluates weakness AND exam share via topic_needs.
+    It guarantees that if the student makes mistakes in a weighty topic, it
+    will jump the queue ahead of lightweight topics.
     """
     if not order:
         return ""
-    position = {topic: index for index, topic in enumerate(order)}
-    return min(
-        order,
-        key=lambda topic: (
-            STATUS_PRIORITY.get(topics[topic].status if topic in topics else "unknown", 2),
-            -exam_share(topic),
-            position[topic],
-        ),
-    )
+    needs = topic_needs(bank, attempts)
+    return max(order, key=lambda topic: needs.get(topic, 0.0))
 
 
 def _status(mastery: Mastery | None) -> str:

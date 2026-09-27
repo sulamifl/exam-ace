@@ -46,6 +46,7 @@ class DiagnosticResult:
     weak_topics: list[dict]
     topics: list[dict]
     skills: dict[str, Mastery]
+    answers: list[dict]
 
     def public(self) -> dict:
         return {
@@ -64,6 +65,7 @@ class DiagnosticResult:
             "strongTopics": self.strong_topics,
             "weakTopics": self.weak_topics,
             "topics": self.topics,
+            "answers": self.answers,
         }
 
 
@@ -137,6 +139,15 @@ def evaluate(
         weak_topics=weak[:3],
         topics=topic_rows,
         skills=skill_mastery(attempts),
+        answers=[
+            {
+                **attempt.public(),
+                "questionText": bank.get(attempt.question_id).text if bank.get(attempt.question_id) else "",
+                "correctAnswer": bank.get(attempt.question_id).correct_answer if bank.get(attempt.question_id) else "",
+                "feedback": {"explanation": bank.get(attempt.question_id).explanation} if bank.get(attempt.question_id) else None,
+            }
+            for attempt in attempts
+        ],
     )
 
 

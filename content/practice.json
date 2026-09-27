@@ -214,7 +214,7 @@
       "skill": "find_inverse_function",
       "concept": "The inverse of a cubic function is found by swapping x and y",
       "questionPattern": "inverse_function_cubic",
-      "question": "Given the function y = 8 − x³, its inverse function is ( ).",
+      "question": "Given the function y = 8 − x³, its inverse function is ( )",
       "options": [
         "y = ∛(8 − x)",
         "y = 8 − ∛x",
@@ -250,7 +250,7 @@
       "skill": "find_function_domain",
       "concept": "Domain of a sum of a logarithm and a square root",
       "questionPattern": "domain_of_log_and_radical",
-      "question": "The domain of the function f(x) = ln(x + 2) + √(3 − x) is ( ).",
+      "question": "The domain of the function f(x) = ln(x + 2) + √(3 − x) is ( )",
       "options": [
         "(−2, 3]",
         "[−2, 3]",
@@ -324,7 +324,7 @@
       "skill": "intersect_intervals",
       "concept": "Intersection of half-open intervals",
       "questionPattern": "interval_intersection",
-      "question": "If A = [−2, 3) and B = (0, 5], then A ∩ B is ( ).",
+      "question": "If A = [−2, 3) and B = (0, 5], then A ∩ B is ( )",
       "options": [
         "(0, 3)",
         "[−2, 5]",
@@ -396,7 +396,7 @@
       "skill": "intersect_intervals",
       "concept": "Intersection of intervals",
       "questionPattern": "interval_intersection",
-      "question": "Let A = {x | 1 < x ≤ 6} and B = {x | x > 3}. Then A ∩ B = ( ).",
+      "question": "Let A = {x | 1 < x ≤ 6} and B = {x | x > 3}. Then A ∩ B = ( )",
       "options": [
         "(3, 6]",
         "[3, 6]",
@@ -433,7 +433,7 @@
       "skill": "solve_quadratic_inequality",
       "concept": "Non-strict quadratic inequality",
       "questionPattern": "quadratic_inequality_solution_set",
-      "question": "The solution set of the inequality x² − 7x + 10 ≤ 0 is ( ).",
+      "question": "The solution set of the inequality x² − 7x + 10 ≤ 0 is ( )",
       "options": [
         "(2, 5)",
         "(−∞, 2] ∪ [5, +∞)",
@@ -470,7 +470,7 @@
       "skill": "solve_rational_inequality",
       "concept": "Strict rational inequality",
       "questionPattern": "rational_inequality_solution_set",
-      "question": "The solution set of the inequality (x − 4)/(x + 1) < 0 is ( ).",
+      "question": "The solution set of the inequality (x − 4)/(x + 1) < 0 is ( )",
       "options": [
         "[−1, 4]",
         "(−∞, −1) ∪ (4, +∞)",
@@ -568,7 +568,7 @@
       "skill": "compute_intersection_and_union",
       "concept": "Union of intervals",
       "questionPattern": "interval_union",
-      "question": "Let A = {x | −1 ≤ x < 3} and B = {x | 0 < x ≤ 4}. Then A ∪ B = ( ).",
+      "question": "Let A = {x | −1 ≤ x < 3} and B = {x | 0 < x ≤ 4}. Then A ∪ B = ( )",
       "options": [
         "[−1, 4]",
         "(0, 3)",
@@ -605,7 +605,7 @@
       "skill": "solve_quadratic_inequality",
       "concept": "Quadratic inequality with a leading coefficient greater than 1",
       "questionPattern": "quadratic_inequality_solution_set",
-      "question": "The solution set of the inequality 2x² − 7x + 3 < 0 is ( ).",
+      "question": "The solution set of the inequality 2x² − 7x + 3 < 0 is ( )",
       "options": [
         "[1/2, 3]",
         "(−∞, 1/2) ∪ (3, +∞)",
@@ -636,7 +636,7 @@
       "skill": "apply_inequality_properties",
       "concept": "Order properties of real numbers",
       "questionPattern": "inequality_order_property",
-      "question": "If a and b are real numbers with a < b < 0, then ( ).",
+      "question": "If a and b are real numbers with a < b < 0, then ( )",
       "options": [
         "a² < b²",
         "a² > b²",
@@ -700,7 +700,7 @@
       "skill": "find_function_domain",
       "concept": "Domain with a square root and an excluded point",
       "questionPattern": "domain_of_function",
-      "question": "The domain of the function f(x) = √(4 − x²)/(x − 1) is ( ).",
+      "question": "The domain of the function f(x) = √(4 − x²)/(x − 1) is ( )",
       "options": [
         "[−2, 2]",
         "[−2, 1) ∪ (1, 2]",
@@ -762,7 +762,7 @@
       "skill": "find_inverse_function",
       "concept": "Inverse of a linear function",
       "questionPattern": "inverse_function_linear",
-      "question": "The inverse function of y = 2x − 5 is ( ).",
+      "question": "The inverse function of y = 2x − 5 is ( )",
       "options": [
         "y = (x − 5)/2",
         "y = (x + 5)/2",
@@ -829,7 +829,7 @@
       "skill": "evaluate_trig_special_angle",
       "concept": "Value of cosine at a reducible angle",
       "questionPattern": "trig_value_special_angle",
-      "question": "The value of cos 150° is ( ).",
+      "question": "The value of cos 150° is ( )",
       "options": [
         "1/2",
         "−√3/2",
@@ -860,7 +860,7 @@
       "skill": "trig_value_given_quadrant",
       "concept": "Determining cosine from sine and quadrant",
       "questionPattern": "trig_ratio_from_quadrant",
-      "question": "Given sin α = −5/13 and α lies in the fourth quadrant, then cos α = ( ).",
+      "question": "Given sin α = −5/13 and α lies in the fourth quadrant, then cos α = ( )",
       "options": [
         "−12/13",
         "5/13",
@@ -922,7 +922,7 @@
       "skill": "apply_double_angle",
       "concept": "Double-angle formula for cosine",
       "questionPattern": "double_angle_cosine",
-      "question": "If sin α = 1/2, then cos 2α = ( ).",
+      "question": "If sin α = 1/2, then cos 2α = ( )",
       "options": [
         "1/2",
         "0",
@@ -958,7 +958,7 @@
       "skill": "apply_angle_addition",
       "concept": "Sine of a sum with a quadrant-determined cosine",
       "questionPattern": "trig_sum_formula_quadrant",
-      "question": "Given sin α = 3/5 and π/2 < α < π, the value of sin(α + π/3) is ( ).",
+      "question": "Given sin α = 3/5 and π/2 < α < π, the value of sin(α + π/3) is ( )",
       "options": [
         "(3 − 4√3)/10",
         "(3 + 4√3)/10",
@@ -1023,7 +1023,7 @@
       "skill": "apply_half_angle",
       "concept": "Half-angle formula for cosine",
       "questionPattern": "half_angle_cosine",
-      "question": "Given cos α = 3/5 and 0 < α < π/2, the value of cos(α/2) is ( ).",
+      "question": "Given cos α = 3/5 and 0 < α < π/2, the value of cos(α/2) is ( )",
       "options": [
         "√5/5",
         "2√5/5",
@@ -1060,7 +1060,7 @@
       "skill": "simplify_trig_expression",
       "concept": "Homogeneous trigonometric expression",
       "questionPattern": "trig_homogeneous_ratio",
-      "question": "If tan α = 3, then (sin α + cos α)/(sin α − cos α) = ( ).",
+      "question": "If tan α = 3, then (sin α + cos α)/(sin α − cos α) = ( )",
       "options": [
         "1/2",
         "−2",
@@ -1096,7 +1096,7 @@
       "skill": "apply_angle_addition",
       "concept": "Sine of a sum with an acute angle",
       "questionPattern": "trig_sum_formula",
-      "question": "Given sin α = 5/13 and 0 < α < π/2, the value of sin(α + π/6) is ( ).",
+      "question": "Given sin α = 5/13 and 0 < α < π/2, the value of sin(α + π/6) is ( )",
       "options": [
         "(12√3 + 5)/26",
         "(5√3 − 12)/26",
@@ -1127,7 +1127,7 @@
       "skill": "evaluate_logarithms",
       "concept": "Evaluation of logarithms",
       "questionPattern": "logarithm_computation",
-      "question": "The value of log₂ 16 + log₃ 9 is ( ).",
+      "question": "The value of log₂ 16 + log₃ 9 is ( )",
       "options": [
         "6",
         "5",
@@ -1163,7 +1163,7 @@
       "skill": "compare_logarithm_values",
       "concept": "Comparing logarithms with the same base",
       "questionPattern": "compare_log_values",
-      "question": "Given a = log₃ 4, b = log₃ 5 and c = 1, the relationship among a, b and c is ( ).",
+      "question": "Given a = log₃ 4, b = log₃ 5 and c = 1, the relationship among a, b and c is ( )",
       "options": [
         "a < b < c",
         "b < a < c",
@@ -1287,7 +1287,7 @@
       "skill": "arithmetic_sequence_general_term",
       "concept": "General term of an arithmetic sequence",
       "questionPattern": "arithmetic_sequence_nth_term",
-      "question": "An arithmetic sequence {aₙ} has a₁ = 6 and common difference d = 4. Then a₇ = ( ).",
+      "question": "An arithmetic sequence {aₙ} has a₁ = 6 and common difference d = 4. Then a₇ = ( )",
       "options": [
         "24",
         "30",
@@ -1323,7 +1323,7 @@
       "skill": "compute_arithmetic_sequence_sum",
       "concept": "Sum of an arithmetic sequence",
       "questionPattern": "arithmetic_sequence_sum",
-      "question": "For an arithmetic sequence {aₙ}, a₁ = 3 and d = 2. Then the sum of the first 10 terms, S₁₀, is ( ).",
+      "question": "For an arithmetic sequence {aₙ}, a₁ = 3 and d = 2. Then the sum of the first 10 terms, S₁₀, is ( )",
       "options": [
         "120",
         "110",
@@ -1355,7 +1355,7 @@
       "skill": "find_sequence_general_term",
       "concept": "General term of an alternating geometric sequence",
       "questionPattern": "geometric_sequence_nth_term",
-      "question": "For a geometric sequence {aₙ} with a₁ = 3 and common ratio q = −2, the fourth term a₄ is ( ).",
+      "question": "For a geometric sequence {aₙ} with a₁ = 3 and common ratio q = −2, the fourth term a₄ is ( )",
       "options": [
         "24",
         "16",
@@ -1391,7 +1391,7 @@
       "skill": "geometric_sequence_common_ratio",
       "concept": "Common ratio of a geometric sequence",
       "questionPattern": "geometric_sequence_ratio",
-      "question": "If {aₙ} is a geometric sequence with a₁ = 4 and a₃ = 36, and all terms are positive, then the common ratio q = ( ).",
+      "question": "If {aₙ} is a geometric sequence with a₁ = 4 and a₃ = 36, and all terms are positive, then the common ratio q = ( )",
       "options": [
         "9",
         "6",
@@ -1427,7 +1427,7 @@
       "skill": "compute_geometric_sequence_sum",
       "concept": "Sum of a geometric sequence",
       "questionPattern": "geometric_sequence_sum",
-      "question": "For a geometric sequence {aₙ}, a₁ = 1 and q = 3. Then the sum of the first 4 terms, S₄, is ( ).",
+      "question": "For a geometric sequence {aₙ}, a₁ = 1 and q = 3. Then the sum of the first 4 terms, S₄, is ( )",
       "options": [
         "27",
         "40",
@@ -1459,7 +1459,7 @@
       "skill": "evaluate_recursive_sequence",
       "concept": "First-order linear recurrence",
       "questionPattern": "recursive_sequence_term",
-      "question": "A sequence {aₙ} satisfies a₁ = 1 and aₙ₊₁ = 2aₙ + 1. Then a₄ = ( ).",
+      "question": "A sequence {aₙ} satisfies a₁ = 1 and aₙ₊₁ = 2aₙ + 1. Then a₄ = ( )",
       "options": [
         "7",
         "9",
@@ -1490,7 +1490,7 @@
       "skill": "use_axis_condition",
       "concept": "Points on the x-axis have zero y-coordinate",
       "questionPattern": "point_on_axis",
-      "question": "If the point (2a, a + 3) lies on the x-axis, then its coordinates are ( ).",
+      "question": "If the point (2a, a + 3) lies on the x-axis, then its coordinates are ( )",
       "options": [
         "(6, 0)",
         "(0, −6)",
@@ -1521,7 +1521,7 @@
       "skill": "compute_distance_between_points",
       "concept": "Distance formula",
       "questionPattern": "distance_between_two_points",
-      "question": "The distance between the points (−2, 1) and (4, 9) is ( ).",
+      "question": "The distance between the points (−2, 1) and (4, 9) is ( )",
       "options": [
         "√10",
         "10",
@@ -1552,7 +1552,7 @@
       "skill": "compute_midpoint",
       "concept": "Midpoint of a segment",
       "questionPattern": "midpoint_of_segment",
-      "question": "The midpoint of the segment joining (2, −3) and (6, 5) is ( ).",
+      "question": "The midpoint of the segment joining (2, −3) and (6, 5) is ( )",
       "options": [
         "(4, 1)",
         "(8, 2)",
@@ -1588,7 +1588,7 @@
       "skill": "compute_slope",
       "concept": "Slope of a line through two points",
       "questionPattern": "slope_through_two_points",
-      "question": "The slope of the line passing through (1, 2) and (4, 8) is ( ).",
+      "question": "The slope of the line passing through (1, 2) and (4, 8) is ( )",
       "options": [
         "−2",
         "3",
@@ -1625,7 +1625,7 @@
       "skill": "write_line_equation",
       "concept": "Line through the origin",
       "questionPattern": "line_equation_from_slope",
-      "question": "The equation of the line passing through the origin with slope −3 is ( ).",
+      "question": "The equation of the line passing through the origin with slope −3 is ( )",
       "options": [
         "y = 3x",
         "y = −3x + 1",
@@ -1661,7 +1661,7 @@
       "skill": "write_circle_equation",
       "concept": "Standard equation of a circle",
       "questionPattern": "circle_equation_from_center_radius",
-      "question": "A circle has centre (2, −5) and radius 4. Its equation is ( ).",
+      "question": "A circle has centre (2, −5) and radius 4. Its equation is ( )",
       "options": [
         "(x − 2)² + (y + 5)² = 16",
         "(x + 2)² + (y − 5)² = 16",
@@ -1698,7 +1698,7 @@
       "skill": "find_circle_centre_radius",
       "concept": "Completing the square for a circle",
       "questionPattern": "circle_centre_radius_from_general",
-      "question": "The circle x² + y² + 2x − 6y + 1 = 0 has centre and radius ( ).",
+      "question": "The circle x² + y² + 2x − 6y + 1 = 0 has centre and radius ( )",
       "options": [
         "(1, −3), r = 3",
         "(−1, 3), r = 3",
@@ -1735,7 +1735,7 @@
       "skill": "find_parabola_directrix",
       "concept": "Directrix of a right-opening parabola",
       "questionPattern": "parabola_directrix",
-      "question": "The equation of the directrix of the parabola y² = 8x is ( ).",
+      "question": "The equation of the directrix of the parabola y² = 8x is ( )",
       "options": [
         "x = 2",
         "y = −2",
@@ -1771,7 +1771,7 @@
       "skill": "analyse_ellipse_properties",
       "concept": "Foci of an ellipse",
       "questionPattern": "ellipse_properties_foci",
-      "question": "The foci of the ellipse x²/36 + y²/11 = 1 are ( ).",
+      "question": "The foci of the ellipse x²/36 + y²/11 = 1 are ( )",
       "options": [
         "(±5, 0)",
         "(0, ±5)",
@@ -1802,7 +1802,7 @@
       "skill": "find_hyperbola_foci",
       "concept": "Foci of a hyperbola",
       "questionPattern": "hyperbola_foci",
-      "question": "The foci of the hyperbola x²/9 − y²/16 = 1 are ( ).",
+      "question": "The foci of the hyperbola x²/9 − y²/16 = 1 are ( )",
       "options": [
         "(0, ±5)",
         "(±4, 0)",
@@ -1838,7 +1838,7 @@
       "skill": "find_parabola_directrix",
       "concept": "Directrix of a downward parabola",
       "questionPattern": "parabola_directrix",
-      "question": "The equation of the directrix of the parabola x² = −12y is ( ).",
+      "question": "The equation of the directrix of the parabola x² = −12y is ( )",
       "options": [
         "y = 3",
         "y = −3",
@@ -1870,7 +1870,7 @@
       "skill": "analyse_ellipse_properties",
       "concept": "Foci and axes of an ellipse",
       "questionPattern": "ellipse_properties_foci",
-      "question": "The foci of the ellipse x²/16 + y²/49 = 1 are ( ).",
+      "question": "The foci of the ellipse x²/16 + y²/49 = 1 are ( )",
       "options": [
         "(0, ±√33)",
         "(±√33, 0)",
@@ -1903,7 +1903,7 @@
       "skill": "compute_hyperbola_eccentricity",
       "concept": "Eccentricity of a hyperbola",
       "questionPattern": "hyperbola_eccentricity",
-      "question": "The eccentricity of the hyperbola x²/9 − y²/16 = 1 is ( ).",
+      "question": "The eccentricity of the hyperbola x²/9 − y²/16 = 1 is ( )",
       "options": [
         "5/3",
         "5/4",
@@ -1936,7 +1936,7 @@
       "skill": "perform_vector_operations",
       "concept": "Linear combinations of vectors",
       "questionPattern": "vector_linear_combination",
-      "question": "Given the vectors a = (2, −1) and b = (−3, 5), the vector 2a + b is ( ).",
+      "question": "Given the vectors a = (2, −1) and b = (−3, 5), the vector 2a + b is ( )",
       "options": [
         "(1, 3)",
         "(−1, 3)",
@@ -1968,7 +1968,7 @@
       "skill": "compute_mean",
       "concept": "Arithmetic mean of a data set",
       "questionPattern": "compute_mean",
-      "question": "The mean of the numbers 5, 9, 7, 11, 13 and 15 is ( ).",
+      "question": "The mean of the numbers 5, 9, 7, 11, 13 and 15 is ( )",
       "options": [
         "10",
         "11",
@@ -2005,7 +2005,7 @@
       "skill": "compute_variance",
       "concept": "Variance of a small data set",
       "questionPattern": "compute_variance",
-      "question": "The variance of the data 2, 4, 6, 8, 10 is ( ).",
+      "question": "The variance of the data 2, 4, 6, 8, 10 is ( )",
       "options": [
         "8",
         "40",
@@ -2035,7 +2035,7 @@
       "skill": "compute_dot_product",
       "concept": "Dot product of two vectors",
       "questionPattern": "vector_dot_product",
-      "question": "The dot product of a = (3, −2) and b = (4, 5) is ( ).",
+      "question": "The dot product of a = (3, −2) and b = (4, 5) is ( )",
       "options": [
         "2",
         "22",
@@ -2070,7 +2070,7 @@
       "skill": "multiply_complex_numbers",
       "concept": "Multiplication of complex numbers",
       "questionPattern": "complex_multiplication",
-      "question": "The product (2 + 3i)(1 − 4i) is ( ).",
+      "question": "The product (2 + 3i)(1 − 4i) is ( )",
       "options": [
         "14 − 5i",
         "14 + 5i",
@@ -2101,7 +2101,7 @@
       "skill": "apply_complex_modulus",
       "concept": "Maximum modulus of a shifted complex number",
       "questionPattern": "complex_modulus_maximum",
-      "question": "If the complex number z satisfies |z − 3 − 4i| = 2, then the maximum possible value of |z| is ( ).",
+      "question": "If the complex number z satisfies |z − 3 − 4i| = 2, then the maximum possible value of |z| is ( )",
       "options": [
         "7",
         "3",
@@ -2132,7 +2132,7 @@
       "skill": "compute_spatial_distance",
       "concept": "Distance between two points in space",
       "questionPattern": "spatial_distance",
-      "question": "The distance between the points A(1, −2, 3) and B(3, 1, 6) is ( ).",
+      "question": "The distance between the points A(1, −2, 3) and B(3, 1, 6) is ( )",
       "options": [
         "√22",
         "22",
@@ -2164,7 +2164,7 @@
       "skill": "compute_vector_magnitude",
       "concept": "Magnitude of a vector",
       "questionPattern": "vector_magnitude",
-      "question": "The magnitude of the vector a = (4, −3) is ( ).",
+      "question": "The magnitude of the vector a = (4, −3) is ( )",
       "options": [
         "√7",
         "5",
@@ -2200,7 +2200,7 @@
       "skill": "apply_complex_modulus",
       "concept": "Modulus of a complex number",
       "questionPattern": "complex_modulus",
-      "question": "If z = 2 − 3i, then |z| = ( ).",
+      "question": "If z = 2 − 3i, then |z| = ( )",
       "options": [
         "13",
         "5",
@@ -2236,7 +2236,7 @@
       "skill": "compute_mean",
       "concept": "Arithmetic mean",
       "questionPattern": "compute_mean",
-      "question": "The mean of the numbers 4, 8, 6, 10 and 12 is ( ).",
+      "question": "The mean of the numbers 4, 8, 6, 10 and 12 is ( )",
       "options": [
         "8",
         "9",
@@ -2272,7 +2272,7 @@
       "skill": "compute_variance",
       "concept": "Variance of a small data set",
       "questionPattern": "compute_variance",
-      "question": "The variance of the data 1, 3, 5, 7 is ( ).",
+      "question": "The variance of the data 1, 3, 5, 7 is ( )",
       "options": [
         "4",
         "20",
@@ -2303,7 +2303,7 @@
       "skill": "compute_classical_probability",
       "concept": "Probability with two coin tosses",
       "questionPattern": "coin_probability",
-      "question": "Two fair coins are tossed. The probability of getting exactly one head is ( ).",
+      "question": "Two fair coins are tossed. The probability of getting exactly one head is ( )",
       "options": [
         "1/4",
         "1/2",
@@ -2339,7 +2339,7 @@
       "skill": "compute_classical_probability",
       "concept": "Probability from a numbered set",
       "questionPattern": "simple_probability",
-      "question": "Balls numbered 1 to 5 are in a bag. One ball is drawn at random. The probability that its number is even is ( ).",
+      "question": "Balls numbered 1 to 5 are in a bag. One ball is drawn at random. The probability that its number is even is ( )",
       "options": [
         "1/5",
         "3/5",
@@ -2375,7 +2375,7 @@
       "skill": "compute_probability_two_events",
       "concept": "Probability of a union of two events",
       "questionPattern": "union_of_two_events",
-      "question": "One card is drawn at random from a standard deck of 52 cards. The probability that it is a heart or a king is ( ).",
+      "question": "One card is drawn at random from a standard deck of 52 cards. The probability that it is a heart or a king is ( )",
       "options": [
         "1/4",
         "17/52",
@@ -2407,7 +2407,7 @@
       "skill": "compute_probability_two_events",
       "concept": "Union of two overlapping groups",
       "questionPattern": "union_of_two_groups",
-      "question": "In a class of 30 students, 18 study physics, 12 study chemistry and 6 study both. One student is chosen at random. The probability that this student studies physics or chemistry is ( ).",
+      "question": "In a class of 30 students, 18 study physics, 12 study chemistry and 6 study both. One student is chosen at random. The probability that this student studies physics or chemistry is ( )",
       "options": [
         "3/5",
         "4/5",
@@ -2444,7 +2444,7 @@
       "skill": "compute_normal_probability",
       "concept": "Empirical rule: the two-sigma band",
       "questionPattern": "normal_empirical_rule_band",
-      "question": "A normal distribution has mean 60 and standard deviation 8. Using the empirical rule, the proportion of values between 44 and 76 is approximately ( ).",
+      "question": "A normal distribution has mean 60 and standard deviation 8. Using the empirical rule, the proportion of values between 44 and 76 is approximately ( )",
       "options": [
         "0.68",
         "0.95",
@@ -2480,7 +2480,7 @@
       "skill": "compute_normal_probability",
       "concept": "Empirical rule: a one-sided tail",
       "questionPattern": "normal_tail_probability",
-      "question": "Scores on a test are normally distributed with mean 500 and standard deviation 100. The proportion of scores above 600 is approximately ( ).",
+      "question": "Scores on a test are normally distributed with mean 500 and standard deviation 100. The proportion of scores above 600 is approximately ( )",
       "options": [
         "0.16",
         "0.32",
@@ -2511,7 +2511,7 @@
       "skill": "compute_derivative_at_point",
       "concept": "Derivative of a polynomial at a point",
       "questionPattern": "derivative_at_point",
-      "question": "For f(x) = 3x² - 4x + 5, the value of f'(2) is ( ).",
+      "question": "For f(x) = 3x² - 4x + 5, the value of f'(2) is ( )",
       "options": [
         "4",
         "9",
@@ -2541,7 +2541,7 @@
       "skill": "compute_derivative_at_point",
       "concept": "Slope of the tangent to a cubic curve",
       "questionPattern": "tangent_slope_at_point",
-      "question": "The slope of the tangent to the curve y = x³ - 3x at x = 2 is ( ).",
+      "question": "The slope of the tangent to the curve y = x³ - 3x at x = 2 is ( )",
       "options": [
         "3",
         "6",
@@ -2572,7 +2572,7 @@
       "skill": "compute_median",
       "concept": "Median of a set with an odd count",
       "questionPattern": "median_odd_count",
-      "question": "The values 12, 7, 9, 15, 7, 20, 5 are a data set. Its median is ( ).",
+      "question": "The values 12, 7, 9, 15, 7, 20, 5 are a data set. Its median is ( )",
       "options": [
         "9",
         "7",
@@ -2608,7 +2608,7 @@
       "skill": "compute_median",
       "concept": "Median of a set with an even count",
       "questionPattern": "median_even_count",
-      "question": "For the data set 3, 8, 12, 5, 14, 20 the median is ( ).",
+      "question": "For the data set 3, 8, 12, 5, 14, 20 the median is ( )",
       "options": [
         "10",
         "10.33",
@@ -2644,7 +2644,7 @@
       "skill": "compute_standard_deviation",
       "concept": "Standard deviation from the variance",
       "questionPattern": "standard_deviation_small_set",
-      "question": "The data set 2, 4, 6, 8 has mean 5. Its standard deviation is ( ).",
+      "question": "The data set 2, 4, 6, 8 has mean 5. Its standard deviation is ( )",
       "options": [
         "√5 ≈ 2.24",
         "5",
@@ -2717,7 +2717,7 @@
       "skill": "use_complement_probability",
       "concept": "Complement of the all-blue case",
       "questionPattern": "at_least_one_complement",
-      "question": "A bag holds 5 red and 3 blue balls; two are drawn at random without replacement. The probability that at least one ball is red is ( ).",
+      "question": "A bag holds 5 red and 3 blue balls; two are drawn at random without replacement. The probability that at least one ball is red is ( )",
       "options": [
         "25/28",
         "3/28",
@@ -2753,7 +2753,7 @@
       "skill": "use_complement_probability",
       "concept": "At least one success over repeated trials",
       "questionPattern": "at_least_one_repeated",
-      "question": "A fair die is rolled twice. The probability of getting at least one six is ( ).",
+      "question": "A fair die is rolled twice. The probability of getting at least one six is ( )",
       "options": [
         "11/36",
         "1/3",
@@ -2789,7 +2789,7 @@
       "skill": "compute_z_score",
       "concept": "Standardising a single value",
       "questionPattern": "compute_z_score_value",
-      "question": "A value of 82 comes from a distribution with mean 74 and standard deviation 4. Its z-score is ( ).",
+      "question": "A value of 82 comes from a distribution with mean 74 and standard deviation 4. Its z-score is ( )",
       "options": [
         "2",
         "20.5",
@@ -2897,7 +2897,7 @@
       "skill": "compute_classical_probability",
       "concept": "Two draws without replacement",
       "questionPattern": "two_draws_no_replacement",
-      "question": "Two cards are drawn at random without replacement from a 52-card deck. The probability that both are aces is ( ).",
+      "question": "Two cards are drawn at random without replacement from a 52-card deck. The probability that both are aces is ( )",
       "options": [
         "1/221",
         "1/169",
@@ -2933,7 +2933,7 @@
       "skill": "compute_probability_two_events",
       "concept": "Probability of a sum with two dice",
       "questionPattern": "sum_of_two_dice",
-      "question": "Two fair dice are rolled. The probability that the two scores add up to 8 is ( ).",
+      "question": "Two fair dice are rolled. The probability that the two scores add up to 8 is ( )",
       "options": [
         "5/36",
         "6/36",

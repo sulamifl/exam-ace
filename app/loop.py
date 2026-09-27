@@ -325,7 +325,6 @@ class Session:
                 return {
                     "kind": "twin_question",
                     "title": "Finish the mistake loop",
-                    "reason": f"Confirm you fixed '{pending_twin['skill']}'.",
                     "minutes": 2,
                     "question": question.public(),
                 }
