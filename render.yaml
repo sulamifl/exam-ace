@@ -25,6 +25,11 @@ services:
       # https://csca-prep.onrender.com
       - key: PUBLIC_BASE_URL
         sync: false
+      # Google Analytics stream ID (G-XXXXXXXXXX). Leave it empty and the page is
+      # served without any analytics tag at all — nothing is sent to
+      # googletagmanager.com until this has a value (app/gtag.py).
+      - key: GA_MEASUREMENT_ID
+        sync: false
     disk:
       name: csca-prep-data
       # Must match the app's data directory: ROOT / "data" inside the image.

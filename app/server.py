@@ -19,11 +19,13 @@ import json
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 from .accounts import AccountError, UserStore
 from .content import ContentBank, exam_share, exam_share_percent
+from .gtag import snippet as analytics_tag
+from .gtag import with_analytics
 from .loop import PERSONALISATION_GATES, Session
 from .practice import DRILL_SIZES, SESSION_MIN, select
 from .store import SessionStore
@@ -138,10 +140,14 @@ def _account(session: Session):
 
 
 @app.get("/", include_in_schema=False)
-def index() -> FileResponse:
+def index() -> Response:
     if not INDEX_FILE.exists():  # pragma: no cover - defensive
         raise HTTPException(status_code=500, detail="UI files are missing.")
-    return FileResponse(INDEX_FILE)
+    if not analytics_tag():
+        # No measurement ID: the page goes out untouched, so a copy of the app
+        # that is not meant to be measured never calls googletagmanager.com.
+        return FileResponse(INDEX_FILE)
+    return HTMLResponse(with_analytics(INDEX_FILE.read_text(encoding="utf-8")))
 
 
 @app.get("/translations_ru.json", include_in_schema=False)

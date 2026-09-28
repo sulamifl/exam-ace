@@ -137,6 +137,30 @@ Notation note: Unicode superscripts/subscripts in the JSON are converted to real
 `<sup>`/`<sub>` markup at build time, so the papers render proper mathematical
 notation using only the bundled `Arial Unicode` system font.
 
+## Analytics
+
+Google Analytics 4 lives in `app/gtag.py` and is **off until it is given a
+stream ID**. With `GA_MEASUREMENT_ID` unset the landing page goes out exactly as
+it is on disk: no `gtag.js`, no request to `googletagmanager.com`, nothing to
+consent to. A value that does not look like a stream ID is ignored too, with a
+warning in the server log — an empty dashboard is easier to notice than a tag
+that silently reports nothing.
+
+```bash
+GA_MEASUREMENT_ID=G-XXXXXXXXXX python3 -m app.server   # local run
+```
+
+Two details that are easy to get wrong:
+
+- the UI is one page whose screens live behind the hash, so the tag turns
+  `hashchange` into a `page_view`; without it the dashboard would show a single
+  visit per reload and no screen names
+- the ID is read from the environment on every request and is never written into
+  `app/web/index.html` — a test fails if a tracker ID is ever committed there
+
+`tests/test_gtag.py` pins both states: no tag without an ID, and a tag with the
+`hashchange` handler when one is set.
+
 ## Deployment
 
 The app runs on Render from a Blueprint: `render.yaml` builds `Dockerfile` and
@@ -149,6 +173,8 @@ rather than rows in a database.
    (ТЗ §4).
 3. After the first deploy set `PUBLIC_BASE_URL` to the service URL so the app can link
    back to itself.
+4. Optional: set `GA_MEASUREMENT_ID` to the GA4 stream ID (`G-XXXXXXXXXX`) to switch
+   analytics on. While it is empty the page carries no tracker at all.
 
 What matters about the image:
 
