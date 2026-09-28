@@ -155,6 +155,9 @@ Two details that are easy to get wrong:
 - the UI is one page whose screens live behind the hash, so the tag turns
   `hashchange` into a `page_view`; without it the dashboard would show a single
   visit per reload and no screen names
+- the product is bilingual and keeps the choice in `localStorage`, so the tag
+  reports the language as an `app_language` event, read from the document on load
+  and whenever the switcher changes it
 - the ID is read from the environment on every request and is never written into
   `app/web/index.html` — a test fails if a tracker ID is ever committed there
 

@@ -76,6 +76,22 @@ def snippet(stream_id: str | None = None) -> str:
       page_title: document.title,
     }});
   }});
+  // The product is bilingual and remembers the choice in localStorage, so the
+  // language cannot be read from the URL: it is read from the document, once on
+  // load and again whenever the switcher changes it. Assigning the attribute
+  // fires the observer even when the value is the same, so repeats are dropped.
+  let reportedLanguage = null;
+  const reportLanguage = () => {{
+    const language = document.documentElement.lang || 'unknown';
+    if (language === reportedLanguage) return;
+    reportedLanguage = language;
+    gtag('event', 'app_language', {{ language }});
+  }};
+  window.addEventListener('load', reportLanguage);
+  new MutationObserver(reportLanguage).observe(document.documentElement, {{
+    attributes: true,
+    attributeFilter: ['lang'],
+  }});
 </script>"""
 
 

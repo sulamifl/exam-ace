@@ -57,6 +57,25 @@ def test_hash_routes_are_reported_as_page_views(client, monkeypatch):
     assert "page_path: window.location.pathname + window.location.hash" in page
 
 
+def test_the_language_of_the_student_is_reported(client, monkeypatch):
+    """Bilingual UI: the choice lives in localStorage, so it is read off the document."""
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "gtag('event', 'app_language'" in page
+    assert "attributeFilter: ['lang']" in page
+
+
+def test_the_same_language_is_reported_once(client, monkeypatch):
+    """The UI re-assigns `lang` on every render, so the observer must dedupe.
+
+    Without the guard a single visit sent the language three times and the
+    dashboard counted three switches that never happened.
+    """
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "if (language === reportedLanguage) return;" in page
+
+
 def test_the_tag_sits_in_the_head_before_the_ui_scripts(client, monkeypatch):
     monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
     page = client.get("/").text
