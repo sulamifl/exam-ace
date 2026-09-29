@@ -31,7 +31,9 @@ from .content import ROOT
 DEFAULT_PATH = ROOT / "data" / "users.json"
 ITERATIONS = 120_000
 MIN_PASSWORD = 6
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MAX_PASSWORD = 128
+MAX_EMAIL = 254
+EMAIL_RE = re.compile(r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$")
 
 
 class AccountError(ValueError):
@@ -139,16 +141,23 @@ class UserStore:
 
     def signup(self, email: str | None, password: str | None, session_id: str | None) -> Account:
         email = normalise_email(email)
-        if not EMAIL_RE.match(email):
+        if not email or len(email) > MAX_EMAIL or not EMAIL_RE.match(email):
             raise AccountError("Enter a valid email address.")
-        if len(password or "") < MIN_PASSWORD:
+        if not password or len(password) < MIN_PASSWORD:
             raise AccountError(f"Use at least {MIN_PASSWORD} characters for the password.")
+        if len(password) > MAX_PASSWORD:
+            raise AccountError(f"Password must be at most {MAX_PASSWORD} characters.")
         if email in self._load():
             raise AccountError("That email is already registered — log in instead.")
         account = Account(email=email, password=hash_password(password or ""), session_id=session_id)
         return self._save_account(account)
 
     def login(self, email: str | None, password: str | None) -> Account:
+        email = normalise_email(email)
+        if not email or len(email) > MAX_EMAIL or not EMAIL_RE.match(email):
+            raise AccountError("Email or password is incorrect.")
+        if not password or len(password) < MIN_PASSWORD or len(password) > MAX_PASSWORD:
+            raise AccountError("Email or password is incorrect.")
         account = self.by_email(email)
         if account is None or not verify_password(password or "", account.password):
             raise AccountError("Email or password is incorrect.")

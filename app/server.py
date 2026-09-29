@@ -102,6 +102,7 @@ class CompleteBlockPayload(BaseModel):
 class Credentials(BaseModel):
     email: str
     password: str
+    website: str | None = None
 
 
 # --------------------------------------------------------------- session
@@ -199,6 +200,8 @@ def start_as_guest(session: Session = Depends(get_session)) -> dict:
 @app.post("/api/auth/signup")
 def signup(payload: Credentials, session: Session = Depends(get_session)) -> dict:
     """Create an account and hand it the current session, so the work so far stays."""
+    if payload.website:
+        raise HTTPException(status_code=400, detail="Invalid submission.")
     try:
         account = users.signup(payload.email, payload.password, session.id)
     except AccountError as error:
@@ -211,6 +214,8 @@ def signup(payload: Credentials, session: Session = Depends(get_session)) -> dic
 @app.post("/api/auth/login")
 def login(payload: Credentials, response: Response, session: Session = Depends(get_session)) -> dict:
     """Log in and continue on the account's own session (PRD §7, returning user)."""
+    if payload.website:
+        raise HTTPException(status_code=400, detail="Invalid submission.")
     try:
         account = users.login(payload.email, payload.password)
     except AccountError as error:

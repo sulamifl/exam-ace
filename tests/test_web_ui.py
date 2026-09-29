@@ -172,3 +172,68 @@ def test_math_functions_are_not_mistranslated_in_russian():
     assert not re.search(r"\bзагар[а-я]*\b", ru_text, re.I), "'tan' was mistranslated as 'загар'"
     assert "sanitizeRuMath" in SOURCE, "index.html must sanitize Russian translations for math symbols"
 
+
+def test_mock_catalog_buttons_are_prominent_and_visible():
+    """Start buttons on the mock tests page must use prominent styling, not invisible ghost text."""
+    start, end = body_span("showMocks")
+    body = SOURCE[start:end]
+    assert "start-mock-btn" in body, "mock test cards must have prominent start buttons"
+    assert "startMock('${paper.id}')" in body
+    assert ".start-mock-btn {" in SOURCE, "start-mock-btn CSS must be defined"
+
+
+def test_mock_question_has_visible_submit_check_button():
+    """The last question of a mock test must provide a visible check answer / submit button and hide mobile nav."""
+    start, end = body_span("renderMockQuestion")
+    body = SOURCE[start:end]
+    assert "setActiveNav('running')" in body, "mobile bottom tabs must be hidden during a mock test"
+    assert "Check answer & submit test →" in body or "Проверить ответ и завершить тест →" in body
+    assert "mock-card-actions" in body, "in-card action button must be rendered on mobile view"
+
+
+def test_mock_result_shows_full_questions_and_correct_answers():
+    """Submitting a mock test must display full results including all questions, correct answers, and explanations."""
+    start, end = body_span("showMockResult")
+    body = SOURCE[start:end]
+    assert "/api/mocks/attempts/" in body, "showMockResult must fetch attempt review details"
+    assert "renderMockResultView" in body
+
+    start_v, end_v = body_span("renderMockResultView")
+    body_v = SOURCE[start_v:end_v]
+    assert "Correct answer:" in body_v or "Правильный ответ:" in body_v
+    assert "optionButtons(" in body_v, "options must be rendered with correct answers highlighted"
+
+
+def test_mobile_burger_menu_and_drawer_exist():
+    """Mobile view must have a burger menu button and a slide-out drawer with navigation links."""
+    assert ".burger-btn" in SOURCE, "burger-btn class must be defined in CSS"
+    assert "toggleMobileDrawer" in SOURCE, "toggleMobileDrawer function must exist"
+    assert "mobileDrawerOverlay" in SOURCE, "mobileDrawerOverlay element must exist"
+    assert "drawer-item" in SOURCE, "drawer items must be rendered"
+
+
+def test_landing_header_links_to_mock_tests():
+    """The landing page navigation header must contain a link to mock tests."""
+    start, end = body_span("showLanding")
+    body = SOURCE[start:end]
+    assert "showMocks()" in body, "landing-nav must include showMocks() link"
+
+
+def test_plan_gate_provides_interactive_dashboard_and_diagnostic_choice():
+    """The dashboard must offer diagnostic calibration without forcing it, plus direct access to practice and mocks."""
+    start, end = body_span("showPlanGate")
+    body = SOURCE[start:end]
+    assert "startDiagnostic()" in body, "must offer diagnostic test"
+    assert "showTopics()" in body, "must allow topic practice"
+    assert "showMocks()" in body, "must allow mock exams"
+    assert "showRoadmap()" in body, "must allow roadmap view"
+    assert "dash-activity-grid" in body, "must render interactive activity grid"
+
+
+def test_auth_form_includes_bot_protection():
+    """Registration and login forms must include honeypot field for bot protection."""
+    start, end = body_span("showAuth")
+    body = SOURCE[start:end]
+    assert 'id="a-website"' in body or "a-website" in body, "must render honeypot input"
+
+

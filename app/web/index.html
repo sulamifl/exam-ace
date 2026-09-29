@@ -229,13 +229,26 @@
   .jump .cell.answered { border-color: rgba(99, 102, 241, 0.4); color: #A5B4FC; background: rgba(99, 102, 241, 0.15); }
   .jump .cell.current { border-color: var(--accent); background: var(--accent); color: #FFFFFF; font-weight: 700; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4); }
   .footer-actions {
-    position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
-    background: rgba(11, 16, 32, 0.92); backdrop-filter: blur(16px);
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(11, 16, 32, 0.95); backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line);
     padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
   }
+  .footer-actions.hidden { display: none !important; }
   .footer-actions > div { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px; }
+  .start-mock-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+    border: 1px solid var(--accent); color: #FFFFFF;
+    font-size: 15px; font-weight: 700; padding: 13px 18px; border-radius: var(--radius);
+    cursor: pointer; transition: all 0.15s ease; width: 100%; text-align: center;
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35); margin-top: 12px; margin-bottom: 0;
+  }
+  .start-mock-btn:hover {
+    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+    box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5); transform: translateY(-1px);
+  }
   .hidden { display: none !important; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .chip {
@@ -622,6 +635,128 @@
     font-size: 11px; font-weight: 800; background: var(--accent); color: #FFFFFF;
     padding: 1px 6px; border-radius: 4px; letter-spacing: 0.04em;
   }
+
+  /* Burger Menu Button */
+  .burger-btn {
+    display: none;
+    align-items: center; justify-content: center;
+    background: var(--surface-raised); border: 1px solid var(--line-light);
+    border-radius: var(--radius-sm); color: var(--ink);
+    padding: 6px 9px; cursor: pointer; width: auto; margin: 0; line-height: 1;
+    transition: all 0.15s ease;
+  }
+  .burger-btn:hover {
+    border-color: var(--accent); background: rgba(99, 102, 241, 0.15); color: #FFFFFF;
+  }
+  @media (max-width: 768px) {
+    .burger-btn { display: inline-flex; }
+  }
+
+  /* Mobile Drawer Overlay & Panel */
+  .drawer-overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0; transition: opacity 0.25s ease;
+  }
+  .drawer-overlay.active {
+    display: block; opacity: 1;
+  }
+  .drawer-panel {
+    position: absolute; top: 0; right: 0; bottom: 0;
+    width: 300px; max-width: 85vw;
+    background: #0D1322; border-left: 1px solid var(--line);
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.6);
+    display: flex; flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    padding: 20px 18px; overflow-y: auto;
+  }
+  .drawer-overlay.active .drawer-panel {
+    transform: translateX(0);
+  }
+  .drawer-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+  }
+  .drawer-header .brand {
+    font-size: 18px; font-weight: 800; color: var(--ink); text-decoration: none;
+  }
+  .drawer-close-btn {
+    background: transparent; border: 1px solid var(--line); border-radius: 8px;
+    color: var(--muted); font-size: 16px; font-weight: 700; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    margin: 0; padding: 0; transition: all 0.15s ease;
+  }
+  .drawer-close-btn:hover {
+    color: var(--ink); border-color: var(--line-light); background: rgba(255, 255, 255, 0.06);
+  }
+  .drawer-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: var(--radius);
+    color: #CBD5E1; text-decoration: none; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s ease; margin-bottom: 3px;
+  }
+  .drawer-item:hover {
+    background: rgba(99, 102, 241, 0.12); color: #FFFFFF;
+  }
+  .drawer-item.active {
+    background: rgba(99, 102, 241, 0.2); color: #818CF8; font-weight: 600;
+  }
+  .drawer-item-icon {
+    font-size: 17px; line-height: 1; width: 22px; text-align: center;
+  }
+  .drawer-footer {
+    margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line);
+  }
+
+  /* Interactive Dashboard Activity Grid */
+  .dash-activity-grid {
+    display: grid; grid-template-columns: 1fr; gap: 14px; margin: 18px 0 20px;
+  }
+  @media (min-width: 640px) {
+    .dash-activity-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .dash-activity-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: 20px; display: flex; flex-direction: column; justify-content: space-between;
+    gap: 14px; box-shadow: var(--shadow-sm); transition: all 0.2s ease;
+  }
+  .dash-activity-card:hover {
+    border-color: rgba(99, 102, 241, 0.4); box-shadow: var(--shadow-md); transform: translateY(-2px);
+  }
+  .dash-activity-top {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .dash-activity-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .dash-activity-title {
+    font-size: 16.5px; font-weight: 700; color: var(--ink); margin: 0;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .dash-activity-desc {
+    font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.5;
+  }
+  .dash-activity-btn {
+    width: 100%; margin: 0; padding: 10px 14px; font-size: 13.5px; font-weight: 600;
+    text-align: center; border-radius: var(--radius-sm);
+    background: var(--surface-raised); border: 1px solid var(--line-light); color: var(--ink);
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .dash-activity-card:hover .dash-activity-btn {
+    border-color: var(--accent); background: rgba(99, 102, 241, 0.15); color: #FFFFFF;
+  }
+  .dash-activity-card.primary-card {
+    border-color: rgba(99, 102, 241, 0.35);
+    background: linear-gradient(180deg, #111827 0%, #151D2E 100%);
+  }
+  .dash-activity-card.primary-card .dash-activity-btn {
+    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+    border-color: var(--accent); color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+  }
 </style>
 </head>
 <body>
@@ -645,6 +780,9 @@
       <span class="lang-globe">🌐</span> <span class="lang-btn-text" id="headerLangText">RU</span>
     </button>
     <span class="days" id="headerMeta"></span>
+    <button type="button" class="burger-btn" id="headerBurgerBtn" onclick="toggleMobileDrawer()" aria-label="Open navigation menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
   </div>
 </header>
 <div id="net-banner">
@@ -679,6 +817,24 @@
     <span>Account</span>
   </button>
 </nav>
+
+<!-- Mobile Drawer Overlay & Slide-out Menu -->
+<div id="mobileDrawerOverlay" class="drawer-overlay" onclick="closeMobileDrawer(event)">
+  <div class="drawer-panel" onclick="event.stopPropagation()">
+    <div class="drawer-header">
+      <a href="#" class="brand" onclick="closeDrawerAndNav(showLanding); return false;">CSCA Prep</a>
+      <button type="button" class="drawer-close-btn" onclick="closeMobileDrawer()" aria-label="Close menu">✕</button>
+    </div>
+    <div class="drawer-user-info" id="drawerUserInfo"></div>
+    <div class="drawer-nav-list" id="drawerNavList"></div>
+    <div class="drawer-footer">
+      <button type="button" class="lang-toggle-btn" onclick="toggleLanguage(); updateDrawerContent();" style="width:100%; justify-content:center; padding:10px; margin-bottom:10px;">
+        <span class="lang-globe">🌐</span> <span id="drawerLangText">RU</span>
+      </button>
+      <div id="drawerAuthContainer"></div>
+    </div>
+  </div>
+</div>
 
 <script>
 const app = document.getElementById('app');
@@ -1274,6 +1430,101 @@ function setActiveNav(key) {
   }
 }
 
+function toggleMobileDrawer() {
+  const overlay = document.getElementById('mobileDrawerOverlay');
+  if (!overlay) return;
+  if (overlay.classList.contains('active')) {
+    closeMobileDrawer();
+  } else {
+    updateDrawerContent();
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+function closeMobileDrawer(event) {
+  const overlay = document.getElementById('mobileDrawerOverlay');
+  if (!overlay) return;
+  overlay.classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function closeDrawerAndNav(navFn) {
+  closeMobileDrawer();
+  if (typeof navFn === 'function') {
+    navFn();
+  }
+}
+
+function updateDrawerContent() {
+  const isRu = state.lang === 'ru';
+  const list = document.getElementById('drawerNavList');
+  const userInfo = document.getElementById('drawerUserInfo');
+  const authContainer = document.getElementById('drawerAuthContainer');
+  const langText = document.getElementById('drawerLangText');
+  if (langText) langText.innerHTML = isRu ? 'EN · <b style="color:#FFF">RU</b>' : '<b style="color:#FFF">EN</b> · RU';
+
+  if (userInfo) {
+    const isLogged = Boolean(state.account || state.accountId);
+    const email = state.account ? state.account.email : (state.accountId || '');
+    userInfo.innerHTML = html`
+      <div style="background:rgba(255,255,255,0.04); border:1px solid var(--line); border-radius:var(--radius); padding:12px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+          <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted);">${isRu ? 'Статус' : 'Status'}</span>
+          <span class="pill ${isLogged ? 'strong' : 'free'}" style="font-size:11px; padding:2px 8px;">
+            ${isLogged ? (isRu ? 'Аккаунт' : 'Account') : (isRu ? 'Гость' : 'Guest')}
+          </span>
+        </div>
+        <div style="font-size:13px; font-weight:600; color:var(--ink); word-break:break-all;">
+          ${isLogged ? email : (isRu ? 'Гостевой режим' : 'Guest mode')}
+        </div>
+      </div>
+    `;
+  }
+
+  if (list) {
+    const current = state.currentView;
+    const items = [
+      { key: 'landing', icon: '🏠', label: isRu ? 'Главная' : 'Home', fn: showLanding },
+      { key: 'home', icon: '📅', label: isRu ? 'План на сегодня' : "Today's Plan", fn: loadHome },
+      { key: 'practice', icon: '🎯', label: isRu ? 'Практика по темам' : 'Topic Practice', fn: showTopics },
+      { key: 'mocks', icon: '📝', label: isRu ? 'Пробные экзамены' : 'Mock Tests', fn: showMocks },
+      { key: 'diagnostic', icon: '⚡', label: isRu ? 'Диагностика' : 'Diagnostic', fn: startFreeDiagnosticLanding },
+      { key: 'roadmap', icon: '🗺️', label: isRu ? 'Роадмап' : 'Roadmap', fn: showRoadmap },
+      { key: 'progress', icon: '📊', label: isRu ? 'Прогресс и аналитика' : 'Progress & Mastery', fn: showProgress },
+      { key: 'account', icon: '👤', label: isRu ? 'Аккаунт' : 'Account', fn: showAccount },
+    ];
+    list.innerHTML = items.map(item => `
+      <div class="drawer-item ${current === item.key ? 'active' : ''}" onclick="closeDrawerAndNav(${item.fn.name})">
+        <span class="drawer-item-icon">${item.icon}</span>
+        <span>${item.label}</span>
+      </div>
+    `).join('');
+  }
+
+  if (authContainer) {
+    const isLogged = Boolean(state.account || state.accountId);
+    authContainer.innerHTML = isLogged ? `
+      <button type="button" class="ghost" style="width:100%; text-align:center; padding:10px; margin:0; border:1px solid var(--line-light); color:#F87171;" onclick="closeDrawerAndNav(doLogout)">
+        ${isRu ? 'Выйти из системы' : 'Log out'}
+      </button>
+    ` : `
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="ghost" style="flex:1; text-align:center; padding:9px 12px; margin:0; font-size:13px; border:1px solid var(--line-light);" onclick="closeDrawerAndNav(() => showAuth('login'))">
+          ${isRu ? 'Войти' : 'Log in'}
+        </button>
+        <button type="button" class="primary" style="flex:1; text-align:center; padding:9px 12px; margin:0; font-size:13px;" onclick="closeDrawerAndNav(() => showAuth('signup'))">
+          ${isRu ? 'Регистрация' : 'Sign up'}
+        </button>
+      </div>
+    `;
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeMobileDrawer();
+});
+
 function handleHeroPreviewPick(button, option) {
   const container = document.getElementById('heroPreviewOptions');
   const feedback = document.getElementById('heroPreviewFeedback');
@@ -1376,6 +1627,13 @@ function remember(data) {
 
 function setActions(buttons) {
   actions.innerHTML = '';
+  const footer = document.querySelector('.footer-actions');
+  if (!buttons || !buttons.length) {
+    if (footer) footer.classList.add('hidden');
+    syncFooterSpace();
+    return;
+  }
+  if (footer) footer.classList.remove('hidden');
   buttons.forEach((button) => {
     const el = document.createElement('button');
     el.className = button.variant === 'primary' ? 'primary' : 'ghost';
@@ -1392,7 +1650,14 @@ function setActions(buttons) {
    otherwise it swallows the last row of a long page (the mock question grid). */
 function syncFooterSpace() {
   const footer = document.querySelector('.footer-actions');
-  if (footer) document.body.style.paddingBottom = `${footer.offsetHeight + 16}px`;
+  const mobNav = document.getElementById('mobileNav');
+  const mobNavHeight = (mobNav && mobNav.classList.contains('active') && window.innerWidth <= 768) ? mobNav.offsetHeight : 0;
+  if (!footer || footer.classList.contains('hidden') || !actions || !actions.children.length) {
+    document.body.style.paddingBottom = mobNavHeight ? `${mobNavHeight + 16}px` : '24px';
+    return;
+  }
+  const footerHeight = footer.offsetHeight;
+  document.body.style.paddingBottom = `${footerHeight + mobNavHeight + 20}px`;
 }
 
 window.addEventListener('resize', syncFooterSpace);
@@ -1437,6 +1702,7 @@ function showLanding() {
       <div class="nav-links">
         <a class="nav-link" onclick="document.getElementById('sec-practice').scrollIntoView({behavior:'smooth'})">${isRu ? 'Практика' : 'Practice'}</a>
         <a class="nav-link" onclick="document.getElementById('sec-diagnostic').scrollIntoView({behavior:'smooth'})">${isRu ? 'Диагностика' : 'Diagnostic'}</a>
+        <a class="nav-link" onclick="showMocks()">${isRu ? 'Пробные тесты' : 'Mock Tests'}</a>
         <a class="nav-link" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">${isRu ? 'Как это работает' : 'How It Works'}</a>
         <a class="nav-link" onclick="document.getElementById('sec-mistakes').scrollIntoView({behavior:'smooth'})">${isRu ? 'Методология' : 'Methodology'}</a>
       </div>
@@ -1445,11 +1711,14 @@ function showLanding() {
           <span class="lang-globe">🌐</span> <span class="lang-btn-text">${isRu ? 'EN' : 'RU'}</span>
         </button>
         ${state.account || (state.session && state.profile) ? `
-          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="loadHome()">${isRu ? 'План на сегодня →' : "Today's Plan →"}</button>
+          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="loadHome()">${isRu ? 'Дашборд →' : 'Dashboard →'}</button>
         ` : `
           <button class="ghost" style="width:auto; margin:0; padding:7px 14px; font-size:13.5px;" onclick="showAuth('login')">${isRu ? 'Войти' : 'Log in'}</button>
-          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="startFreeDiagnosticLanding()">${isRu ? 'Начать бесплатно →' : 'Start free →'}</button>
+          <button class="primary" style="width:auto; margin:0; padding:7px 18px; font-size:13.5px;" onclick="showAuth('signup')">${isRu ? 'Регистрация →' : 'Sign up →'}</button>
         `}
+        <button type="button" class="burger-btn" onclick="toggleMobileDrawer()" aria-label="Open navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
       </div>
     </header>
 
@@ -1765,45 +2034,81 @@ function showOnboarding(error) {
   const today = new Date();
   const suggested = new Date(today.getTime() + 1000 * 60 * 60 * 24 * 90);
   app.innerHTML = html`
-    <div class="card">
+    <div class="card" style="max-width:540px; margin:0 auto 20px;">
       <h2>${isRu ? 'Настройте ваш план подготовки' : 'Set up your preparation'}</h2>
-      <p class="muted">${isRu ? 'Четыре параметра, затем короткая диагностика. Ничего лишнего.' : 'Four inputs, then a short diagnostic. Nothing else.'}</p>
-      ${error ? `<p class="muted" style="color:var(--weak)">${error}</p>` : ''}
+      <p class="muted">${isRu ? 'Укажите дату экзамена и желаемый балл. Вы сможете изменить их в любое время.' : 'Set your exam date and target score. You can adjust them anytime.'}</p>
+      ${error ? `<p class="muted note-error">${error}</p>` : ''}
       <div class="label">${isRu ? 'Предмет' : 'Subject'}</div>
       <select id="f-subject" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
-        <option value="mathematics">${isRu ? 'Математика' : 'Mathematics'}</option>
+        <option value="mathematics">${isRu ? 'Математика CSCA' : 'CSCA Mathematics'}</option>
       </select>
-      <div class="label">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
+      <div class="label" style="margin-top:12px;">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
       <input id="f-date" type="date" value="${suggested.toISOString().slice(0, 10)}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-      <div class="label">${isRu ? 'Целевой балл (из 100)' : 'Target score (out of 100)'}</div>
+      <div class="label" style="margin-top:12px;">${isRu ? 'Целевой балл (из 100)' : 'Target score (out of 100)'}</div>
       <input id="f-target" type="number" min="1" max="100" value="75"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-
+      <p class="muted" style="margin-top:14px; font-size:13px; line-height:1.5;">
+        ${isRu
+          ? '💡 После сохранения вы перейдете в интерактивный дашборд, где сможете свободно выбрать: пройти диагностику для калибровки роадмапа, тренировать конкретные темы или сдать полный пробный экзамен.'
+          : '💡 After saving, you will enter your interactive dashboard where you can freely choose: take a short diagnostic to calibrate your roadmap, practice specific topics, or take a full mock exam.'}
+      </p>
     </div>
     ${state.guest && !state.accountId ? html`
-      <div class="card">
+      <div class="card" style="max-width:540px; margin:0 auto 20px;">
         <p class="muted">${isRu ? 'Вы вошли как гость: план и история тестов сохраняются в этом браузере.' : 'You are browsing as a guest: the plan and the mock history stay in this browser.'}
           <button class="chip" id="to-signup">${isRu ? 'Создать аккаунт' : 'Create an account'}</button></p>
       </div>` : ''}`;
 
-  const buttons = [{
-    label: isRu ? 'Перейти к диагностике' : 'Continue to diagnostic',
-    variant: 'primary',
-    onClick: async () => {
-      try {
-        await api('/api/onboarding', {
-          method: 'POST',
-          body: JSON.stringify({
-            subject: document.getElementById('f-subject').value,
-            examDate: document.getElementById('f-date').value,
-            targetScore: Number(document.getElementById('f-target').value),
-          }),
-        });
-        startDiagnostic();
-      } catch (e) { showOnboarding(e.message); }
+  const saveSettings = async () => {
+    const subject = document.getElementById('f-subject').value;
+    const examDate = document.getElementById('f-date').value;
+    const targetScore = Number(document.getElementById('f-target').value);
+    await api('/api/onboarding', {
+      method: 'POST',
+      body: JSON.stringify({ subject, examDate, targetScore }),
+    });
+  };
+
+  const buttons = [
+    {
+      label: isRu ? 'Сохранить и перейти в дашборд →' : 'Save and go to Dashboard →',
+      variant: 'primary',
+      onClick: async () => {
+        try {
+          await saveSettings();
+          await loadHome();
+        } catch (e) { showOnboarding(e.message); }
+      },
     },
-  }];
+    {
+      label: isRu ? 'Пройти диагностику сейчас (15 мин)' : 'Take diagnostic test now (15 min)',
+      onClick: async () => {
+        try {
+          await saveSettings();
+          startDiagnostic();
+        } catch (e) { showOnboarding(e.message); }
+      },
+    },
+    {
+      label: isRu ? 'Перейти к практике по темам' : 'Go to Topic Practice',
+      onClick: async () => {
+        try {
+          await saveSettings();
+          showTopics();
+        } catch (e) { showOnboarding(e.message); }
+      },
+    },
+    {
+      label: isRu ? 'Сдать пробный экзамен' : 'Take a Mock Exam',
+      onClick: async () => {
+        try {
+          await saveSettings();
+          showMocks();
+        } catch (e) { showOnboarding(e.message); }
+      },
+    },
+  ];
   if (!state.guest && !state.accountId) {
     buttons.push({ label: isRu ? 'Продолжить как гость' : 'Continue as a guest', onClick: continueAsGuest });
   }
@@ -1827,29 +2132,36 @@ async function continueAsGuest() {
 function showAuth(mode = 'signup', error = '') {
   state.currentView = 'auth';
   state.lastAuthMode = mode;
+  state.authFormRenderedAt = Date.now();
   headerMeta.textContent = '';
   const signup = mode === 'signup';
   const isRu = state.lang === 'ru';
   app.innerHTML = html`
-    <div class="card">
-      <h2>${signup ? (isRu ? 'Создать аккаунт' : 'Create your account') : (isRu ? 'С возвращением' : 'Welcome back')}</h2>
+    <div class="card" style="max-width:480px; margin:0 auto 20px;">
+      <h2>${signup ? (isRu ? 'Создать бесплатный аккаунт' : 'Create your free account') : (isRu ? 'С возвращением' : 'Welcome back')}</h2>
       <p class="muted">${signup
-        ? (isRu ? 'Аккаунт сохраняет ваш план, прогресс и историю пробных тестов.' : 'An account keeps your plan, your mastery and your mock history, and it is where the plan lives.')
-        : (isRu ? 'Войдите, чтобы продолжить с того места, где остановились.' : 'Log in to pick up exactly where you left off.')}</p>
-      ${error ? `<p class="muted note-error">${error}</p>` : ''}
+        ? (isRu ? 'Аккаунт сохраняет ваш персональный роадмап, прогресс и историю пробных экзаменов.' : 'An account keeps your personal roadmap, progress, and mock exam history.')
+        : (isRu ? 'Войдите, чтобы продолжить подготовку с сохраненными результатами.' : 'Log in to pick up exactly where you left off.')}</p>
+      ${error ? `<p class="muted note-error" style="padding:10px 14px; background:var(--error-bg); border:1px solid var(--error-border); border-radius:var(--radius-sm); margin:12px 0;">${error}</p>` : ''}
+      
+      <!-- Bot honeypot field -->
+      <input type="text" name="website" id="a-website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none!important; position:absolute; left:-9999px;" />
+
       <div class="label">${isRu ? 'Email' : 'Email'}</div>
-      <input id="a-email" type="email" autocomplete="email" placeholder="you@example.com"
+      <input id="a-email" type="email" autocomplete="email" placeholder="student@example.com"
+        onkeydown="if(event.key==='Enter') submitAuth('${mode}')"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-      <div class="label">${isRu ? 'Пароль' : 'Password'}</div>
+      <div class="label" style="margin-top:12px;">${isRu ? 'Пароль' : 'Password'}</div>
       <input id="a-password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}"
-        placeholder="${isRu ? 'Не менее 8 символов' : 'At least 8 characters'}"
+        placeholder="${isRu ? 'Минимум 6 символов' : 'At least 6 characters'}"
+        onkeydown="if(event.key==='Enter') submitAuth('${mode}')"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
-      <p class="muted">${signup
-        ? (isRu ? 'Регистрация сохраняет все задания, выполненные вами ранее в этом браузере.' : 'Signing up never throws away work you have already done in this browser.')
-        : (isRu ? 'Один аккаунт хранит прогресс везде, где бы вы ни открыли платформу.' : 'One account keeps one session, so opening the app elsewhere lands you in the same place.')}</p>
+      <p class="muted" style="margin-top:14px; font-size:12.5px;">${signup
+        ? (isRu ? 'Регистрация связывает ваши ответы с аккаунтом, чтобы результаты сохранялись на любом устройстве.' : 'Signing up links your work to your account so you can continue from any browser.')
+        : (isRu ? 'Один аккаунт для телефона и компьютера.' : 'One account across your phone and computer.')}</p>
     </div>`;
   setActions([
-    { label: signup ? (isRu ? 'Создать аккаунт' : 'Create account') : (isRu ? 'Войти' : 'Log in'), variant: 'primary', onClick: () => submitAuth(mode) },
+    { label: signup ? (isRu ? 'Создать аккаунт →' : 'Create account →') : (isRu ? 'Войти →' : 'Log in →'), variant: 'primary', onClick: () => submitAuth(mode) },
     {
       label: signup ? (isRu ? 'У меня уже есть аккаунт' : 'I already have an account') : (isRu ? 'Создать аккаунт вместо входа' : 'Create an account instead'),
       onClick: () => showAuth(signup ? 'login' : 'signup'),
@@ -1859,14 +2171,63 @@ function showAuth(mode = 'signup', error = '') {
 }
 
 async function submitAuth(mode) {
-  const email = (document.getElementById('a-email').value || '').trim();
-  const password = document.getElementById('a-password').value || '';
-  if (!email || !password) return showAuth(mode, 'Enter your email and a password.');
+  const hp = document.getElementById('a-website');
+  if (hp && hp.value) return; // honeypot rejection for automated bots
+  if (state.authFormRenderedAt && (Date.now() - state.authFormRenderedAt < 300)) return;
+
+  const isRu = state.lang === 'ru';
+  const emailInput = document.getElementById('a-email');
+  const passInput = document.getElementById('a-password');
+  const email = (emailInput ? emailInput.value : '').trim();
+  const password = passInput ? passInput.value : '';
+
+  const emailRe = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/;
+  if (!email) {
+    return showAuth(mode, isRu ? 'Пожалуйста, введите адрес электронной почты.' : 'Please enter your email address.');
+  }
+  if (email.length > 254 || !emailRe.test(email)) {
+    return showAuth(mode, isRu ? 'Пожалуйста, введите корректный email (например, student@mail.com).' : 'Please enter a valid email address.');
+  }
+  if (!password) {
+    return showAuth(mode, isRu ? 'Пожалуйста, введите пароль.' : 'Please enter your password.');
+  }
+  if (password.length < 6) {
+    return showAuth(mode, isRu ? 'Пароль должен содержать минимум 6 символов.' : 'Password must be at least 6 characters.');
+  }
+  if (password.length > 128) {
+    return showAuth(mode, isRu ? 'Пароль не должен превышать 128 символов.' : 'Password cannot exceed 128 characters.');
+  }
+
   try {
-    await api(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify({ email, password }) });
+    const res = await api(`/api/auth/${mode}`, {
+      method: 'POST',
+      body: JSON.stringify({ email, password, website: '' }),
+    });
+    remember(res.state || {});
+    state.account = res.account;
+    state.accountId = res.account ? res.account.email : null;
+    state.guest = false;
     state.notice = mode === 'signup'
-      ? 'Account created. Your progress so far is saved.'
-      : 'Signed in.';
+      ? (isRu ? 'Аккаунт успешно создан! Добро пожаловать.' : 'Account created. Your progress is saved.')
+      : (isRu ? 'Вход выполнен успешно.' : 'Signed in.');
+
+    // Ensure session profile exists so the student lands on the interactive dashboard directly
+    if (!res.state || !res.state.profile) {
+      try {
+        const today = new Date();
+        const suggested = new Date(today.getTime() + 1000 * 60 * 60 * 24 * 90);
+        await api('/api/onboarding', {
+          method: 'POST',
+          body: JSON.stringify({
+            subject: 'mathematics',
+            examDate: suggested.toISOString().slice(0, 10),
+            targetScore: 75,
+            dailyMinutes: 30,
+          }),
+        });
+      } catch (e) { /* non-fatal */ }
+    }
+
     await loadHome();
   } catch (e) {
     showAuth(mode, e.message);
@@ -2104,47 +2465,170 @@ function showPlanGate(gate) {
   state.currentView = 'planGate';
   state.lastGate = gate;
   const isRu = state.lang === 'ru';
-  // §7.5: the diagnostic, practice and mocks stay open; personalisation does not.
   const registration = gate === 'registration';
   setActiveNav('home');
-  headerMeta.textContent = registration ? (isRu ? 'Ваш план' : 'Your plan') : (isRu ? 'Почти готово' : 'Almost there');
+  headerMeta.textContent = isRu ? 'Дашборд' : 'Dashboard';
+
+  const userEmail = state.account ? state.account.email : (state.accountId || (registration ? (isRu ? 'Гостевой режим' : 'Guest mode') : (isRu ? 'Ученик CSCA' : 'CSCA Student')));
+  const daysText = state.profile && state.profile.daysLeft != null ? `${state.profile.daysLeft} ${isRu ? 'дн. до экзамена' : 'd to exam'}` : (isRu ? '~90 дн. до экзамена' : '~90d to exam');
+  const targetText = state.profile && state.profile.targetScore != null ? `${state.profile.targetScore}/100` : '75/100';
+
   app.innerHTML = html`
-    <div class="card" style="border-color: rgba(99, 102, 241, 0.35); background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%);">
-      <div style="font-size:26px; margin-bottom:6px;">${registration ? '🗺️' : '🎯'}</div>
-      <h1 style="font-size:22px; font-weight:800; margin:0 0 8px; color:var(--ink);">
-        ${registration
-          ? (isRu ? 'Персональный план доступен с бесплатным аккаунтом' : 'Your study plan starts with a free account')
-          : (isRu ? 'Ответьте на один вопрос, и план готов' : 'One answer and your plan is ready')}
-      </h1>
-      <p class="muted" style="margin:0 0 14px; line-height:1.55;">
-        ${registration
-          ? (isRu
-            ? 'Роадмап и план на сегодня подстраиваются под ваши ответы — они персональные, поэтому требуют аккаунта. Всё остальное доступно сразу: диагностика, практика и оба пробных экзамена.'
-            : 'The roadmap and today’s plan follow your own answers — they are personal, so they need a student account to follow. Everything else works right now: the diagnostic, practice and both mock papers.')
-          : (isRu
-            ? 'Роадмап и план на сегодня строятся на истории ответов, но вы пока не ответили ни на один вопрос. Решите первую задачу (~1 мин), и обе страницы откроются.'
-            : 'The roadmap and today’s plan are built from your answer history, and there is nothing in it yet. Answer the first question — about a minute — and both pages appear.')}
+    <!-- DASHBOARD GREETING & STATUS -->
+    <div style="margin-bottom: 20px;">
+      <div class="row" style="align-items:flex-start; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:#818CF8; margin-bottom:4px;">
+            ${isRu ? 'Личный кабинет подготовки' : 'Student Preparation Dashboard'}
+          </div>
+          <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0;">
+            ${userEmail}
+          </h1>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span class="pill free">${daysText}</span>
+          <span class="pill strong">${isRu ? 'Цель:' : 'Target:'} ${targetText}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- NON-FORCING RECOMMENDATION BANNER (DIAGNOSTIC FIRST STEP SUGGESTION) -->
+    <div class="card" style="border-color: rgba(99, 102, 241, 0.4); background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.08) 100%); margin-bottom: 20px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+        <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; background:rgba(99, 102, 241, 0.3); color:#A5B4FC; padding:3px 10px; border-radius:999px;">
+          ${isRu ? '⚡ Рекомендуемый шаг для калибровки' : '⚡ Recommended Calibration Step'}
+        </span>
+      </div>
+      <h2 style="font-size:20px; font-weight:800; margin:0 0 8px; color:var(--ink);">
+        ${isRu ? 'Пройдите быстрый диагностический тест (15–20 мин)' : 'Take the Quick Diagnostic Test (15–20 min)'}
+      </h2>
+      <p class="muted" style="margin:0 0 16px; line-height:1.55; color:#CBD5E1;">
+        ${isRu
+          ? '12 заданий по всем темам силлабуса определят ваши сильные стороны и пробелы для точной настройки роадмапа и плана. Проходить диагностику прямо сейчас необязательно: вы можете сразу тренировать отдельные темы или сдать полноценный пробный экзамен.'
+          : '12 questions covering all syllabus areas identify your strengths and gaps to calibrate your roadmap and daily plan. You are not forced to take it right now: you can freely explore topic drills or take a full mock exam.'}
       </p>
-      <div class="block" style="border-top:1px solid var(--line); padding-top:12px;">
-        <div class="meta muted" style="margin-bottom:6px;"><b>${isRu ? 'Что открывает аккаунт' : 'What opens up'}</b></div>
-        <div class="meta muted">· ${isRu ? 'Понедельный роадмап с учетом веса каждого модуля' : 'Week-by-week roadmap with the exam weight of every module'}</div>
-        <div class="meta muted">· ${registration
-          ? (isRu ? 'План на сегодня: фиксированный объем задач по времени' : 'Today’s plan: a fixed daily budget of tasks you can finish')
-          : (isRu ? 'План на сегодня: разбит на задачи под выбранное время' : 'Today’s plan: broken into tasks that fit your daily minutes')}</div>
-        <div class="meta muted">· ${isRu ? 'Умный перенос пропущенных дней без накопления долгов' : 'Missed days that shift the rest of the plan instead of piling up'}</div>
-      </div>
-      <div class="row" style="margin-top:14px; gap:8px; flex-wrap:wrap;">
-        <button class="primary" style="width:auto; margin:0;" onclick="${registration ? "showAuth('signup')" : 'showTopics()'}">
-          ${registration ? (isRu ? 'Создать бесплатный аккаунт' : 'Create a free account') : (isRu ? 'Ответить на первый вопрос →' : 'Answer the first question →')}
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="primary" style="width:auto; margin:0; padding:10px 18px; font-weight:700;" onclick="startDiagnostic()">
+          ${isRu ? 'Пройти диагностику (15 мин) →' : 'Start Diagnostic (15 min) →'}
         </button>
-        ${registration ? html`
-          <button class="ghost" style="width:auto; margin:0;" onclick="showAuth('login')">${isRu ? 'У меня уже есть аккаунт' : 'I already have an account'}</button>
-          <button class="ghost" style="width:auto; margin:0;" onclick="showTopics()">${isRu ? 'Тренироваться без аккаунта' : 'Practise without an account'}</button>`
-        : html`
-          <button class="ghost" style="width:auto; margin:0;" onclick="showMocks()">${isRu ? 'Пройти полный пробный экзамен' : 'Take a full mock paper instead'}</button>`}
+        <button class="ghost" style="width:auto; margin:0; border:1px solid var(--line-light);" onclick="showTopics()">
+          ${isRu ? 'Выбрать тему практики' : 'Practice by Topic'}
+        </button>
+        <button class="ghost" style="width:auto; margin:0; border:1px solid var(--line-light);" onclick="showMocks()">
+          ${isRu ? 'Сдать пробный экзамен' : 'Take a Mock Exam'}
+        </button>
       </div>
-    </div>`;
-  setActions([{ label: isRu ? 'Вернуться в начало' : 'Back to the start', variant: 'ghost', onClick: showLanding }]);
+    </div>
+
+    <!-- SECTION TITLE: CHOOSE YOUR ACTIVITY FOR TODAY -->
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+      <h2 style="font-size:18px; font-weight:800; margin:0; color:var(--ink);">
+        ${isRu ? 'Что вы хотите делать сегодня?' : 'What do you want to do today?'}
+      </h2>
+    </div>
+
+    <!-- 4-ACTIVITY INTERACTIVE GRID -->
+    <div class="dash-activity-grid">
+      <!-- 1. Daily Plan -->
+      <div class="dash-activity-card primary-card">
+        <div class="dash-activity-top">
+          <div class="dash-activity-header">
+            <h3 class="dash-activity-title"><span>📅</span> ${isRu ? 'План на сегодня' : "Today's Plan"}</h3>
+            <span class="pill free" style="font-size:11px;">${isRu ? '30 мин/день' : '30 min/day'}</span>
+          </div>
+          <p class="dash-activity-desc">
+            ${isRu
+              ? 'Персональные учебные блоки, рассчитанные на ваше время. Будет точно откалиброван после первого пройденного теста или тренировки.'
+              : 'Personalized study blocks fitting your study time. Accurately calibrated after your first completed drill or test.'}
+          </p>
+        </div>
+        <button type="button" class="dash-activity-btn" onclick="loadHome()">
+          ${isRu ? 'Открыть план на сегодня →' : "Open Today's Plan →"}
+        </button>
+      </div>
+
+      <!-- 2. Topic Practice -->
+      <div class="dash-activity-card">
+        <div class="dash-activity-top">
+          <div class="dash-activity-header">
+            <h3 class="dash-activity-title"><span>🎯</span> ${isRu ? 'Практика по темам' : 'Topic Practice'}</h3>
+            <span class="pill" style="font-size:11px;">${isRu ? '6 тем силлабуса' : '6 Modules'}</span>
+          </div>
+          <p class="dash-activity-desc">
+            ${isRu
+              ? 'Самостоятельная тренировка: функции (~48% экзамена), алгебра, геометрия, тригонометрия, векторы и статистика с подсказками.'
+              : 'Independent practice: functions (~48% of exam), algebra, geometry, trigonometry, vectors and statistics with instant hints.'}
+          </p>
+        </div>
+        <button type="button" class="dash-activity-btn" onclick="showTopics()">
+          ${isRu ? 'Выбрать тему для практики →' : 'Choose Topic to Drill →'}
+        </button>
+      </div>
+
+      <!-- 3. Mock Exams -->
+      <div class="dash-activity-card">
+        <div class="dash-activity-top">
+          <div class="dash-activity-header">
+            <h3 class="dash-activity-title"><span>📝</span> ${isRu ? 'Пробные экзамены' : 'Mock Tests'}</h3>
+            <span class="pill strong" style="font-size:11px;">${isRu ? '3 варианта' : '3 Papers'}</span>
+          </div>
+          <p class="dash-activity-desc">
+            ${isRu
+              ? 'Полноценные тесты (48 заданий, 120 мин) в условиях реального экзамена CSCA с секундомером, черновиками и подробным разбором.'
+              : 'Full practice papers (48 questions, 120 min) under real exam timing with autosave drafts and detailed explanations.'}
+          </p>
+        </div>
+        <button type="button" class="dash-activity-btn" onclick="showMocks()">
+          ${isRu ? 'Сдать пробный экзамен →' : 'Take a Mock Exam →'}
+        </button>
+      </div>
+
+      <!-- 4. Personalized Roadmap -->
+      <div class="dash-activity-card">
+        <div class="dash-activity-top">
+          <div class="dash-activity-header">
+            <h3 class="dash-activity-title"><span>🗺️</span> ${isRu ? 'Персональный роадмап' : 'Personal Roadmap'}</h3>
+            <span class="pill free" style="font-size:11px;">${isRu ? 'Понедельно' : 'Weekly'}</span>
+          </div>
+          <p class="dash-activity-desc">
+            ${isRu
+              ? 'Понедельная стратегия подготовки с распределением учебных часов по официальным весам тем на реальном экзамене CSCA.'
+              : 'Week-by-week study roadmap weighted by official module importance in the real CSCA syllabus blueprint.'}
+          </p>
+        </div>
+        <button type="button" class="dash-activity-btn" onclick="showRoadmap()">
+          ${isRu ? 'Посмотреть роадмап →' : 'View Roadmap →'}
+        </button>
+      </div>
+    </div>
+
+    <!-- GUEST NOTICE IF NOT LOGGED IN -->
+    ${registration ? html`
+      <div class="card" style="border-color:var(--line); margin-top:16px;">
+        <h3 style="font-size:16px; font-weight:700; margin:0 0 6px; color:var(--ink);">
+          ${isRu ? 'Сохраните ваш прогресс навсегда' : 'Keep your progress across devices'}
+        </h3>
+        <p class="muted" style="margin:0 0 12px; font-size:13.5px;">
+          ${isRu
+            ? 'Вы находитесь в гостевом режиме. План и история хранятся в кэше браузера. Создайте бесплатный аккаунт, чтобы результаты никогда не пропали.'
+            : 'You are in guest mode. The plan and history are stored in this browser. Create a free account to never lose your work.'}
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="primary" style="width:auto; margin:0; padding:8px 16px; font-size:13.5px;" onclick="showAuth('signup')">${isRu ? 'Создать бесплатный аккаунт' : 'Create a free account'}</button>
+          <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showAuth('login')">${isRu ? 'У меня уже есть аккаунт' : 'I already have an account'}</button>
+          <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showTopics()">${isRu ? 'Тренироваться без аккаунта' : 'Practise without an account'}</button>
+          <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showMocks()">${isRu ? 'Пройти полный пробный экзамен' : 'Take a full mock paper instead'}</button>
+        </div>
+      </div>
+    ` : ''}
+  `;
+
+  setActions([
+    { label: isRu ? 'Пройти диагностику' : 'Take Diagnostic', onClick: startDiagnostic },
+    { label: isRu ? 'Практика по темам' : 'Topic Practice', onClick: showTopics },
+    { label: isRu ? 'Пробные тесты' : 'Mock Tests', onClick: showMocks },
+    { label: isRu ? 'Главная страница' : 'Home', variant: 'ghost', onClick: showLanding },
+  ]);
 }
 
 function formatPlanDate(isoDateStr, isRu = false) {
@@ -3166,11 +3650,13 @@ async function showMocks() {
           ${paper.draft ? `<div class="meta note-${paper.draft.expired ? 'error' : 'ok'}">${isRu ? 'Незавершенная попытка' : 'Unfinished run'} ·
             ${paper.draft.answered} ${isRu ? 'из' : 'of'} ${paper.draft.total} ${isRu ? 'отвечено' : 'answered'} ·
             ${paper.draft.expired ? (isRu ? 'время истекло' : 'time ran out') : (isRu ? `осталось ${clockLabel(paper.draft.secondsLeft)}` : `${clockLabel(paper.draft.secondsLeft)} left`)}</div>` : ''}
-          <button class="ghost" style="margin-top:8px" onclick="startMock('${paper.id}')">
-            ${paper.draft ? (isRu ? 'Продолжить' : 'Resume') : paper.attempts ? (isRu ? 'Пересдать' : 'Retake') : (isRu ? 'Начать' : 'Start')} · ${paper.durationMinutes} ${isRu ? 'мин' : 'min'}
+          <button type="button" class="start-mock-btn" onclick="startMock('${paper.id}')">
+            ${paper.draft ? (isRu ? 'Продолжить экзамен' : 'Resume mock') : paper.attempts ? (isRu ? 'Пересдать экзамен' : 'Retake mock') : (isRu ? 'Начать экзамен' : 'Start mock test')} · ${paper.durationMinutes} ${isRu ? 'мин' : 'min'}
           </button>${paper.draft ? `
-            <button class="ghost" style="margin-top:8px" onclick="discardMockDraft('${paper.id}', showMocks)">${isRu ? 'Удалить черновик' : 'Discard draft'}</button>
-            <button class="ghost" style="margin-top:8px" onclick="restartMock('${paper.id}')">${isRu ? 'Начать заново' : 'Start over'}</button>` : ''}
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="button" class="ghost" style="border:1px solid var(--line); flex:1; margin:0; padding:9px 12px; font-size:13px;" onclick="discardMockDraft('${paper.id}', showMocks)">${isRu ? 'Удалить черновик' : 'Discard draft'}</button>
+              <button type="button" class="ghost" style="border:1px solid var(--line); flex:1; margin:0; padding:9px 12px; font-size:13px;" onclick="restartMock('${paper.id}')">${isRu ? 'Начать заново' : 'Start over'}</button>
+            </div>` : ''}
         </div>`).join('')}
     </div>
     ${history.length ? html`
@@ -3183,10 +3669,10 @@ async function showMocks() {
               <span class="muted">${new Date(item.submittedAt * 1000).toLocaleDateString(isRu ? 'ru-RU' : 'en-US')}</span>
             </div>
             <div class="meta muted">${item.correct} ${isRu ? 'из' : 'of'} ${item.total} ${isRu ? 'верно' : 'correct'}</div>
-            <button class="ghost" style="margin-top:8px" onclick="showMockReview('${item.id}')">${isRu ? 'Посмотреть разбор' : 'Review answers'}</button>
+            <button type="button" class="ghost" style="margin-top:8px; border:1px solid var(--line); width:100%; text-align:center;" onclick="showMockReview('${item.id}', false)">${isRu ? 'Посмотреть разбор' : 'Review answers'}</button>
           </div>`).join('')}
       </div>` : ''}`;
-  setActions([{ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  setActions([]);
 }
 
 /* An interrupted mock lives on the server (PRD §30), so the run screen restores
@@ -3212,6 +3698,7 @@ async function startMock(paperId) {
     state.mock.spent[answer.questionId] = answer.elapsed || 0;
   });
   state.mock.resumed = Boolean(draft);
+  setActiveNav('running');
   renderMockQuestion();
   stopMockTimer();
   state.mockTimer = setInterval(() => {
@@ -3297,12 +3784,14 @@ function mockProgressLabel() {
 
 function renderMockQuestion() {
   state.currentView = 'mockQuestion';
+  setActiveNav('running');
   const mock = state.mock;
   const rawQ = mock.questions[mock.cursor];
   const question = tQ(rawQ);
   const chosen = mock.choice[rawQ.id];
   const resumed = Boolean(mock.resumed);
   const isRu = state.lang === 'ru';
+  const isLast = mock.cursor + 1 === mock.questions.length;
   mock.resumed = false;
   mock.questionStartedAt = Date.now();
   headerMeta.textContent = mock.paper.title;
@@ -3317,10 +3806,18 @@ function renderMockQuestion() {
       <div id="options" class="option-card-list">
         ${optionButtons(rawQ.options, { selected: chosen, displayOptions: question.options })}
       </div>
+      <div class="mock-card-actions" style="margin: 16px 0 12px; display: flex; gap: 8px;">
+        ${mock.cursor > 0 ? `<button type="button" class="ghost" style="width: auto; flex: 1; margin: 0; border: 1px solid var(--line); padding: 10px 14px;" onclick="mockGoTo(${mock.cursor - 1})">${isRu ? '← Назад' : '← Previous'}</button>` : ''}
+        ${isLast
+          ? `<button type="button" class="primary" style="flex: 2; margin: 0; padding: 12px 14px; font-size: 15px; font-weight: 700; background: linear-gradient(135deg, #10B981 0%, #059669 100%); border-color: #059669; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);" onclick="submitMock(false)">${isRu ? 'Проверить ответ и завершить тест →' : 'Check answer & submit test →'}</button>`
+          : `<button type="button" class="primary" style="flex: 2; margin: 0; padding: 10px 14px;" onclick="mockGoTo(${mock.cursor + 1})">${isRu ? 'Следующий вопрос →' : 'Next question →'}</button>`
+        }
+      </div>
       <p class="muted" id="mockMeta">${mockProgressLabel()}</p>
       <div class="label">${isRu ? 'Перейти к вопросу' : 'Jump to a question'}</div>
       <div class="jump">
         ${mock.questions.map((item, index) => `<button
+          type="button"
           class="cell ${index === mock.cursor ? 'current' : ''} ${mock.choice[item.id] ? 'answered' : ''}"
           onclick="mockGoTo(${index})">${index + 1}</button>`).join('')}
       </div>
@@ -3342,14 +3839,19 @@ function renderMockQuestion() {
   const buttons = [
     { label: isRu ? 'Назад' : 'Previous', onClick: () => mockGoTo(mock.cursor - 1), disabled: mock.cursor === 0 },
   ];
-  if (mock.cursor + 1 < mock.questions.length) {
-    buttons.push({ label: isRu ? 'Далее' : 'Next', variant: 'primary', onClick: () => mockGoTo(mock.cursor + 1) });
+  if (!isLast) {
+    buttons.push({ label: isRu ? 'Далее →' : 'Next →', variant: 'primary', onClick: () => mockGoTo(mock.cursor + 1) });
+    buttons.push({
+      label: isRu ? 'Завершить экзамен' : 'Submit test early',
+      onClick: () => submitMock(false),
+    });
+  } else {
+    buttons.push({
+      label: isRu ? 'Проверить ответ и завершить тест →' : 'Check answer & submit test →',
+      variant: 'primary',
+      onClick: () => submitMock(false),
+    });
   }
-  buttons.push({
-    label: isRu ? 'Завершить экзамен' : 'Submit test',
-    variant: mock.cursor + 1 === mock.questions.length ? 'primary' : undefined,
-    onClick: () => submitMock(false),
-  });
   setActions(buttons);
 }
 
@@ -3367,12 +3869,10 @@ async function submitMock(auto) {
   if (!mock) return;
   const isRu = state.lang === 'ru';
   const unanswered = mock.questions.length - Object.keys(mock.choice).length;
-  if (!auto) {
-    const prompt = unanswered
-      ? (isRu
-        ? `Завершить экзамен? У вас осталось ${unanswered} неотвеченных вопросов — они будут засчитаны как ошибки.`
-        : `Submit with ${unanswered} question${unanswered === 1 ? '' : 's'} unanswered? They count as mistakes.`)
-      : (isRu ? 'Завершить экзамен и проверить результаты?' : 'Submit the test?');
+  if (!auto && unanswered > 0) {
+    const prompt = isRu
+      ? `Завершить экзамен? У вас осталось ${unanswered} неотвеченных вопросов — они будут засчитаны как ошибки.`
+      : `Submit with ${unanswered} question${unanswered === 1 ? '' : 's'} unanswered? They count as mistakes.`;
     if (!window.confirm(prompt)) return;
   }
   stopMockTimer();
@@ -3394,18 +3894,45 @@ async function submitMock(auto) {
     body: JSON.stringify({ answers, elapsed }),
   });
   state.mock = null;
-  showMockResult(data);
+  await showMockResult(data);
 }
 
-function showMockResult(data) {
+async function showMockResult(data) {
   state.currentView = 'mockResult';
+  setActiveNav('mocks');
   state.lastMockResultData = data;
   stopMockTimer();
+  const result = data.result;
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = `${result.score} / ${result.maxScore}`;
+
+  let reviewData = null;
+  if (result.attemptId) {
+    try {
+      reviewData = await api(`/api/mocks/attempts/${result.attemptId}`);
+      state.lastMockReviewData = reviewData;
+    } catch (e) {
+      console.warn('Could not load mock review data', e);
+    }
+  }
+
+  renderMockResultView(data, reviewData, 'all');
+}
+
+function renderMockResultView(data, reviewData, filter = 'all') {
   const result = data.result;
   const target = result.vsTarget;
   const gap = target ? Math.abs(target.difference) : 0;
   const isRu = state.lang === 'ru';
-  headerMeta.textContent = `${result.score} / ${result.maxScore}`;
+  const questions = (reviewData && reviewData.questions) || [];
+  const mistakes = (reviewData && reviewData.mistakes) || [];
+  const correctCount = result.correct;
+  const totalCount = result.total;
+
+  let filtered = questions;
+  if (filter === 'mistakes') filtered = mistakes;
+  else if (filter === 'correct') filtered = questions.filter((q) => q.correct);
+
   app.innerHTML = html`
     <div class="card">
       <div class="row">
@@ -3432,20 +3959,82 @@ function showMockResult(data) {
           <div class="meta muted">${topic.correct} / ${topic.total} ${isRu ? 'верно' : 'correct'} · ${pct(topic.accuracy)}</div>
         </div>`).join('')}
     </div>
+    ${reviewData ? html`
+      <div class="card" id="mockReviewSection">
+        <div class="row" style="margin-bottom: 8px;">
+          <h2 style="margin: 0;">${isRu ? 'Разбор всех заданий и правильные ответы' : 'Detailed Review & Correct Answers'}</h2>
+        </div>
+        <p class="muted" style="margin-bottom: 14px;">
+          ${isRu ? 'Правильные ответы и подробные решения всех заданий, включая последние вопросы пробного экзамена:' : 'Full solutions and correct answers for all questions, including final questions of the test:'}
+        </p>
+        <div class="chips" style="margin-bottom: 16px;">
+          <button type="button" class="chip ${filter === 'all' ? 'on' : ''}" onclick="renderMockResultView(state.lastMockResultData, state.lastMockReviewData, 'all')">
+            ${isRu ? `Все вопросы (${totalCount})` : `All questions (${totalCount})`}
+          </button>
+          <button type="button" class="chip ${filter === 'mistakes' ? 'on' : ''}" onclick="renderMockResultView(state.lastMockResultData, state.lastMockReviewData, 'mistakes')">
+            ${isRu ? `Ошибки (${mistakes.length})` : `Mistakes only (${mistakes.length})`}
+          </button>
+          <button type="button" class="chip ${filter === 'correct' ? 'on' : ''}" onclick="renderMockResultView(state.lastMockResultData, state.lastMockReviewData, 'correct')">
+            ${isRu ? `Верные (${correctCount})` : `Correct (${correctCount})`}
+          </button>
+        </div>
+        ${filtered.length === 0 ? `<p class="muted">${isRu ? 'В этой категории вопросов нет.' : 'No questions in this filter.'}</p>` : ''}
+        ${filtered.map((entry, idx) => {
+          const qRu = tQ(entry);
+          const isCorrect = entry.correct;
+          const originalIndex = questions.findIndex((q) => q.questionId === entry.questionId);
+          const qNum = originalIndex >= 0 ? originalIndex + 1 : idx + 1;
+          const isFinal = qNum === totalCount;
+          return html`
+          <div class="block" style="padding: 16px 0; border-top: 1px solid var(--line);" id="review-q-${qNum}">
+            <div class="row" style="margin-bottom: 6px;">
+              <b>${isRu ? `Вопрос ${qNum} из ${totalCount}` : `Question ${qNum} of ${totalCount}`} · ${isRu ? tTopic(entry.topic) : entry.topic} ${isFinal ? `<span class="pill" style="border-color:var(--accent); color:var(--accent); font-weight:700;">${isRu ? '★ Последний вопрос' : '★ Final Question'}</span>` : ''}</b>
+              <span class="pill ${isCorrect ? 'strong' : 'weak'}">${isCorrect ? (isRu ? '✓ Верно' : '✓ Correct') : (isRu ? '✕ Ошибка' : '✕ Mistake')}</span>
+            </div>
+            <div class="meta muted" style="margin-bottom: 8px;">${isRu ? tDifficulty(entry.difficulty) : entry.difficulty} · ${entry.elapsed}${isRu ? ' сек' : 's'}</div>
+            <p class="qtext" style="font-size: 16px; margin: 8px 0 12px;">${qRu.question}</p>
+            <div class="option-card-list">
+              ${optionButtons(entry.options, { states: { correct: entry.correctAnswer, chosen: entry.chosen }, displayOptions: qRu.options })}
+            </div>
+            <p class="muted" style="margin: 10px 0 6px;">
+              ${entry.chosen ? (isRu ? `Ваш ответ: <b>${entry.chosen}</b>` : `You chose: <b>${entry.chosen}</b>`) : (isRu ? 'Вы оставили вопрос без ответа' : 'You left this unanswered')} ·
+              ${isRu ? 'Правильный ответ:' : 'Correct answer:'} <b style="color:var(--strong); font-size:15px;">${entry.correctAnswer}</b>
+            </p>
+            <div class="label">${isRu ? 'Объяснение и правильное решение' : 'Explanation & Solution'}</div>
+            <p style="line-height: 1.55;">${isRu && qRu.explanation ? qRu.explanation : entry.explanation}</p>
+            ${entry.steps && entry.steps.length ? html`
+              <div class="label">${isRu ? 'Шаги решения' : 'Solution steps'}</div>
+              <ol class="solution-steps">
+                ${entry.steps.map((step) => `<li>${step}</li>`).join('')}
+              </ol>` : ''}
+            ${entry.feedback ? html`
+              <div class="label">${isRu ? 'Почему ваш ответ неверен' : 'Why your answer was wrong'}</div>
+              <p>${(isRu && qRu.commonMistake) ? `Ваш ответ: ${entry.chosen}. ${qRu.commonMistake}` : entry.feedback.whyYourAnswerIsWrong}</p>
+              <div class="label">${isRu ? 'Тип ошибки' : 'Mistake type'}</div>
+              <p>${statusPill('developing', isRu ? tMistakeType(entry.mistakeType.type) : entry.mistakeType.label)}
+                <span class="muted">${tPatternReason(entry.mistakeType, null, entry, isRu)}</span></p>
+              ${entry.mistakeType.designedTrap ? `<div class="label">${isRu ? 'Типичная ловушка' : 'Common trap'}</div><p>${isRu && qRu.commonMistake ? qRu.commonMistake : entry.mistakeType.designedTrap}</p>` : ''}
+              <div class="label">${isRu ? 'Как избежать ошибки' : 'How to avoid it'}</div>
+              <p>${entry.feedback.howToAvoid}</p>` : ''}
+          </div>`;
+        }).join('')}
+      </div>` : ''}
     <div class="card">
       <h2>${isRu ? 'Что дальше' : 'What now'}</h2>
       <p>${isRu && data.nextTask ? tPlanBlockTitle(data.nextTask.kind, data.nextTask.title) : ((data.nextTask && data.nextTask.title) || '')}</p>
       <p class="muted">${isRu && data.nextTask ? tPlanBlockReason(data.nextTask.kind, data.nextTask.reason, data.nextTask) : ((data.nextTask && data.nextTask.reason) || '')}</p>
       <p class="muted">${isRu ? 'Каждая ошибка из пробного теста уже проанализирована и добавлена в план занятий на сегодня.' : "Every mock mistake is already classified and waiting in today's plan."}</p>
     </div>`;
+
   setActions([
-    { label: isRu ? 'Разобрать ответы' : 'Review answers', variant: 'primary', onClick: () => showMockReview(result.attemptId) },
-    { label: isRu ? 'Назад к плану' : 'Back to plan', onClick: loadHome },
+    { label: isRu ? 'Все пробные экзамены' : 'All mock tests', onClick: showMocks },
+    { label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome },
   ]);
 }
 
-async function showMockReview(attemptId, onlyMistakes = true) {
+async function showMockReview(attemptId, onlyMistakes = false) {
   state.currentView = 'mockReview';
+  setActiveNav('mocks');
   state.lastMockReviewAttempt = attemptId;
   state.lastMockReviewOnlyMistakes = onlyMistakes;
   stopMockTimer();
@@ -3459,24 +4048,41 @@ async function showMockReview(attemptId, onlyMistakes = true) {
       <p class="muted">${data.correct} ${isRu ? 'из' : 'of'} ${data.total} ${isRu ? 'верно' : 'correct'} · ${pct(data.correct / data.total)}</p>
       ${data.perTopic.map((topic) => html`
         <div class="meta muted">${isRu ? tTopic(topic.topic) : topic.topic}: ${topic.correct} / ${topic.total} · ${isRu ? tStatus(topic.status) : topic.statusLabel}</div>`).join('')}
+      <div class="chips" style="margin-top: 14px;">
+        <button type="button" class="chip ${!onlyMistakes ? 'on' : ''}" onclick="showMockReview('${attemptId}', false)">
+          ${isRu ? `Все вопросы (${data.questions.length})` : `All questions (${data.questions.length})`}
+        </button>
+        <button type="button" class="chip ${onlyMistakes ? 'on' : ''}" onclick="showMockReview('${attemptId}', true)">
+          ${isRu ? `Только ошибки (${data.mistakes.length})` : `Mistakes only (${data.mistakes.length})`}
+        </button>
+      </div>
     </div>
     ${entries.length === 0 ? `<div class="card"><p class="muted">${isRu ? 'В этом тесте нет ошибок.' : 'No mistakes in this mock.'}</p></div>` : ''}
-    ${entries.map((entry) => {
+    ${entries.map((entry, idx) => {
       const qRu = tQ(entry);
       const isCorrect = entry.correct;
+      const originalIndex = data.questions.findIndex((q) => q.questionId === entry.questionId);
+      const qNum = originalIndex >= 0 ? originalIndex + 1 : idx + 1;
+      const isFinal = qNum === data.total;
       return html`
-      <div class="card">
+      <div class="card" id="review-q-${qNum}">
         <div class="row">
-          <h2>${isCorrect ? (isRu ? 'Верно' : 'Correct') : (isRu ? 'Ошибка' : 'Mistake')} · ${isRu ? tTopic(entry.topic) : entry.topic}</h2>
-          <span class="muted">${isRu ? tDifficulty(entry.difficulty) : entry.difficulty} · ${entry.elapsed}${isRu ? ' сек' : 's'}</span>
+          <h2>${isRu ? `Вопрос ${qNum} из ${data.total}` : `Question ${qNum} of ${data.total}`} · ${isRu ? tTopic(entry.topic) : entry.topic} ${isFinal ? `<span class="pill" style="border-color:var(--accent); color:var(--accent); font-weight:700;">${isRu ? '★ Последний' : '★ Final'}</span>` : ''}</h2>
+          <span class="pill ${isCorrect ? 'strong' : 'weak'}">${isCorrect ? (isRu ? '✓ Верно' : '✓ Correct') : (isRu ? '✕ Ошибка' : '✕ Mistake')}</span>
         </div>
+        <div class="meta muted" style="margin-bottom: 6px;">${isRu ? tDifficulty(entry.difficulty) : entry.difficulty} · ${entry.elapsed}${isRu ? ' сек' : 's'}</div>
         <p class="qtext">${qRu.question}</p>
         <div class="option-card-list">
           ${optionButtons(entry.options, { states: { correct: entry.correctAnswer, chosen: entry.chosen }, displayOptions: qRu.options })}
         </div>
-        <p class="muted">${entry.chosen ? (isRu ? `Ваш ответ: ${entry.chosen}` : `You chose: ${entry.chosen}`) : (isRu ? 'Вы оставили вопрос без ответа' : 'You left this unanswered')} ·
-          ${isRu ? 'правильный ответ:' : 'correct answer:'} <b>${entry.correctAnswer}</b></p>
+        <p class="muted">${entry.chosen ? (isRu ? `Ваш ответ: <b>${entry.chosen}</b>` : `You chose: <b>${entry.chosen}</b>`) : (isRu ? 'Вы оставили вопрос без ответа' : 'You left this unanswered')} ·
+          ${isRu ? 'Правильный ответ:' : 'Correct answer:'} <b style="color:var(--strong); font-size:15px;">${entry.correctAnswer}</b></p>
         <div class="label">${isRu ? 'Объяснение' : 'Why'}</div><p>${isRu && qRu.explanation ? qRu.explanation : entry.explanation}</p>
+        ${entry.steps && entry.steps.length ? html`
+          <div class="label">${isRu ? 'Шаги решения' : 'Solution steps'}</div>
+          <ol class="solution-steps">
+            ${entry.steps.map((step) => `<li>${step}</li>`).join('')}
+          </ol>` : ''}
         ${entry.feedback ? html`
           <div class="label">${isRu ? 'Почему ваш ответ неверен' : 'Why your answer was wrong'}</div><p>${(isRu && qRu.commonMistake) ? `Ваш ответ: ${entry.chosen}. ${qRu.commonMistake}` : entry.feedback.whyYourAnswerIsWrong}</p>
           <div class="label">${isRu ? 'Тип ошибки' : 'Mistake type'}</div>
@@ -3487,8 +4093,9 @@ async function showMockReview(attemptId, onlyMistakes = true) {
       </div>`;
     }).join('')}`;
   setActions([
-    { label: onlyMistakes ? (isRu ? 'Показать все вопросы' : 'Show all questions') : (isRu ? 'Показать только ошибки' : 'Show only mistakes'), variant: 'primary', onClick: () => showMockReview(attemptId, !onlyMistakes) },
-    { label: isRu ? 'Назад к плану' : 'Back to plan', onClick: loadHome },
+    { label: onlyMistakes ? (isRu ? 'Показать все вопросы' : 'Show all questions') : (isRu ? 'Показать только ошибки' : 'Show only mistakes'), onClick: () => showMockReview(attemptId, !onlyMistakes) },
+    { label: isRu ? 'Все пробные экзамены' : 'All mock tests', onClick: showMocks },
+    { label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome },
   ]);
 }
 

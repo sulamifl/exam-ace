@@ -219,3 +219,24 @@ def submit_all_wrong(client, paper_id: str) -> None:
         json={"answers": mock_answers(paper_id, correct_count=0), "elapsed": 900},
     )
     assert response.status_code == 200
+
+
+def test_signup_and_login_reject_bot_honeypot(client):
+    """Bots filling the hidden honeypot website field are immediately rejected with 400."""
+    res_signup = client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD, "website": "spam-bot.com"})
+    assert res_signup.status_code == 400
+
+    client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD})
+    res_login = client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD, "website": "spam-bot.com"})
+    assert res_login.status_code == 400
+
+
+def test_signup_rejects_overlong_email_or_password(tmp_path):
+    """Email must not exceed 254 chars, password must not exceed 128 chars."""
+    store = UserStore(tmp_path / "users.json")
+    long_email = "a" * 250 + "@example.com"
+    with pytest.raises(AccountError):
+        store.signup(long_email, PASSWORD, "session-a")
+    long_password = "p" * 129
+    with pytest.raises(AccountError):
+        store.signup("valid@example.com", long_password, "session-a")
