@@ -237,3 +237,47 @@ def test_auth_form_includes_bot_protection():
     assert 'id="a-website"' in body or "a-website" in body, "must render honeypot input"
 
 
+def test_score_sharing_is_available_on_diagnostic_and_mock_results():
+    """Both diagnostic and mock test result screens must offer score sharing via native sheet, Telegram, WhatsApp, and copy."""
+    assert "function shareDiagnosticResult(" in SOURCE
+    assert "function shareMockResult(" in SOURCE
+    assert "function triggerNativeShare(" in SOURCE
+    assert "function shareViaTelegram(" in SOURCE
+    assert "function shareViaWhatsApp(" in SOURCE
+    assert "function copyShareText(" in SOURCE
+
+    # Diagnostic results
+    start_diag, end_diag = body_span("showResults")
+    diag_body = SOURCE[start_diag:end_diag]
+    assert "share-card" in diag_body, "showResults must render share-card"
+    assert "shareDiagnosticResult(" in diag_body
+    assert "diagShareNativeBtn" in diag_body
+
+    # Mock test results
+    start_mock, end_mock = body_span("renderMockResultView")
+    mock_body = SOURCE[start_mock:end_mock]
+    assert "share-card" in mock_body, "renderMockResultView must render share-card"
+    assert "shareMockResult(" in mock_body
+    assert "mockShareNativeBtn" in mock_body
+
+
+def test_fomo_deadline_buddy_invite_is_available():
+    """Deadline countdown should trigger FOMO buddy invite on dashboard and home screen."""
+    assert "function shareDeadlineInvite(" in SOURCE
+    assert ".fomo-invite-card" in SOURCE
+
+    # Dashboard gate
+    start_gate, end_gate = body_span("showPlanGate")
+    gate_body = SOURCE[start_gate:end_gate]
+    assert "fomo-invite-card" in gate_body
+    assert "shareDeadlineInvite(" in gate_body
+    assert "fomoShareNativeBtn" in gate_body
+
+    # Home screen
+    start_home, end_home = body_span("loadHome")
+    home_body = SOURCE[start_home:end_home]
+    assert "fomo-invite-card" in home_body
+    assert "shareDeadlineInvite(" in home_body
+
+
+

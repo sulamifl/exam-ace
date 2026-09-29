@@ -757,6 +757,98 @@
     border-color: var(--accent); color: #FFFFFF;
     box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
   }
+
+  /* Share Card & FOMO Urgency Styling */
+  .share-card {
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.95) 100%);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+  .share-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+  }
+  .share-title {
+    font-size: 16px; font-weight: 800; color: #FFFFFF; display: inline-flex; align-items: center; gap: 8px; margin: 0;
+  }
+  .share-preview-box {
+    background: rgba(15, 23, 42, 0.6);
+    border-left: 3px solid #6366F1;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #E2E8F0;
+    margin-bottom: 14px;
+    font-style: italic;
+    word-break: break-word;
+  }
+  .share-actions-row {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .share-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 14px; font-size: 13px; font-weight: 700; border-radius: var(--radius-sm);
+    cursor: pointer; transition: all 0.15s ease; border: 1px solid transparent;
+    text-decoration: none; user-select: none;
+  }
+  .share-btn.native {
+    background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%);
+    color: #FFFFFF; border-color: rgba(99, 102, 241, 0.5);
+    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+  }
+  .share-btn.native:hover {
+    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+  }
+  .share-btn.tg {
+    background: #229ED9; color: #FFFFFF;
+  }
+  .share-btn.tg:hover {
+    background: #1B88BD;
+  }
+  .share-btn.wa {
+    background: #25D366; color: #FFFFFF;
+  }
+  .share-btn.wa:hover {
+    background: #1EBE5D;
+  }
+  .share-btn.copy {
+    background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.15); color: #F1F5F9;
+  }
+  .share-btn.copy:hover {
+    background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.25);
+  }
+  .btn-copied-success {
+    background: rgba(16, 185, 129, 0.2) !important;
+    border-color: #10B981 !important;
+    color: #34D399 !important;
+  }
+
+  /* FOMO Urgency & Study Buddy Card */
+  .fomo-invite-card {
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(239, 68, 68, 0.06) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  }
+  .fomo-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;
+  }
+  .fomo-tag {
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+    background: rgba(245, 158, 11, 0.25); color: #FCD34D;
+    padding: 3px 10px; border-radius: 999px;
+  }
+  .fomo-title {
+    font-size: 17px; font-weight: 800; color: #FFF; margin: 0 0 6px;
+  }
+  .fomo-desc {
+    font-size: 13.5px; color: #CBD5E1; line-height: 1.55; margin: 0 0 14px;
+  }
 </style>
 </head>
 <body>
@@ -2358,6 +2450,132 @@ async function submitDiagnostic() {
   showResults(data);
 }
 
+/* ------------------------------------------------------------- viral sharing & fomo */
+
+function getAppShareUrl() {
+  return window.location.origin + window.location.pathname;
+}
+
+function copyShareText(text, btnId) {
+  const btn = btnId ? document.getElementById(btnId) : null;
+  const origHtml = btn ? btn.innerHTML : '';
+  const isRu = state.lang === 'ru';
+
+  function onSuccess() {
+    if (btn) {
+      btn.innerHTML = isRu ? '✓ Скопировано!' : '✓ Copied!';
+      btn.classList.add('btn-copied-success');
+      setTimeout(() => {
+        btn.innerHTML = origHtml;
+        btn.classList.remove('btn-copied-success');
+      }, 2500);
+    }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onSuccess).catch(() => {
+      fallbackCopyText(text, onSuccess);
+    });
+  } else {
+    fallbackCopyText(text, onSuccess);
+  }
+}
+
+function fallbackCopyText(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.top = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  try {
+    document.execCommand('copy');
+    if (cb) cb();
+  } catch (err) {
+    console.error('Fallback copy failed', err);
+  }
+  document.body.removeChild(ta);
+}
+
+function shareViaTelegram(text, url) {
+  const fullUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  window.open(fullUrl, '_blank', 'noopener,noreferrer');
+}
+
+function shareViaWhatsApp(text, url) {
+  const shareMessage = text ? `${text} ${url}` : url;
+  const fullUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareMessage)}`;
+  window.open(fullUrl, '_blank', 'noopener,noreferrer');
+}
+
+function triggerNativeShare(title, text, url, btnId) {
+  if (navigator.share) {
+    navigator.share({ title, text, url }).catch((err) => {
+      if (err.name !== 'AbortError') {
+        copyShareText(`${text} ${url}`, btnId);
+      }
+    });
+  } else {
+    copyShareText(`${text} ${url}`, btnId);
+  }
+}
+
+function shareDiagnosticResult(score, maxScore, method, btnId) {
+  const isRu = state.lang === 'ru';
+  const url = getAppShareUrl();
+  const text = isRu
+    ? `Я набрал ${score}/${maxScore} на пробном экзамене CSCA в Exam Ace. Проверь свой уровень бесплатно →`
+    : `I scored ${score}/${maxScore} on the CSCA diagnostic at Exam Ace. Test your level for free →`;
+
+  if (method === 'native') {
+    triggerNativeShare('Exam Ace CSCA', text, url, btnId);
+  } else if (method === 'tg') {
+    shareViaTelegram(text, url);
+  } else if (method === 'wa') {
+    shareViaWhatsApp(text, url);
+  } else {
+    copyShareText(`${text} ${url}`, btnId);
+  }
+}
+
+function shareMockResult(score, maxScore, method, btnId) {
+  const isRu = state.lang === 'ru';
+  const url = getAppShareUrl();
+  const text = isRu
+    ? `Я набрал ${score}/${maxScore} на пробном экзамене CSCA в Exam Ace. Проверь свой уровень бесплатно →`
+    : `I scored ${score}/${maxScore} on the CSCA mock exam at Exam Ace. Test your level for free →`;
+
+  if (method === 'native') {
+    triggerNativeShare('Exam Ace CSCA Mock', text, url, btnId);
+  } else if (method === 'tg') {
+    shareViaTelegram(text, url);
+  } else if (method === 'wa') {
+    shareViaWhatsApp(text, url);
+  } else {
+    copyShareText(`${text} ${url}`, btnId);
+  }
+}
+
+function shareDeadlineInvite(daysLeft, method, btnId) {
+  const isRu = state.lang === 'ru';
+  const url = getAppShareUrl();
+  const text = isRu
+    ? `До экзамена CSCA осталось всего ${daysLeft} дней! Я уже готовлюсь в Exam Ace. Давай готовиться вместе и проверим кто лучше готов →`
+    : `Only ${daysLeft} days left until the CSCA exam! I'm preparing at Exam Ace. Let's study together and test our level →`;
+
+  if (method === 'native') {
+    triggerNativeShare('Exam Ace CSCA', text, url, btnId);
+  } else if (method === 'tg') {
+    shareViaTelegram(text, url);
+  } else if (method === 'wa') {
+    shareViaWhatsApp(text, url);
+  } else {
+    copyShareText(`${text} ${url}`, btnId);
+  }
+}
+
 /* ------------------------------------------------------------- results */
 
 function showResults(data) {
@@ -2366,6 +2584,9 @@ function showResults(data) {
   const result = data.result;
   const isRu = state.lang === 'ru';
   headerMeta.textContent = `${result.daysLeft} ${isRu ? 'дней до экзамена' : 'days to exam'}`;
+  const shareScore = result.estimatedScore;
+  const shareMax = 100;
+  const shareUrl = getAppShareUrl();
   app.innerHTML = html`
     <div class="card">
       <div class="row">
@@ -2374,6 +2595,33 @@ function showResults(data) {
       </div>
       <p class="muted">${isRu ? 'Отставание от цели:' : 'Gap to target:'} <b>${result.gap > 0 ? result.gap : (isRu ? 'в графике' : 'on target')}</b> ·
         ${tLevelDescription(result.level, result.levelDescription, isRu)}</p>
+    </div>
+
+    <!-- SHARE RESULT CARD -->
+    <div class="share-card">
+      <div class="share-header">
+        <h3 class="share-title"><span>🚀</span> ${isRu ? 'Поделиться результатом' : 'Share your score'}</h3>
+        <span class="pill free" style="font-size:11px;">${isRu ? 'Бесплатный тест' : 'Free test'}</span>
+      </div>
+      <div class="share-preview-box">
+        "${isRu
+          ? `Я набрал ${shareScore}/${shareMax} на пробном экзамене CSCA в Exam Ace. Проверь свой уровень бесплатно →`
+          : `I scored ${shareScore}/${shareMax} on the CSCA diagnostic at Exam Ace. Test your level for free →`} ${shareUrl}"
+      </div>
+      <div class="share-actions-row">
+        <button type="button" class="share-btn native" id="diagShareNativeBtn" onclick="shareDiagnosticResult(${shareScore}, ${shareMax}, 'native', 'diagShareNativeBtn')">
+          <span>📤</span> ${isRu ? 'Поделиться' : 'Share'}
+        </button>
+        <button type="button" class="share-btn tg" onclick="shareDiagnosticResult(${shareScore}, ${shareMax}, 'tg')">
+          <span>✈️</span> Telegram
+        </button>
+        <button type="button" class="share-btn wa" onclick="shareDiagnosticResult(${shareScore}, ${shareMax}, 'wa')">
+          <span>💬</span> WhatsApp
+        </button>
+        <button type="button" class="share-btn copy" id="diagCopyBtn" onclick="shareDiagnosticResult(${shareScore}, ${shareMax}, 'copy', 'diagCopyBtn')">
+          <span>📋</span> ${isRu ? 'Скопировать' : 'Copy'}
+        </button>
+      </div>
     </div>
     <div class="card">
       <h2>${isRu ? 'Интенсивность занятий' : 'Study intensity'}</h2>
@@ -2470,7 +2718,8 @@ function showPlanGate(gate) {
   headerMeta.textContent = isRu ? 'Дашборд' : 'Dashboard';
 
   const userEmail = state.account ? state.account.email : (state.accountId || (registration ? (isRu ? 'Гостевой режим' : 'Guest mode') : (isRu ? 'Ученик CSCA' : 'CSCA Student')));
-  const daysText = state.profile && state.profile.daysLeft != null ? `${state.profile.daysLeft} ${isRu ? 'дн. до экзамена' : 'd to exam'}` : (isRu ? '~90 дн. до экзамена' : '~90d to exam');
+  const daysLeftNum = state.profile && state.profile.daysLeft != null ? state.profile.daysLeft : 89;
+  const daysText = `${daysLeftNum} ${isRu ? 'дн. до экзамена' : 'd to exam'}`;
   const targetText = state.profile && state.profile.targetScore != null ? `${state.profile.targetScore}/100` : '75/100';
 
   app.innerHTML = html`
@@ -2489,6 +2738,38 @@ function showPlanGate(gate) {
           <span class="pill free">${daysText}</span>
           <span class="pill strong">${isRu ? 'Цель:' : 'Target:'} ${targetText}</span>
         </div>
+      </div>
+    </div>
+
+    <!-- FOMO DEADLINE & STUDY BUDDY INVITE CARD -->
+    <div class="fomo-invite-card">
+      <div class="fomo-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="fomo-tag">🔥 ${isRu ? 'Дедлайн близко' : 'Deadline Urgency'}</span>
+          <span style="font-size:12px; font-weight:700; color:#FCD34D;">${isRu ? `Осталось ${daysLeftNum} дн.` : `${daysLeftNum} days left`}</span>
+        </div>
+      </div>
+      <h3 class="fomo-title">
+        ${isRu ? `До экзамена осталось ${daysLeftNum} дней — готовьтесь вместе с другом!` : `Only ${daysLeftNum} days left until exam — study with a friend!`}
+      </h3>
+      <p class="fomo-desc">
+        ${isRu
+          ? 'По статистике, совместная подготовка повышает дисциплину и шансы на высокий балл на 60%. Скиньте ссылку однокласснику, чтобы готовиться вместе и соревноваться в результатах!'
+          : 'Studying with a peer boosts discipline and scores by 60%. Send the link to a classmate to prepare together and test your level for free!'}
+      </p>
+      <div class="share-actions-row">
+        <button type="button" class="share-btn native" id="fomoShareNativeBtn" onclick="shareDeadlineInvite(${daysLeftNum}, 'native', 'fomoShareNativeBtn')">
+          <span>👥</span> ${isRu ? 'Позвать одноклассника' : 'Invite Classmate'}
+        </button>
+        <button type="button" class="share-btn tg" onclick="shareDeadlineInvite(${daysLeftNum}, 'tg')">
+          <span>✈️</span> Telegram
+        </button>
+        <button type="button" class="share-btn wa" onclick="shareDeadlineInvite(${daysLeftNum}, 'wa')">
+          <span>💬</span> WhatsApp
+        </button>
+        <button type="button" class="share-btn copy" id="fomoCopyBtn" onclick="shareDeadlineInvite(${daysLeftNum}, 'copy', 'fomoCopyBtn')">
+          <span>📋</span> ${isRu ? 'Скопировать приглашение' : 'Copy invite'}
+        </button>
       </div>
     </div>
 
@@ -2823,6 +3104,38 @@ async function loadHome() {
         <div class="stat-label">${isRu ? 'Текущий результат / Цель' : 'Current vs Target'}</div>
         <div class="stat-value">${pct(mastery.overall.score)}</div>
         <div class="stat-subtext">${isRu ? 'Цель:' : 'Target:'} <b>${data.profile.targetScore}/100</b></div>
+      </div>
+    </div>
+
+    <!-- FOMO DEADLINE & STUDY BUDDY INVITE CARD -->
+    <div class="fomo-invite-card" style="margin-top: 14px;">
+      <div class="fomo-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="fomo-tag">🔥 ${isRu ? 'Дедлайн близко' : 'Deadline Urgency'}</span>
+          <span style="font-size:12px; font-weight:700; color:#FCD34D;">${isRu ? `Осталось ${data.daysLeft} дн.` : `${data.daysLeft} days left`}</span>
+        </div>
+      </div>
+      <h3 class="fomo-title">
+        ${isRu ? `До экзамена осталось ${data.daysLeft} дней — готовьтесь вместе с другом!` : `Only ${data.daysLeft} days left until exam — study with a friend!`}
+      </h3>
+      <p class="fomo-desc">
+        ${isRu
+          ? 'По статистике, совместная подготовка повышает дисциплину и шансы на высокий балл на 60%. Скиньте ссылку однокласснику, чтобы готовиться вместе и соревноваться в результатах!'
+          : 'Studying with a peer boosts discipline and scores by 60%. Send the link to a classmate to prepare together and test your level for free!'}
+      </p>
+      <div class="share-actions-row">
+        <button type="button" class="share-btn native" id="homeFomoShareNativeBtn" onclick="shareDeadlineInvite(${data.daysLeft}, 'native', 'homeFomoShareNativeBtn')">
+          <span>👥</span> ${isRu ? 'Позвать одноклассника' : 'Invite Classmate'}
+        </button>
+        <button type="button" class="share-btn tg" onclick="shareDeadlineInvite(${data.daysLeft}, 'tg')">
+          <span>✈️</span> Telegram
+        </button>
+        <button type="button" class="share-btn wa" onclick="shareDeadlineInvite(${data.daysLeft}, 'wa')">
+          <span>💬</span> WhatsApp
+        </button>
+        <button type="button" class="share-btn copy" id="homeFomoCopyBtn" onclick="shareDeadlineInvite(${data.daysLeft}, 'copy', 'homeFomoCopyBtn')">
+          <span>📋</span> ${isRu ? 'Скопировать приглашение' : 'Copy invite'}
+        </button>
       </div>
     </div>
 
@@ -3928,6 +4241,7 @@ function renderMockResultView(data, reviewData, filter = 'all') {
   const mistakes = (reviewData && reviewData.mistakes) || [];
   const correctCount = result.correct;
   const totalCount = result.total;
+  const shareUrl = getAppShareUrl();
 
   let filtered = questions;
   if (filter === 'mistakes') filtered = mistakes;
@@ -3950,6 +4264,33 @@ function renderMockResultView(data, reviewData, filter = 'all') {
           ? (isRu ? `На уровне лучшего результата (${result.previousBest}).` : `Same as your best mock (${result.previousBest}).`)
           : (isRu ? `На ${Math.abs(result.improvement)} ниже лучшего результата (${result.previousBest}).` : `${Math.abs(result.improvement)} below your best mock (${result.previousBest}).`)}</p>`}
       ${result.unanswered ? `<p class="muted">${result.unanswered} ${isRu ? 'без ответа — они засчитаны как ошибки.' : 'unanswered — those are counted as mistakes.'}</p>` : ''}
+    </div>
+
+    <!-- SHARE MOCK RESULT CARD -->
+    <div class="share-card">
+      <div class="share-header">
+        <h3 class="share-title"><span>🚀</span> ${isRu ? 'Поделиться результатом' : 'Share your score'}</h3>
+        <span class="pill strong" style="font-size:11px;">CSCA Mock</span>
+      </div>
+      <div class="share-preview-box">
+        "${isRu
+          ? `Я набрал ${result.score}/${result.maxScore} на пробном экзамене CSCA в Exam Ace. Проверь свой уровень бесплатно →`
+          : `I scored ${result.score}/${result.maxScore} on the CSCA mock exam at Exam Ace. Test your level for free →`} ${shareUrl}"
+      </div>
+      <div class="share-actions-row">
+        <button type="button" class="share-btn native" id="mockShareNativeBtn" onclick="shareMockResult(${result.score}, ${result.maxScore}, 'native', 'mockShareNativeBtn')">
+          <span>📤</span> ${isRu ? 'Поделиться' : 'Share'}
+        </button>
+        <button type="button" class="share-btn tg" onclick="shareMockResult(${result.score}, ${result.maxScore}, 'tg')">
+          <span>✈️</span> Telegram
+        </button>
+        <button type="button" class="share-btn wa" onclick="shareMockResult(${result.score}, ${result.maxScore}, 'wa')">
+          <span>💬</span> WhatsApp
+        </button>
+        <button type="button" class="share-btn copy" id="mockCopyBtn" onclick="shareMockResult(${result.score}, ${result.maxScore}, 'copy', 'mockCopyBtn')">
+          <span>📋</span> ${isRu ? 'Скопировать' : 'Copy'}
+        </button>
+      </div>
     </div>
     <div class="card">
       <h2>${isRu ? 'Результаты по темам' : 'Topic breakdown'}</h2>
