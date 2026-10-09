@@ -115,6 +115,7 @@ class CompleteBlockPayload(BaseModel):
 class Credentials(BaseModel):
     email: str
     password: str
+    website: str | None = None
 
 
 class EmailOnly(BaseModel):
@@ -241,6 +242,8 @@ def _send_verification(email: str) -> dict:
 @app.post("/api/auth/signup")
 def signup(payload: Credentials, session: Session = Depends(get_session)) -> dict:
     """Create an account, hand it the current session, and email a code."""
+    if payload.website:
+        raise HTTPException(status_code=400, detail="Invalid submission.")
     try:
         account = users.signup(payload.email, payload.password, session.id)
     except AccountError as error:
@@ -273,6 +276,8 @@ def resend_verification(payload: EmailOnly) -> dict:
 @app.post("/api/auth/login")
 def login(payload: Credentials, response: Response, session: Session = Depends(get_session)) -> dict:
     """Log in and continue on the account's own session (PRD §7, returning user)."""
+    if payload.website:
+        raise HTTPException(status_code=400, detail="Invalid submission.")
     try:
         account = users.login(payload.email, payload.password)
     except AccountError as error:
