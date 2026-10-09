@@ -30,6 +30,27 @@ services:
       # googletagmanager.com until this has a value (app/gtag.py).
       - key: GA_MEASUREMENT_ID
         sync: false
+      # --- Registration email (app/mailer.py) --------------------------------
+      # Leave SMTP_HOST empty and the app stays in sandbox mode: the
+      # confirmation code is shown on screen and NO mail is sent. Fill in the
+      # SMTP block below to deliver real email. See .env.example for examples.
+      - key: SMTP_HOST
+        sync: false            # e.g. smtp.gmail.com (empty = sandbox)
+      - key: SMTP_PORT
+        value: "587"           # 587 = STARTTLS, 465 = implicit TLS
+      - key: SMTP_USER
+        sync: false            # mailbox/login that authenticates
+      - key: SMTP_PASSWORD
+        sync: false            # app password / SMTP secret (never commit)
+      # Sender address. Must be allowed by the SMTP provider (for Gmail it has to
+      # equal SMTP_USER). Defaults to no-reply@cscaprep.app when left empty.
+      - key: SMTP_FROM
+        sync: false
+      # Human-readable sender name shown in mail clients.
+      - key: SMTP_FROM_NAME
+        value: "CSCA Prep"
+      # SMTP_TLS defaults to true; set it to "false" only for a relay on 465
+      # (implicit TLS) or a plain local relay. Usually you do not need to touch it.
     disk:
       name: csca-prep-data
       # Must match the app's data directory: ROOT / "data" inside the image.

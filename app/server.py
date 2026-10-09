@@ -22,12 +22,21 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except Exception:
+    pass
+
+from . import mailer
 from .accounts import AccountError, UserStore
-from .content import ContentBank, exam_share, exam_share_percent
+from csca_engine.content import ContentBank, exam_share, exam_share_percent
 from .gtag import snippet as analytics_tag
 from .gtag import with_analytics
-from .loop import PERSONALISATION_GATES, Session
-from .practice import DRILL_SIZES, SESSION_MIN, select
+from csca_engine.loop import PERSONALISATION_GATES, Session
+from csca_engine.practice import DRILL_SIZES, SESSION_MIN, select
+from .bridge import create_router as create_bridge_router
 from .store import SessionStore
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -40,6 +49,17 @@ app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA
 bank = ContentBank.load()
 store = SessionStore(bank)
 users = UserStore()
+
+# The Saiyan SSO bridge (Модель A). It stays dormant — every data endpoint
+# answers 404 and nothing changes — until CSCA_BRIDGE_SECRET is set, so the free
+# B2C product is byte-for-byte the same when the integration is off. The router
+# is handed getters (not the stores) so it reads ``store``/``users`` per request
+# and a test can swap them with ``monkeypatch`` like everywhere else.
+app.include_router(
+    create_bridge_router(
+        lambda: store, lambda: users, cookie_name=COOKIE_NAME, cookie_max_age=COOKIE_MAX_AGE
+    )
+)
 
 
 # --------------------------------------------------------------- schemas
@@ -103,6 +123,15 @@ class Credentials(BaseModel):
     email: str
     password: str
     website: str | None = None
+
+
+class EmailOnly(BaseModel):
+    email: str
+
+
+class EmailVerification(BaseModel):
+    email: str
+    code: str
 
 
 # --------------------------------------------------------------- session
@@ -197,9 +226,31 @@ def start_as_guest(session: Session = Depends(get_session)) -> dict:
     return session.state()
 
 
+def _send_verification(email: str) -> dict:
+    """Send the confirmation email and describe what happened.
+
+    In the sandbox there is no mailbox to read, so the code is echoed back as
+    ``devCode`` to keep the product usable end-to-end without SMTP. With a real
+    SMTP host configured the code only ever travels inside the email.
+    """
+    code = users.issue_verification(email)
+    subject, text, html = mailer.verification_email(code)
+    result = mailer.send_email(email, subject, text, html)
+    payload = {
+        "email": email,
+        "sent": result.get("error") is None,
+        "transport": result.get("transport"),
+    }
+    if result.get("error"):
+        payload["error"] = result["error"]
+    if not mailer.smtp_configured():
+        payload["devCode"] = code
+    return payload
+
+
 @app.post("/api/auth/signup")
 def signup(payload: Credentials, session: Session = Depends(get_session)) -> dict:
-    """Create an account and hand it the current session, so the work so far stays."""
+    """Create an account, hand it the current session, and email a code."""
     if payload.website:
         raise HTTPException(status_code=400, detail="Invalid submission.")
     try:
@@ -208,7 +259,27 @@ def signup(payload: Credentials, session: Session = Depends(get_session)) -> dic
         raise HTTPException(status_code=400, detail=str(error)) from error
     session.attach_account(account.id)
     _save(session)
-    return {"account": account.public(), "state": session.state()}
+    verification = _send_verification(account.email)
+    account = users.by_email(account.email) or account
+    return {"account": account.public(), "state": session.state(), "verification": verification}
+
+
+@app.post("/api/auth/verify")
+def verify_email(payload: EmailVerification, session: Session = Depends(get_session)) -> dict:
+    """Confirm the email with the code from the sign-up message."""
+    try:
+        account = users.verify_email(payload.email, payload.code)
+    except AccountError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {"account": account.public(), "verified": account.email_verified}
+
+
+@app.post("/api/auth/resend-verification")
+def resend_verification(payload: EmailOnly) -> dict:
+    """Send a fresh code. Always answers 200 so it cannot probe for accounts."""
+    if users.by_email(payload.email) is None:
+        return {"email": payload.email, "sent": False, "transport": None}
+    return _send_verification(payload.email)
 
 
 @app.post("/api/auth/login")

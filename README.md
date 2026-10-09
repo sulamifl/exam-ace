@@ -71,6 +71,9 @@ What makes it tick:
   seat for the smallest module (PRD §11.3)
 - the product metrics of PRD §31 are a read-only CLI over those two files, and every
   number carries the sample it came from, so a rate is never read without its `n`
+- the Saiyan bridge is **off until `CSCA_BRIDGE_SECRET` is set**: a linking host can
+  then hand a student in with a signed, short-lived link and read back a compact
+  progress summary — and nothing else (`app/README.md` §API)
 
 Module map, rule details and the API reference: [`app/README.md`](app/README.md).
 
@@ -164,6 +167,70 @@ Two details that are easy to get wrong:
 `tests/test_gtag.py` pins both states: no tag without an ID, and a tag with the
 `hashchange` handler when one is set.
 
+## Saiyan link (SSO bridge)
+
+CSCA Prep can be handed a student from Saiyan's agency console and hand back a
+compact, read-only progress summary (Модель A in
+`plans/saiyan-exam-ace-synergy.md` §5). The hand-off is **off until
+`CSCA_BRIDGE_SECRET` is set**: `/api/bridge/health` then reports `false` and
+`/api/bridge/sso` and `/api/bridge/summary` answer `404`, so the free product is
+byte-for-byte what it was before.
+
+```bash
+CSCA_BRIDGE_SECRET=shared-with-saiyan python3 -m app.server
+```
+
+With the secret set, Saiyan signs a short-lived token for a student's email;
+`/api/bridge/sso?token=…` verifies it, finds or creates the account, issues the
+usual session cookie and redirects into the app, while `/api/bridge/summary`
+returns the read-only projection from `csca_engine.report`. Nothing of Saiyan's
+tenancy, RBAC or billing crosses the hop, and the student loop is untouched either
+way. The secret must be byte-identical to Saiyan's `PREP_BRIDGE_SECRET`; the code
+is `app/bridge.py`, and `tests/test_bridge.py` pins it.
+
+## Registration email (SMTP)
+
+Confirming an address is the only place the app sends mail, and `app/mailer.py`
+has two modes so the host stays configuration-free:
+
+- **Sandbox (default).** While `SMTP_HOST` is empty nothing is sent over the
+  network: the message is captured in an in-memory outbox and the confirmation
+  code is shown right on the sign-up screen. Registration can be tested with no
+  mail account at all, and this is what the test suite exercises.
+- **SMTP.** With `SMTP_HOST` set the message really leaves the process through
+  `smtplib`.
+
+A failed send never breaks the request (`send_email()` records the error on the
+message and returns), so a misconfigured relay can never make sign-up fail.
+
+The app does **not** read a `.env` file — there is no `python-dotenv`; it reads
+real OS environment variables. [`.env.example`](.env.example) is a template you
+can copy to `.env`, fill in and `source` before starting:
+
+```bash
+cp .env.example .env          # then edit .env
+set -a && . ./.env && set +a  # export the values into the shell
+python3 -m app.server
+```
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SMTP_HOST` | _(empty)_ | SMTP server; empty keeps sandbox mode. e.g. `smtp.gmail.com` |
+| `SMTP_PORT` | `587` | `587` = STARTTLS, `465` = implicit TLS |
+| `SMTP_USER` | _(empty)_ | login that authenticates against the server |
+| `SMTP_PASSWORD` | _(empty)_ | password / app password for that login |
+| `SMTP_TLS` | `true` | `starttls()` before login; set `false` for port 465 or a local relay |
+| `SMTP_FROM` | `no-reply@cscaprep.app` | sender address (many providers require it to equal `SMTP_USER`) |
+| `SMTP_FROM_NAME` | `CSCA Prep` | sender display name |
+
+Gmail note: enable 2-Step Verification and create an **App Password**
+(Google Account → Security → App passwords); your normal Google password will
+not work, and `SMTP_FROM` must equal `SMTP_USER`.
+
+On Render the SMTP keys are already declared in `render.yaml`; fill them in the
+Blueprint's env screen (the ones marked `sync: false`). While `SMTP_HOST` is
+empty the deployed app stays in sandbox mode.
+
 ## Deployment
 
 The app runs on Render from a Blueprint: `render.yaml` builds `Dockerfile` and
@@ -178,6 +245,13 @@ rather than rows in a database.
    back to itself.
 4. Optional: set `GA_MEASUREMENT_ID` to the GA4 stream ID (`G-XXXXXXXXXX`) to switch
    analytics on. While it is empty the page carries no tracker at all.
+5. Optional: set the `SMTP_*` keys to deliver the registration confirmation email
+   (see *Registration email (SMTP)*). While `SMTP_HOST` is empty the app stays in
+   sandbox mode and shows the code on screen instead.
+6. Optional: set `CSCA_BRIDGE_SECRET` to switch the Saiyan SSO bridge on (Model A,
+   `plans/saiyan-exam-ace-synergy.md` §5) — the *same* value as Saiyan's
+   `PREP_BRIDGE_SECRET`. While it is empty the three `/api/bridge/*` routes stay
+   dark and the product is exactly as it was before.
 
 What matters about the image:
 

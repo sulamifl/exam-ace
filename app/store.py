@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .content import ROOT, ContentBank
-from .loop import Session
+from csca_engine.content import ROOT, ContentBank
+from csca_engine.loop import Session
 
 DEFAULT_DIR = ROOT / "data" / "sessions"
 

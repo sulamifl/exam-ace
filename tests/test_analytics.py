@@ -7,11 +7,12 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import analytics, server
-from app.loop import Session
-from app.mastery import Attempt
+from app import server
 from app.store import SessionStore
-from app.mocks import find, questions
+from csca_engine import analytics
+from csca_engine.loop import Session
+from csca_engine.mastery import Attempt
+from csca_engine.mocks import find, questions
 
 
 @pytest.fixture

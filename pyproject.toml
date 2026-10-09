@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "csca-engine"
+version = "0.1.0"
+description = "Deterministic CSCA-prep learning engine (mastery, practice, roadmap, daily plan, mistake loop) as a standalone library."
+readme = "csca_engine/README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+# The application layer that still ships in this repository (app/*).
+app = ["fastapi>=0.115", "uvicorn>=0.30"]
+test = ["pytest>=8.0", "httpx>=0.27"]
+
+[tool.setuptools]
+# Only the pure engine is installable as a library; app/ stays a host.
+packages = ["csca_engine"]
+
+[tool.setuptools.package-data]
+csca_engine = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

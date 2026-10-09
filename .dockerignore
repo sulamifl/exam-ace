@@ -1,5 +1,6 @@
 # Build context for the production image. Everything here is either local-only
-# or served from somewhere else; the image needs app/ and content/ only.
+# or served from somewhere else; the image needs csca_engine/, app/ and
+# content/ only.
 
 # Version control and local tooling
 .git

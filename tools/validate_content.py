@@ -55,7 +55,7 @@ CONTENT_DIR = ROOT / "content"
 # (ТЗ §3), so the check below cannot drift from what a student actually sees.
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from app.content import solution_steps  # noqa: E402  (needs ROOT on sys.path)
+from csca_engine.content import solution_steps  # noqa: E402  (needs ROOT on sys.path)
 
 REQUIRED_FIELDS = [
     "id",

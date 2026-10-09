@@ -18,5 +18,8 @@ CSCA*.pdf
 # Local student sessions written by app/store.py
 data/
 
+# Local environment with secrets (SMTP passwords etc). Commit .env.example only.
+.env
+
 # Nested clones or folders
 exam-ace/

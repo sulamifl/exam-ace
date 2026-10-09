@@ -6,7 +6,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 
 data = json.load(open(ROOT / 'app/web/translations_ru.json', encoding='utf-8'))
 questions = data['questions']
-from app.content import ContentBank
+from csca_engine.content import ContentBank
 bank = ContentBank.load()
 
 issues = []

@@ -13,11 +13,12 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import mocks, server
+from app import mailer, server
 from app.accounts import AccountError, UserStore, verify_password
-from app.content import ContentBank
-from app.loop import Session
 from app.store import SessionStore
+from csca_engine import mocks
+from csca_engine.content import ContentBank
+from csca_engine.loop import Session
 
 EMAIL = "student@example.com"
 PASSWORD = "correct-horse-battery"
@@ -87,14 +88,16 @@ def test_the_session_is_kept_on_the_account(tmp_path):
 
 
 def test_the_public_account_is_identity_only(tmp_path):
-    """The API shape of an account: the email and when it was created, nothing else (ТЗ §4)."""
+    """The API shape of an account: email, created-at and whether the address is
+    confirmed — never the password material, the code or the session id (ТЗ §4)."""
     store = UserStore(tmp_path / "users.json")
     account = store.signup(EMAIL, PASSWORD, "session-a")
 
     public = account.public()
     assert public["email"] == EMAIL
     assert public["memberSince"] == account.created_at
-    assert set(public) == {"email", "memberSince"}
+    assert public["emailVerified"] is False
+    assert set(public) == {"email", "memberSince", "emailVerified"}
 
 
 def test_a_new_session_has_no_account():
@@ -118,7 +121,7 @@ def test_signup_keeps_the_work_already_done(client):
 
     signed_up = client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD}).json()
     assert signed_up["account"]["email"] == EMAIL
-    assert set(signed_up["account"]) == {"email", "memberSince"}
+    assert set(signed_up["account"]) == {"email", "memberSince", "emailVerified"}
 
     state = client.get("/api/state").json()
     assert state["account"]["email"] == EMAIL
@@ -158,6 +161,64 @@ def test_logout_returns_the_student_to_the_landing_screen(client):
     assert state["account"] is None
     # the account itself is untouched
     assert client.post("/api/auth/login", json={"email": EMAIL, "password": PASSWORD}).status_code == 200
+
+
+def test_signup_sends_a_confirmation_email(client):
+    """PRD §6: a new account gets a confirmation code by email.
+
+    The sandbox outbox stands in for the mailbox, so the test can assert exactly
+    what would have left the process (bug: no message was ever sent).
+    """
+    mailer.clear_outbox()
+    signed_up = client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD}).json()
+
+    verification = signed_up["verification"]
+    assert verification["email"] == EMAIL
+    assert verification["sent"] is True
+    assert verification["transport"] == "sandbox"
+    assert len(verification["devCode"]) == 6
+
+    messages = mailer.outbox()
+    assert len(messages) == 1
+    message = messages[-1]
+    assert message["to"] == EMAIL
+    assert message["transport"] == "sandbox"
+    assert verification["devCode"] in message["text"]
+    assert verification["devCode"] in (message["html"] or "")
+
+
+def test_the_confirmation_code_verifies_the_account(client):
+    signed_up = client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD}).json()
+    assert signed_up["account"]["emailVerified"] is False
+    code = signed_up["verification"]["devCode"]
+
+    wrong = client.post("/api/auth/verify", json={"email": EMAIL, "code": "000000"})
+    assert wrong.status_code == 400
+
+    ok = client.post("/api/auth/verify", json={"email": EMAIL, "code": code}).json()
+    assert ok["verified"] is True
+    assert ok["account"]["emailVerified"] is True
+
+
+def test_resend_verification_issues_a_fresh_code(client):
+    first = client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD}).json()
+    resent = client.post("/api/auth/resend-verification", json={"email": EMAIL}).json()
+    assert resent["sent"] is True
+    assert resent["devCode"] != first["verification"]["devCode"]
+    # an unknown address is answered 200 so the endpoint cannot probe for accounts
+    unknown = client.post("/api/auth/resend-verification", json={"email": "nobody@example.com"})
+    assert unknown.status_code == 200
+    assert unknown.json()["sent"] is False
+
+
+def test_the_target_score_survives_onboarding(client):
+    """The chosen target is stored verbatim (bug: it always read back as 75)."""
+    client.post("/api/session/guest")
+    client.post("/api/onboarding", json=onboarding_payload(target=100))
+    assert client.get("/api/state").json()["profile"]["targetScore"] == 100
+    # a second onboarding keeps the newer target, not a default
+    client.post("/api/onboarding", json=onboarding_payload(target=100))
+    assert client.get("/api/state").json()["profile"]["targetScore"] == 100
 
 
 def test_analytics_explains_the_mistakes_for_everyone(client):
