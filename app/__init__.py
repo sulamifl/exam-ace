@@ -1,27 +1,26 @@
-"""CSCA Prep application core.
+"""CSCA Prep application — the thin host around the ``csca_engine`` library.
+
+The learning rules (content, profile, mastery, mistakes, practice, diagnostic,
+roadmap, planner, mocks, analytics, loop) live in the standalone package
+``csca_engine`` (see ``csca_engine/README.md``). This package keeps only what a
+*host* owns: accounts, JSON session persistence, the metrics CLI, the FastAPI
+transport and the mobile-first UI.
 
 Modules:
 
-* ``content``    — read-only index over ``content/*.json``
-* ``profile``    — onboarding inputs (PRD §8)
-* ``mastery``    — topic/skill mastery (PRD §17)
-* ``mistakes``   — mistake classification and feedback (PRD §13, §14)
-* ``practice``   — deterministic question selection (PRD §11, §16, §27)
-* ``diagnostic`` — diagnostic results (PRD §9)
-* ``roadmap``    — personal roadmap (PRD §18)
-* ``planner``    — daily plan and missed-day logic (PRD §19, §28)
-* ``mocks``      — mock papers, grading and review (PRD §12)
-* ``analytics``  — progress analytics (PRD §21)
-* ``loop``       — the mistake-loop session state machine (PRD §13, §38)
-* ``accounts``   — accounts kept in one JSON file, passwords hashed (PRD §6, §26).
+* ``accounts`` — accounts kept in one JSON file, passwords hashed (PRD §6, §26).
   There is no plan, no paywall and no payment code anywhere in the package
   (ТЗ §4); an account exists so progress survives a new browser and so the two
   personal pages of ТЗ §7.5 have an owner
-* ``metrics``    — the product metrics report of PRD §31 (CLI: ``python3 -m app.metrics``)
-* ``store``      — JSON session persistence
-* ``server``     — FastAPI app + mobile-first UI
+* ``metrics``  — the product metrics report of PRD §31 (CLI: ``python3 -m app.metrics``)
+* ``store``    — JSON session persistence
+* ``gtag``     — optional Google Analytics tag injection
+* ``server``   — FastAPI app + mobile-first UI
+
+The engine is re-exported here for convenience (``from app import ContentBank``
+keeps working), but new code should import ``csca_engine`` directly.
 """
 
-from .content import ContentBank
+from csca_engine.content import ContentBank
 
 __all__ = ["ContentBank"]

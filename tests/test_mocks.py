@@ -7,12 +7,13 @@ from datetime import date, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from app import mocks, server
+from app import server
 from app.accounts import UserStore
-from app.loop import Session
-from app.mistakes import classify
-from app.planner import pending_mistakes
 from app.store import SessionStore
+from csca_engine import mocks
+from csca_engine.loop import Session
+from csca_engine.mistakes import classify
+from csca_engine.planner import pending_mistakes
 
 
 @pytest.fixture

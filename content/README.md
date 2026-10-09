@@ -157,12 +157,12 @@ Aligned with `PRD.md` §14:
 
 | File                    | Contents | Count |
 |-------------------------|----------|-------|
-| `diagnostic.json`       | Adaptive diagnostic (target level + weak/strong topics) | 28 |
-| `practice.json`         | Targeted practice bank, tagged by topic & skill | 77 |
+| `diagnostic.json`       | Adaptive diagnostic (target level + weak/strong topics) | 48 |
+| `practice.json`         | Targeted practice bank, tagged by topic & skill | 93 |
 | `mock-test-1.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-2.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-3.json`      | Full mock, exam-realistic structure | 48 |
-| `micro-lessons.json`    | 30-90 s remedial lessons, one per skill | 66 lessons |
+| `micro-lessons.json`    | 30-90 s remedial lessons, one per skill | 71 lessons |
 
 ### Exam blueprint used by mocks
 
@@ -254,6 +254,6 @@ in the taxonomy of section 4 must be carried by at least one question, so a
 module can no longer look finished in the blueprint while a whole subtopic —
 the normal distribution, for instance — has no item behind it.
 
-Current split: 8 lessons for Sets and Inequalities, 24 for Functions, 25 for
-Geometry and Algebra, 9 for Probability and Statistics — 66 in total, one per
+Current split: 8 lessons for Sets and Inequalities, 24 for Functions, 30 for
+Geometry and Algebra, 9 for Probability and Statistics — 71 in total, one per
 distinct skill of the diagnostic, the three mocks and the practice bank.

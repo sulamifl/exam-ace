@@ -13,9 +13,9 @@ import re
 from datetime import date, timedelta
 from pathlib import Path
 
-from app.content import ContentBank, solution_steps
-from app.loop import Session
-from app.mistakes import Classification, feedback
+from csca_engine.content import ContentBank, solution_steps
+from csca_engine.loop import Session
+from csca_engine.mistakes import Classification, feedback
 
 
 def onboarding_payload(days: int = 30, target: int = 85, minutes: int = 30) -> dict:

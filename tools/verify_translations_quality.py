@@ -21,7 +21,7 @@ empty_l = [lid for lid, l in lessons.items() if not l.get('title') or not l.get(
 print(f"Lessons with empty fields: {len(empty_l)}")
 
 mismatched_options = []
-from app.content import ContentBank
+from csca_engine.content import ContentBank
 bank = ContentBank.load()
 raw_questions = bank.questions
 for qid, q in questions.items():

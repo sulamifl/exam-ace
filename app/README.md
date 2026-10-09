@@ -28,23 +28,35 @@ There is still no database and no third-party identity provider.
 
 ## Module map
 
+The rules live in the standalone library [`../csca_engine/`](../csca_engine/README.md)
+(importable as `csca_engine`). This `app/` is the thin host: transport,
+persistence and the UI.
+
+**Engine — `csca_engine/` (pure: no FastAPI, no database, no filesystem):**
+
 | Module | Responsibility | PRD |
 |---|---|---|
-| [`content.py`](content.py) | Read-only index over `content/*.json`: questions, micro-lessons, twins, exam-weight | §11, §16 |
-| [`profile.py`](profile.py) | The four onboarding inputs, validated | §8 |
-| [`mastery.py`](mastery.py) | Topic/skill mastery, weak · developing · strong | §17 |
-| [`mistakes.py`](mistakes.py) | Mistake classification rules and answer feedback | §13, §14 |
-| [`practice.py`](practice.py) | Deterministic question selection by priority | §11, §27 |
-| [`mocks.py`](mocks.py) | Full-length papers: assembly, scoring, per-question review | §12 |
-| [`diagnostic.py`](diagnostic.py) | Diagnostic scoring, gap to target, intensity | §9 |
-| [`roadmap.py`](roadmap.py) | Week-by-week roadmap weighted by weakness and exam weight | §18 |
-| [`analytics.py`](analytics.py) | "Am I improving?" trend, weak spots, mock history, recent mistakes | §21 |
-| [`planner.py`](planner.py) | Daily plan blocks and missed-day recalculation | §19, §28 |
+| [`content.py`](../csca_engine/content.py) | Read-only index over `content/*.json`: questions, micro-lessons, twins, exam-weight | §11, §16 |
+| [`profile.py`](../csca_engine/profile.py) | The four onboarding inputs, validated | §8 |
+| [`mastery.py`](../csca_engine/mastery.py) | Topic/skill mastery, weak · developing · strong | §17 |
+| [`mistakes.py`](../csca_engine/mistakes.py) | Mistake classification rules and answer feedback | §13, §14 |
+| [`practice.py`](../csca_engine/practice.py) | Deterministic question selection by priority | §11, §27 |
+| [`mocks.py`](../csca_engine/mocks.py) | Full-length papers: assembly, scoring, per-question review | §12 |
+| [`diagnostic.py`](../csca_engine/diagnostic.py) | Diagnostic scoring, gap to target, intensity | §9 |
+| [`roadmap.py`](../csca_engine/roadmap.py) | Week-by-week roadmap weighted by weakness and exam weight | §18 |
+| [`analytics.py`](../csca_engine/analytics.py) | "Am I improving?" trend, weak spots, mock history, recent mistakes | §21 |
+| [`planner.py`](../csca_engine/planner.py) | Daily plan blocks and missed-day recalculation | §19, §28 |
+| [`loop.py`](../csca_engine/loop.py) | Session state machine tying it all together | §13, §38 |
+
+**Host — `app/` (transport, persistence, UI):**
+
+| Module | Responsibility | PRD |
+|---|---|---|
 | [`accounts.py`](accounts.py) | Accounts: signup, login, salted PBKDF2 passwords — progress across browsers | §6, §7 |
 | [`metrics.py`](metrics.py) | Product metrics: the three groups of §31, read from the local store | §31 |
-| [`loop.py`](loop.py) | Session state machine tying it all together | §13, §38 |
 | [`store.py`](store.py) | JSON persistence of sessions | §37 |
 | [`server.py`](server.py) | FastAPI routes + serving the UI | §25 |
+| [`bridge.py`](bridge.py) | SSO bridge to Saiyan (Модель A): token verify, hand-off, read-only summary — off unless `CSCA_BRIDGE_SECRET` | plan §5 |
 | [`web/index.html`](web/index.html) | Mobile-first single-page UI: landing, onboarding, loop, account | §21 |
 
 ## How the rules work
@@ -151,6 +163,9 @@ skips it; a server-side job would say the same thing a minute later.
   the CLI.
 * [`tests/test_api.py`](../tests/test_api.py) — the HTTP path the UI walks,
   including validation, cookie-based resume and missed-day persistence.
+* [`tests/test_bridge.py`](../tests/test_bridge.py) — the Saiyan hand-off: token
+  sign/verify (a shared golden vector, expiry and tamper rejection) and both
+  bridge endpoints, with the secret set and unset.
 
 ## API
 
@@ -180,12 +195,35 @@ skips it; a server-side job would say the same thing a minute later.
 | GET | `/api/mastery` | Topic/skill mastery + progress counters |
 | GET | `/api/analytics` | Trend, mock scores, weak spots, recent mistakes |
 | GET | `/api/roadmap` | Week-by-week roadmap — `403` / `409` gated (ТЗ §7.5) |
+| GET | `/api/bridge/health` | `{"enabled": …}` — whether the Saiyan bridge secret is set (unset → `404` on the two below) |
+| GET | `/api/bridge/sso` | Verify a Saiyan token, find-or-create the account, set the session cookie and `303` into the app |
+| GET | `/api/bridge/summary` | Bearer-token read-back: `{linked, email, summary?}` for a Saiyan CRM case card |
+| GET | `/api/bridge/health` | whether the Saiyan SSO bridge is enabled (`{"enabled": …}`) |
+| GET | `/api/bridge/sso?token=…` | verify a hand-off token, find-or-create the account, set the session cookie, `303` into the app |
+| GET | `/api/bridge/summary` | read-only progress projection for the bearer token's email |
 
 The two personal pages are the only gated endpoints: `/api/plan` and
 `/api/roadmap` answer `403` when there is no account and `409` when the account
 has no answers yet, each with a `detail` sentence the UI renders (PRD §18). Every
 other endpoint, including the full mock library and the mistake history, stays
 open to guests.
+
+### Saiyan SSO bridge (Model A)
+
+CSCA Prep stays a separate, **free** product: Saiyan's agency console only
+**links** to it and reads back a compact progress summary, so nothing of Saiyan's
+tenancy, RBAC or billing appears here ([`bridge.py`](bridge.py:1), see
+`plans/saiyan-exam-ace-synergy.md` §5). The bridge is **off until
+`CSCA_BRIDGE_SECRET` is set** — the two data routes then answer `404`, exactly as
+if they did not exist, and the student loop is untouched. Tokens are
+`base64url(payload).base64url(hmac_sha256(secret, segment))` over a
+`{"email","iat","exp"}` payload: standard library only, expiry enforced, no new
+dependency. The wire format is pinned byte-for-byte against Saiyan's
+[`prep.py`](../../saiyan/src/domains/crm/prep.py:1) by a shared golden vector in
+both test suites. `/sso` exchanges no password — it verifies the token and issues
+the normal session cookie; `/summary` answers `{"linked": false, "email": …}`
+until the student has answered anything, then the same readiness/mastery numbers
+the Progress screen shows.
 
 `/api/state` and `/api/mocks` carry a `draft` summary (`answered`,
 `secondsLeft`, `expired`) so the home card and the library can offer Resume.
@@ -195,6 +233,18 @@ Any response may carry `X-Session-Note: expired` when the cookie pointed at a
 session file that no longer exists, so the page can offer to start over instead
 of pretending the work is still there: the note turns into a banner with a
 **Start over** action that reopens onboarding, rather than a silently empty screen.
+
+**Saiyan bridge (Модель A).** The three `/api/bridge/*` routes are the one surface
+built for another host — Saiyan's agency console, see
+`plans/saiyan-exam-ace-synergy.md` §5. They are **off by default**: with
+`CSCA_BRIDGE_SECRET` unset, `/api/bridge/health` reports `{"enabled": false}` and
+`/sso` / `/summary` answer `404`, so the free product is exactly what it was
+before. The token is `base64url({email,iat,exp}).base64url(hmac_sha256(secret, …))`
+— standard library only — verified with `hmac.compare_digest` and an enforced
+expiry; `/sso` then hands the visitor a normal session cookie, and nothing of
+Saiyan's tenancy, RBAC or billing crosses the hop. [`tests/test_bridge.py`](../tests/test_bridge.py)
+pins the sign/verify round-trip, a shared golden vector, expiry and tamper
+rejection, and both endpoints with the secret set and unset.
 
 ## Not built yet
 

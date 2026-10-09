@@ -3,7 +3,7 @@
   "title": "CSCA Mathematics — Micro-lessons",
   "description": "One 30-90 second lesson per skill in the question bank. The mistake loop (PRD §13) looks a lesson up by the skill of the question the student answered incorrectly, so the mapping stays deterministic and easy to inspect.",
   "subject": "mathematics",
-  "lessonCount": 66,
+  "lessonCount": 71,
   "lessons": [
     {
       "id": "ml-analyse_ellipse_properties",
@@ -73,7 +73,7 @@
       "trap": "Using cos 2α = 2cos α, which is not an identity.",
       "rememberThis": "cos 2α has three equivalent forms: pick the one that matches the data.",
       "durationSeconds": 60,
-      "exampleQuestionIds": ["pr-fn-008", "diag-014"]
+      "exampleQuestionIds": ["pr-fn-008", "diag-june26-014"]
     },
     {
       "id": "ml-apply_half_angle",
@@ -87,7 +87,7 @@
       "trap": "Ignoring the ± and taking the positive root automatically.",
       "rememberThis": "The quadrant decides the sign of the half angle.",
       "durationSeconds": 70,
-      "exampleQuestionIds": ["pr-fn-009", "diag-015"]
+      "exampleQuestionIds": ["pr-fn-009", "diag-june26-015"]
     },
     {
       "id": "ml-apply_inequality_properties",
@@ -157,7 +157,7 @@
       "trap": "Using n instead of n − 1 steps.",
       "rememberThis": "The first term counts as step zero.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["pr-fn-017", "diag-010"]
+      "exampleQuestionIds": ["pr-fn-017", "diag-june26-010"]
     },
     {
       "id": "ml-compare_function_equality",
@@ -241,7 +241,7 @@
       "trap": "Subtracting coordinates in the wrong order inside a square, or forgetting the square root.",
       "rememberThis": "Square the differences, add them, take the root.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["pr-geo-002", "diag-018"]
+      "exampleQuestionIds": ["pr-geo-002", "diag-june26-018"]
     },
     {
       "id": "ml-compute_dot_product",
@@ -297,7 +297,7 @@
       "trap": "Using the ellipse rule e = c/a < 1.",
       "rememberThis": "Hyperbola adds, and its eccentricity is greater than 1.",
       "durationSeconds": 60,
-      "exampleQuestionIds": ["pr-geo-016", "diag-023"]
+      "exampleQuestionIds": ["pr-geo-016", "diag-june26-023"]
     },
     {
       "id": "ml-compute_intersection_and_union",
@@ -311,7 +311,7 @@
       "trap": "Writing two separate pieces when the intervals already overlap.",
       "rememberThis": "Draw the number line before answering.",
       "durationSeconds": 55,
-      "exampleQuestionIds": ["pr-sets-007", "diag-002"]
+      "exampleQuestionIds": ["pr-sets-007", "diag-june26-002"]
     },
     {
       "id": "ml-compute_mean",
@@ -353,7 +353,7 @@
       "trap": "Forgetting to subtract the overlap and double counting it.",
       "rememberThis": "Add, then subtract the intersection a single time.",
       "durationSeconds": 60,
-      "exampleQuestionIds": ["diag-028", "pr-prob-005", "pr-prob-006"]
+      "exampleQuestionIds": ["diag-june26-028", "pr-prob-005", "pr-prob-006"]
     },
     {
       "id": "ml-compute_slope",
@@ -367,7 +367,7 @@
       "trap": "Inverting the fraction and dividing the x-difference by the y-difference.",
       "rememberThis": "Rise over run.",
       "durationSeconds": 45,
-      "exampleQuestionIds": ["pr-geo-004", "diag-017"]
+      "exampleQuestionIds": ["pr-geo-004", "diag-june26-017"]
     },
     {
       "id": "ml-compute_spatial_distance",
@@ -437,7 +437,7 @@
       "trap": "Guessing parity from the picture instead of substituting −x.",
       "rememberThis": "Substitute −x, never judge by sight.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["pr-fn-002", "diag-006"]
+      "exampleQuestionIds": ["pr-fn-002", "diag-june26-006"]
     },
     {
       "id": "ml-evaluate_logarithms",
@@ -451,7 +451,7 @@
       "trap": "Adding the arguments instead of the resulting values.",
       "rememberThis": "Rewrite the argument as a power of the base.",
       "durationSeconds": 55,
-      "exampleQuestionIds": ["pr-fn-012", "diag-009"]
+      "exampleQuestionIds": ["pr-fn-012", "diag-june26-009"]
     },
     {
       "id": "ml-evaluate_recursive_sequence",
@@ -479,7 +479,7 @@
       "trap": "Dropping the sign that the quadrant imposes.",
       "rememberThis": "Find the reference angle, then apply the quadrant sign.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["pr-fn-005", "diag-012"]
+      "exampleQuestionIds": ["pr-fn-005", "diag-june26-012"]
     },
     {
       "id": "ml-find_angle_of_inclination",
@@ -521,7 +521,7 @@
       "trap": "Forgetting the denominator restriction and keeping the excluded point.",
       "rememberThis": "List the restrictions one by one, then intersect them.",
       "durationSeconds": 55,
-      "exampleQuestionIds": ["pr-fn-001", "diag-005"]
+      "exampleQuestionIds": ["pr-fn-001", "diag-june26-005"]
     },
     {
       "id": "ml-find_hyperbola_foci",
@@ -549,7 +549,7 @@
       "trap": "Equating and then dropping one coordinate.",
       "rememberThis": "Equate, solve for one variable, then substitute.",
       "durationSeconds": 55,
-      "exampleQuestionIds": ["diag-020", "m1-024"]
+      "exampleQuestionIds": ["diag-june26-020", "m1-024"]
     },
     {
       "id": "ml-find_inverse_function",
@@ -563,7 +563,7 @@
       "trap": "Forgetting to swap the variables before solving.",
       "rememberThis": "Swap, then solve.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["pr-fn-003", "diag-007"]
+      "exampleQuestionIds": ["pr-fn-003", "diag-june26-007"]
     },
     {
       "id": "ml-find_parabola_directrix",
@@ -591,7 +591,7 @@
       "trap": "Reading p = 8 as the focus.",
       "rememberThis": "Halve the coefficient that stands next to x.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["diag-021", "m3-036"]
+      "exampleQuestionIds": ["diag-june26-021", "m3-036"]
     },
     {
       "id": "ml-find_sequence_general_term",
@@ -619,7 +619,7 @@
       "trap": "Subtracting the terms instead of dividing them.",
       "rememberThis": "Ratio means division of neighbours.",
       "durationSeconds": 45,
-      "exampleQuestionIds": ["pr-fn-020", "diag-011"]
+      "exampleQuestionIds": ["pr-fn-020", "diag-june26-011"]
     },
     {
       "id": "ml-identify_monotonic_function",
@@ -647,7 +647,7 @@
       "trap": "Calling √2 rational because it can be written as a fraction.",
       "rememberThis": "Climb the ladder: every natural number is also an integer, rational and real.",
       "durationSeconds": 45,
-      "exampleQuestionIds": ["diag-001"]
+      "exampleQuestionIds": ["diag-june26-001"]
     },
     {
       "id": "ml-identify_quadrant",
@@ -661,7 +661,7 @@
       "trap": "Mixing up the order and placing (−3, 5) in the fourth quadrant.",
       "rememberThis": "Counter-clockwise from (+, +): II, III, IV.",
       "durationSeconds": 40,
-      "exampleQuestionIds": ["diag-016"]
+      "exampleQuestionIds": ["diag-june26-016"]
     },
     {
       "id": "ml-intersect_intervals",
@@ -689,7 +689,7 @@
       "trap": "Using i² = +1 and adding the last term with the wrong sign.",
       "rememberThis": "Collect the real terms and use i² = −1.",
       "durationSeconds": 55,
-      "exampleQuestionIds": ["pr-geo-020", "diag-025"]
+      "exampleQuestionIds": ["pr-geo-020", "diag-june26-025"]
     },
     {
       "id": "ml-perform_vector_operations",
@@ -703,7 +703,7 @@
       "trap": "Mixing the first component with the second.",
       "rememberThis": "Component by component, always.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["pr-geo-018", "diag-024"]
+      "exampleQuestionIds": ["pr-geo-018", "diag-june26-024"]
     },
     {
       "id": "ml-represent_set_from_condition",
@@ -759,7 +759,7 @@
       "trap": "Multiplying both sides by the denominator without knowing its sign.",
       "rememberThis": "Never cross-multiply an inequality: build a sign chart.",
       "durationSeconds": 65,
-      "exampleQuestionIds": ["pr-sets-004", "diag-004"]
+      "exampleQuestionIds": ["pr-sets-004", "diag-june26-004"]
     },
     {
       "id": "ml-trig_value_given_quadrant",
@@ -773,7 +773,7 @@
       "trap": "Choosing the wrong sign for the second ratio.",
       "rememberThis": "Identity for the size, quadrant for the sign.",
       "durationSeconds": 60,
-      "exampleQuestionIds": ["pr-fn-006", "diag-013"]
+      "exampleQuestionIds": ["pr-fn-006", "diag-june26-013"]
     },
     {
       "id": "ml-use_axis_condition",
@@ -801,7 +801,7 @@
       "trap": "Writing plus the centre or forgetting to square the radius.",
       "rememberThis": "Minus the centre, radius squared.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["pr-geo-006", "diag-019"]
+      "exampleQuestionIds": ["pr-geo-006", "diag-june26-019"]
     },
     {
       "id": "ml-write_ellipse_equation",
@@ -928,6 +928,76 @@
       "rememberThis": "Standardise before comparing — raw gaps across different tests mislead.",
       "durationSeconds": 65,
       "exampleQuestionIds": ["pr-prob-017", "pr-prob-018"]
+    },
+    {
+      "id": "ml-add_subtract_complex_numbers",
+      "skill": "add_subtract_complex_numbers",
+      "topic": "Geometry and Algebra",
+      "concept": "Adding, subtracting and comparing complex numbers",
+      "title": "Adding and subtracting complex numbers",
+      "keyIdea": "Keep the real parts and the imaginary parts in two separate columns.",
+      "formula": "(a + bi) ± (c + di) = (a ± c) + (b ± d)i, and a + bi = c + di means a = c and b = d",
+      "example": "(3 + 5i) + (4 − 2i) = 7 + 3i, and (x + 2) + (3y − 1)i = 5 + 8i gives x = 3 and y = 3.",
+      "trap": "Mixing the two columns, for example adding 5i to the real part 3.",
+      "rememberThis": "Real with real, imaginary with imaginary.",
+      "durationSeconds": 60,
+      "exampleQuestionIds": ["pr-geo-025", "pr-geo-026"]
+    },
+    {
+      "id": "ml-divide_complex_numbers",
+      "skill": "divide_complex_numbers",
+      "topic": "Geometry and Algebra",
+      "concept": "Dividing complex numbers",
+      "title": "Dividing complex numbers",
+      "keyIdea": "Clear the imaginary part out of the denominator with its conjugate.",
+      "formula": "(a + bi) / (c + di) = (a + bi)(c − di) / (c² + d²)",
+      "example": "(2 + 11i) / (3 + 4i) = (50 + 25i) / 25 = 2 + i.",
+      "trap": "Dividing the parts separately, or stopping before dividing by c² + d².",
+      "rememberThis": "Multiply above and below by the conjugate of the denominator.",
+      "durationSeconds": 75,
+      "exampleQuestionIds": ["pr-geo-027", "pr-geo-028"]
+    },
+    {
+      "id": "ml-conjugate_complex_number",
+      "skill": "conjugate_complex_number",
+      "topic": "Geometry and Algebra",
+      "concept": "The conjugate of a complex number",
+      "title": "Conjugates and the product z · z̄",
+      "keyIdea": "The conjugate flips only the sign of the imaginary part.",
+      "formula": "z = a + bi gives z̄ = a − bi, and z · z̄ = a² + b²",
+      "example": "For z = 4 − 3i we get z̄ = 4 + 3i and z · z̄ = 16 + 9 = 25.",
+      "trap": "Changing the sign of the real part, or writing a² − b² instead of a² + b².",
+      "rememberThis": "Only the imaginary part changes sign, and the product is a sum of squares.",
+      "durationSeconds": 55,
+      "exampleQuestionIds": ["pr-geo-029", "pr-geo-030"]
+    },
+    {
+      "id": "ml-powers_of_i",
+      "skill": "powers_of_i",
+      "topic": "Geometry and Algebra",
+      "concept": "Powers of the imaginary unit",
+      "title": "Powers of i",
+      "keyIdea": "The powers of i repeat in a cycle of four.",
+      "formula": "i¹ = i, i² = −1, i³ = −i, i⁴ = 1, so i^(n + 4) = iⁿ",
+      "example": "i¹⁰ = i² = −1 because 10 = 4 · 2 + 2, and i + i² + i³ + i⁴ = 0.",
+      "trap": "Using a cycle shorter than four, or not reducing the exponent modulo 4.",
+      "rememberThis": "Reduce the exponent modulo 4 before evaluating.",
+      "durationSeconds": 60,
+      "exampleQuestionIds": ["pr-geo-031", "pr-geo-032"]
+    },
+    {
+      "id": "ml-solve_quadratic_with_complex_roots",
+      "skill": "solve_quadratic_with_complex_roots",
+      "topic": "Geometry and Algebra",
+      "concept": "Quadratic equations with complex roots",
+      "title": "Quadratic equations with complex roots",
+      "keyIdea": "A negative discriminant gives a pair of conjugate complex roots.",
+      "formula": "x = (−b ± i√(−D)) / (2a) when D = b² − 4ac < 0",
+      "example": "x² − 2x + 5 = 0 has D = −16, so x = (2 ± 4i) / 2 = 1 ± 2i.",
+      "trap": "Answering that there are no solutions, or dropping the division by 2a.",
+      "rememberThis": "The square root of a negative number becomes i times a positive root.",
+      "durationSeconds": 80,
+      "exampleQuestionIds": ["pr-geo-033", "pr-geo-034"]
     }
   ]
 }

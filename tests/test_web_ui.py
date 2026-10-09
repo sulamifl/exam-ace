@@ -172,3 +172,51 @@ def test_math_functions_are_not_mistranslated_in_russian():
     assert not re.search(r"\bзагар[а-я]*\b", ru_text, re.I), "'tan' was mistranslated as 'загар'"
     assert "sanitizeRuMath" in SOURCE, "index.html must sanitize Russian translations for math symbols"
 
+
+# ------------------------------------------------- register / email / target
+#
+# Registration was impossible. The landing footer's auth links were bare
+# ``href="#"`` anchors and the global ``hashchange`` handler treated an empty
+# hash as "go to the landing screen" — clicking "Create account" showed the form
+# and the very next hash change ("#") wiped it. The target-score field was also
+# hardcoded to 75, so the value a user typed never came back. These guards pin
+# all three fixes plus the confirm-email screen that the sign-up now leads to.
+
+def test_the_landing_footer_links_cancel_the_default_anchor():
+    start, end = body_span("showLanding")
+    body = SOURCE[start:end]
+    assert "showAuth('signup'); return false;" in body
+    assert "showAuth('login'); return false;" in body
+    assert "startFreeDiagnosticLanding(); return false;" in body
+    assert "startFreePracticeLanding('Mathematics'); return false;" in body
+
+
+def test_an_empty_hash_never_navigates_away():
+    """A bare ``href="#"`` must not be read as a route change."""
+    assert "hash === ''" not in SOURCE
+
+
+def test_the_onboarding_target_is_not_hardcoded():
+    start, end = body_span("showOnboarding")
+    body = SOURCE[start:end]
+    assert 'value="75"' not in body, "the target field must prefill, not hardcode 75"
+    assert "targetValue" in body
+    assert "showOnboarding(e.message, entry)" in body, "an error must keep what was typed"
+
+
+def test_signup_routes_to_the_confirm_screen():
+    start, end = body_span("submitAuth")
+    body = SOURCE[start:end]
+    assert "showVerify(" in body
+    assert "result.verification" in body
+    assert "function showVerify(" in SOURCE
+    assert "submitVerify" in SOURCE and "resendVerify" in SOURCE
+
+
+def test_the_review_lists_every_option():
+    """Bug: Q10 and Q26 showed no correct answer; the review now lists all options."""
+    start, end = body_span("showDiagnosticReview")
+    body = SOURCE[start:end]
+    assert "outcome.options" in body
+    assert "isCorrect" in body and "isChosen" in body
+

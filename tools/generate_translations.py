@@ -18,7 +18,7 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app.content import ContentBank
+from csca_engine.content import ContentBank
 
 OUT_FILE = ROOT / "app" / "web" / "translations_ru.json"
 

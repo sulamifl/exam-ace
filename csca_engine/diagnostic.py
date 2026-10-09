@@ -139,16 +139,27 @@ def evaluate(
         weak_topics=weak[:3],
         topics=topic_rows,
         skills=skill_mastery(attempts),
-        answers=[
-            {
-                **attempt.public(),
-                "questionText": bank.get(attempt.question_id).text if bank.get(attempt.question_id) else "",
-                "correctAnswer": bank.get(attempt.question_id).correct_answer if bank.get(attempt.question_id) else "",
-                "feedback": {"explanation": bank.get(attempt.question_id).explanation} if bank.get(attempt.question_id) else None,
-            }
-            for attempt in attempts
-        ],
+        answers=[_answer_row(bank, attempt) for attempt in attempts],
     )
+
+
+def _answer_row(bank: ContentBank, attempt: Attempt) -> dict:
+    """One review row: what was chosen, what was right, and every option.
+
+    The full option list travels with the answer so the review can show the
+    correct choice highlighted instead of only naming it — the student sees the
+    right answer even if it was not among the buttons they remember.
+    """
+    question = bank.get(attempt.question_id)
+    row = {
+        **attempt.public(),
+        "questionId": attempt.question_id,
+        "questionText": question.text if question else "",
+        "correctAnswer": question.correct_answer if question else "",
+        "options": list(question.options) if question else [],
+        "feedback": {"explanation": question.explanation} if question else None,
+    }
+    return row
 
 
 def _level(accuracy: float, attempts: int) -> str:

@@ -12,8 +12,8 @@ from datetime import datetime, timezone
 
 from app import metrics
 from app.accounts import UserStore
-from app.content import ContentBank
 from app.store import SessionStore
+from csca_engine.content import ContentBank
 
 DAY = 86_400
 NOW = datetime(2026, 5, 1, tzinfo=timezone.utc).timestamp()

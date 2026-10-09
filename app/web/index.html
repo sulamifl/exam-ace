@@ -704,6 +704,7 @@ const state = {
   guest: false,
   accountId: null,
   account: null,
+  profile: null,
   notice: '',
 };
 
@@ -1372,6 +1373,7 @@ function remember(data) {
   if ('guest' in data) state.guest = Boolean(data.guest);
   if ('accountId' in data) state.accountId = data.accountId ?? null;
   if ('account' in data) state.account = data.account;
+  if ('profile' in data) state.profile = data.profile || null;
 }
 
 function setActions(buttons) {
@@ -1575,9 +1577,9 @@ function showLanding() {
           <div>
             <div class="syllabus-card-header">
               <h3 class="syllabus-card-title">${isRu ? 'Геометрия и алгебра' : 'Geometry and Algebra'}</h3>
-              <span class="pill" style="font-size:11px;">${isRu ? '25 ключевых навыков' : '25 Core Skills'}</span>
+              <span class="pill" style="font-size:11px;">${isRu ? '30 ключевых навыков' : '30 Core Skills'}</span>
             </div>
-            <p class="syllabus-card-desc">${isRu ? 'Координатная геометрия, формулы расстояния, угловой коэффициент, уравнения прямых и окружностей, векторы.' : 'Coordinate geometry, distance formulas, slopes, angles of inclination, equations of lines & circles, vectors.'}</p>
+            <p class="syllabus-card-desc">${isRu ? 'Координатная геометрия, формулы расстояния, угловой коэффициент, уравнения прямых и окружностей, векторы, комплексные числа.' : 'Coordinate geometry, distance formulas, slopes, angles of inclination, equations of lines & circles, vectors, complex numbers.'}</p>
           </div>
           <div>
             <div class="syllabus-card-meta">
@@ -1748,22 +1750,29 @@ function showLanding() {
     <footer class="landing-footer">
       <div>${isRu ? 'CSCA Prep © 2026 · Платформа подготовки Exam Ace' : 'CSCA Prep © 2026 · Exam Ace Preparation Platform'}</div>
       <div style="display:flex; gap:20px; flex-wrap:wrap;">
-        <a style="color:var(--muted); text-decoration:none;" onclick="startFreePracticeLanding('Mathematics')" href="#">${isRu ? 'Практика' : 'Practice'}</a>
-        <a style="color:var(--muted); text-decoration:none;" onclick="startFreeDiagnosticLanding()" href="#">${isRu ? 'Диагностика' : 'Diagnostic'}</a>
-        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('login')" href="#">${isRu ? 'Войти' : 'Log in'}</a>
-        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('signup')" href="#">${isRu ? 'Создать аккаунт' : 'Create account'}</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="startFreePracticeLanding('Mathematics'); return false;" href="#">${isRu ? 'Практика' : 'Practice'}</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="startFreeDiagnosticLanding(); return false;" href="#">${isRu ? 'Диагностика' : 'Diagnostic'}</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('login'); return false;" href="#">${isRu ? 'Войти' : 'Log in'}</a>
+        <a style="color:var(--muted); text-decoration:none;" onclick="showAuth('signup'); return false;" href="#">${isRu ? 'Создать аккаунт' : 'Create account'}</a>
       </div>
     </footer>`;
 
   setActions([]);
 }
 
-function showOnboarding(error) {
+function showOnboarding(error, prefill) {
   state.currentView = 'onboarding';
   headerMeta.textContent = '';
   const isRu = state.lang === 'ru';
   const today = new Date();
   const suggested = new Date(today.getTime() + 1000 * 60 * 60 * 24 * 90);
+  // What the user just typed wins (prefill), then their saved plan, then the default.
+  // This is what keeps an error mid-flight from silently resetting the target to 75.
+  const saved = state.profile || {};
+  const draft = prefill || saved;
+  const dateValue = draft.examDate || suggested.toISOString().slice(0, 10);
+  const targetValue = (draft.targetScore !== undefined && draft.targetScore !== null && draft.targetScore !== '')
+    ? draft.targetScore : 75;
   app.innerHTML = html`
     <div class="card">
       <h2>${isRu ? 'Настройте ваш план подготовки' : 'Set up your preparation'}</h2>
@@ -1774,10 +1783,10 @@ function showOnboarding(error) {
         <option value="mathematics">${isRu ? 'Математика' : 'Mathematics'}</option>
       </select>
       <div class="label">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
-      <input id="f-date" type="date" value="${suggested.toISOString().slice(0, 10)}"
+      <input id="f-date" type="date" value="${dateValue}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
       <div class="label">${isRu ? 'Целевой балл (из 100)' : 'Target score (out of 100)'}</div>
-      <input id="f-target" type="number" min="1" max="100" value="75"
+      <input id="f-target" type="number" min="1" max="100" value="${targetValue}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
 
     </div>
@@ -1791,17 +1800,18 @@ function showOnboarding(error) {
     label: isRu ? 'Перейти к диагностике' : 'Continue to diagnostic',
     variant: 'primary',
     onClick: async () => {
+      const entry = {
+        subject: document.getElementById('f-subject').value,
+        examDate: document.getElementById('f-date').value,
+        targetScore: Number(document.getElementById('f-target').value),
+      };
       try {
-        await api('/api/onboarding', {
-          method: 'POST',
-          body: JSON.stringify({
-            subject: document.getElementById('f-subject').value,
-            examDate: document.getElementById('f-date').value,
-            targetScore: Number(document.getElementById('f-target').value),
-          }),
-        });
+        const result = await api('/api/onboarding', { method: 'POST', body: JSON.stringify(entry) });
+        // Persist the chosen target so later onboarding screens prefill it, not 75.
+        remember((result && result.state) || {});
+        remember({ profile: entry });
         startDiagnostic();
-      } catch (e) { showOnboarding(e.message); }
+      } catch (e) { showOnboarding(e.message, entry); }
     },
   }];
   if (!state.guest && !state.accountId) {
@@ -1863,13 +1873,70 @@ async function submitAuth(mode) {
   const password = document.getElementById('a-password').value || '';
   if (!email || !password) return showAuth(mode, 'Enter your email and a password.');
   try {
-    await api(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify({ email, password }) });
+    const result = await api(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify({ email, password }) });
+    remember(result.state || {});
     state.notice = mode === 'signup'
       ? 'Account created. Your progress so far is saved.'
       : 'Signed in.';
+    // A fresh sign-up sends a confirmation code; show the screen that takes it,
+    // so "registration" is not a dead end even when the mail is queued.
+    if (mode === 'signup' && result.verification) {
+      showVerify(email, result.verification);
+      return;
+    }
     await loadHome();
   } catch (e) {
     showAuth(mode, e.message);
+  }
+}
+
+/* The Confirm-email screen. Sign-up mails a code; the account is usable right
+   away, but confirming the address is what makes it recoverable. In the sandbox
+   (no SMTP configured) the code is echoed back so the flow stays testable. */
+function showVerify(email, info = {}, error = '') {
+  state.currentView = 'verify';
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = isRu ? 'Подтвердите email' : 'Confirm your email';
+  const devCode = info.devCode || '';
+  app.innerHTML = html`
+    <div class="card">
+      <h2>${isRu ? 'Подтвердите email' : 'Confirm your email'}</h2>
+      <p class="muted">${isRu
+        ? `Мы отправили код подтверждения на ${email}.`
+        : `We sent a verification code to ${email}.`}</p>
+      ${error ? `<p class="muted note-error">${error}</p>` : ''}
+      ${info.sent === false ? `<p class="muted note-error">${isRu ? 'Письмо не удалось отправить автоматически. Проверьте адрес или запросите код снова.' : 'We could not deliver the email automatically. Check the address or resend the code.'}</p>` : ''}
+      ${devCode ? `<p class="muted note-ok">${isRu ? 'Тестовый режим (SMTP не настроен). Ваш код:' : 'Sandbox mode (SMTP is not configured). Your code:'} <b>${devCode}</b></p>` : ''}
+      <div class="label">${isRu ? 'Код из письма' : 'Code from the email'}</div>
+      <input id="v-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"
+        style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+    </div>`;
+  setActions([
+    { label: isRu ? 'Подтвердить' : 'Confirm', variant: 'primary', onClick: () => submitVerify(email) },
+    { label: isRu ? 'Отправить код снова' : 'Resend the code', onClick: () => resendVerify(email) },
+    { label: isRu ? 'Продолжить без подтверждения' : 'Continue without confirming', onClick: () => loadHome() },
+  ]);
+}
+
+async function submitVerify(email) {
+  const code = (document.getElementById('v-code').value || '').trim();
+  if (!code) return showVerify(email, {}, state.lang === 'ru' ? 'Введите код из письма.' : 'Enter the code from the email.');
+  try {
+    const result = await api('/api/auth/verify', { method: 'POST', body: JSON.stringify({ email, code }) });
+    remember({ account: result.account });
+    state.notice = state.lang === 'ru' ? 'Email подтверждён. Аккаунт готов.' : 'Email confirmed. Your account is ready.';
+    await loadHome();
+  } catch (e) {
+    showVerify(email, {}, e.message);
+  }
+}
+
+async function resendVerify(email) {
+  try {
+    const info = await api('/api/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) });
+    showVerify(email, info);
+  } catch (e) {
+    showVerify(email, {}, e.message);
   }
 }
 
@@ -2082,9 +2149,25 @@ function showDiagnosticReview(data) {
       const qRu = (isRu && RU_DATA && RU_DATA.questions && RU_DATA.questions[outcome.questionId]) || null;
       const qText = (qRu && qRu.question) || outcome.questionText || '';
       const expl = (qRu && qRu.explanation) || (outcome.feedback && outcome.feedback.explanation) || '';
+      // Render every option so the correct answer is always visible, even when the
+      // server sends no feedback text — this is what makes Q10/Q26 review complete.
+      const options = (qRu && qRu.options) || outcome.options || [];
       return html`
         <div class="card" style="margin-top: 12px;">
           <div style="margin-bottom: 12px; line-height: 1.5; font-size:15px; font-weight:600;">${qText}</div>
+          ${options.length ? html`
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom: 12px;">
+              ${options.map((opt) => {
+                const isCorrect = opt === outcome.correctAnswer;
+                const isChosen = opt === outcome.chosen;
+                const border = isCorrect
+                  ? '1px solid rgba(52,211,153,0.6)'
+                  : (isChosen ? '1px solid rgba(248,113,113,0.6)' : '1px solid var(--line)');
+                const color = isCorrect ? '#34D399' : (isChosen ? '#F87171' : 'var(--muted)');
+                const mark = isCorrect ? '✓ ' : (isChosen ? '✕ ' : '');
+                return html`<div style="padding:10px 12px; border-radius:10px; border:${border}; color:${color}; font-weight:${(isCorrect || isChosen) ? 600 : 400}; line-height:1.4;">${mark}${opt}</div>`;
+              }).join('')}
+            </div>` : ''}
           <p style="color: #F87171; margin-bottom: 6px;"><b>${isRu ? 'Ваш ответ:' : 'Your answer:'}</b> ${outcome.chosen || (isRu ? '(пропущено)' : '(skipped)')}</p>
           <p style="color: #34D399; margin-bottom: 12px;"><b>${isRu ? 'Правильный ответ:' : 'Correct answer:'}</b> ${outcome.correctAnswer}</p>
           ${expl ? html`
@@ -3784,7 +3867,11 @@ async function showRoadmap() {
 
 window.addEventListener('hashchange', () => {
   const hash = (window.location.hash || '').toLowerCase();
-  if (hash === '#landing' || hash === '#home' || hash === '') showLanding();
+  // An empty hash is what a bare ``href="#"`` produces. Treating it as "go to
+  // the landing page" wiped the sign-up/log-in screen the moment its footer
+  // link was clicked, which made registration impossible. An empty hash is now
+  // ignored, so a transient "#" never navigates away from the current screen.
+  if (hash === '#landing' || hash === '#home') showLanding();
   else if (hash === '#practice') showTopics();
   else if (hash === '#mocks') showMocks();
   else if (hash === '#progress') showProgress();

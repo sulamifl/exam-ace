@@ -1,4 +1,4 @@
-"""Make the repository root importable so tests can ``import app``."""
+"""Make the repository root importable so tests can ``import app`` and ``csca_engine``."""
 
 import sys
 from pathlib import Path

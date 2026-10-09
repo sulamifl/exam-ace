@@ -6,15 +6,15 @@ from datetime import date, timedelta
 
 import pytest
 
-from app import planner, practice
-from app import roadmap as roadmap_module
-from app.content import ContentBank, Question
-from app.diagnostic import evaluate
-from app.loop import MISTAKE_STEPS, Session
-from app.mastery import Attempt, status_for, topic_mastery
-from app.mistakes import MISTAKE_TYPES, classify, feedback
-from app.profile import Profile
 from app.store import SessionStore
+from csca_engine import planner, practice
+from csca_engine import roadmap as roadmap_module
+from csca_engine.content import ContentBank, Question
+from csca_engine.diagnostic import evaluate
+from csca_engine.loop import MISTAKE_STEPS, Session
+from csca_engine.mastery import Attempt, status_for, topic_mastery
+from csca_engine.mistakes import MISTAKE_TYPES, classify, feedback
+from csca_engine.profile import Profile
 
 TODAY = date(2026, 9, 20)
 
@@ -70,7 +70,7 @@ def wrong_attempts(bank: ContentBank, topic: str, count: int = 5) -> list[Attemp
 
 def test_content_bank_indexes_the_real_bank(bank):
     assert len(bank.questions) >= 200
-    assert len(bank.lessons) == 66
+    assert len(bank.lessons) == 71
     assert len(bank.diagnostic_questions()) == 48
     assert len(bank.mocks) == 3
     assert bank.high_value_skills()

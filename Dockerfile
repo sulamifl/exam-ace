@@ -1,7 +1,7 @@
 # CSCA Prep — production image for Render (and any other Docker host).
 #
 # The app keeps its state in JSON files that live next to the code, not in a
-# database: ROOT in app/content.py resolves to this directory, so sessions are
+# database: ROOT in csca_engine/content.py resolves to this directory, so sessions are
 # written to /app/data/sessions, accounts to /app/data/users.json and billing
 # events to /app/data/billing_events.json (see app/store.py, app/accounts.py,
 # app/billing.py). Mount a persistent disk at /app/data or that state dies with
@@ -19,8 +19,9 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
-# Only what the server reads at run time: the engine, the web UI and the
-# question bank. The PDFs, the PRD and the local PDF toolchain stay out.
+# Only what the server reads at run time: the engine, the host app, the web UI
+# and the question bank. The PDFs, the PRD and the local PDF toolchain stay out.
+COPY csca_engine/ ./csca_engine/
 COPY app/ ./app/
 COPY content/ ./content/
 

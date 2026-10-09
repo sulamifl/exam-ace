@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 
 from app import server
 from app.accounts import UserStore
-from app.mistakes import MISTAKE_TYPES
 from app.store import SessionStore
+from csca_engine.mistakes import MISTAKE_TYPES
 
 JOURNEY_STEPS = ["explanation", "mistake_type", "micro_lesson", "twin_question", "mastery_update"]
 PASSWORD = "correct-horse"
@@ -67,7 +67,7 @@ def test_a_new_visitor_starts_at_the_landing_screen(client):
     assert state["profile"] is None
     assert state["account"] is None
     assert state["content"]["diagnosticQuestions"] == 48
-    assert state["content"]["lessons"] == 66
+    assert state["content"]["lessons"] == 71
 
 
 def test_guest_skips_the_landing_screen(client):
