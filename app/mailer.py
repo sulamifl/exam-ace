@@ -18,12 +18,15 @@ the message and returns, so a broken SMTP server can never make sign-up fail
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import smtplib
 import ssl
 import sys
 import threading
+import urllib.error
+import urllib.request
 from email.message import EmailMessage
 from email.utils import formataddr, make_msgid
 
@@ -37,9 +40,18 @@ _OUTBOX_MAX = 200
 _LOCK = threading.Lock()
 
 
+def is_configured() -> bool:
+    """True if outbound email is configured (either HTTPS API or SMTP)."""
+    return bool(
+        os.getenv("RESEND_API_KEY", "").strip()
+        or os.getenv("BREVO_API_KEY", "").strip()
+        or os.getenv("SMTP_HOST", "").strip()
+    )
+
+
 def smtp_configured() -> bool:
-    """Real SMTP is used only when a host is configured explicitly."""
-    return bool(os.getenv("SMTP_HOST", "").strip())
+    """Backward compatibility alias for is_configured()."""
+    return is_configured()
 
 
 def _from_address() -> str:
@@ -49,6 +61,9 @@ def _from_address() -> str:
     user = os.getenv("SMTP_USER", "").strip()
     if user and "@" in user:
         return user
+    if os.getenv("RESEND_API_KEY", "").strip():
+        # Default Resend sandbox sender if custom domain is not yet configured
+        return "onboarding@resend.dev"
     return DEFAULT_FROM
 
 
@@ -80,12 +95,23 @@ def _record(message: dict) -> dict:
     return message
 
 
+def _format_error(exc: Exception, host: str = "", port: str = "587") -> str:
+    err_str = str(exc)
+    err_cls = type(exc).__name__
+    if "[Errno 101]" in err_str or "Network is unreachable" in err_str:
+        return (
+            f"Network is unreachable (порт {port} закрыт хостингом Render). "
+            "Render блокирует порты SMTP (25, 465, 587). Для надежной отправки писем с Render используйте HTTPS API: "
+            "добавьте RESEND_API_KEY или BREVO_API_KEY в переменные окружения Render."
+        )
+    return f"{err_cls}: {err_str}"
+
+
 def send_email(to: str, subject: str, text: str, html: str | None = None) -> dict:
     """Send an email, or capture it in the sandbox outbox.
 
     Returns a description of the message: ``id``, ``to``, ``from``, ``subject``,
-    ``transport`` (``smtp`` | ``sandbox``) and ``error`` (set only when an SMTP
-    attempt failed). Raises ``ValueError`` when there is no recipient.
+    ``transport`` (``resend`` | ``brevo`` | ``smtp`` | ``sandbox``) and ``error``.
     """
     to = (to or "").strip()
     if not to:
@@ -106,19 +132,89 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> dic
         "error": None,
     }
 
-    if not smtp_configured():
+    if not is_configured():
         return _record(record)
 
+    resend_key = os.getenv("RESEND_API_KEY", "").strip()
+    brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+
     try:
-        _send_via_smtp(record, from_addr)
-        record["transport"] = "smtp"
-        logger.info("Successfully sent email to %s via SMTP", to)
+        if resend_key:
+            _send_via_resend(record, resend_key, from_addr)
+            record["transport"] = "resend"
+        elif brevo_key:
+            _send_via_brevo(record, brevo_key, from_addr)
+            record["transport"] = "brevo"
+        else:
+            _send_via_smtp(record, from_addr)
+            record["transport"] = "smtp"
+        logger.info("Successfully sent email to %s via %s", to, record["transport"])
     except Exception as exc:  # noqa: BLE001 — mail must never break a request
-        err_msg = f"{type(exc).__name__}: {exc}"
+        err_msg = _format_error(exc, host=os.getenv("SMTP_HOST", ""), port=os.getenv("SMTP_PORT", "587"))
         record["error"] = err_msg
-        logger.error("Failed to send email to %s via SMTP: %s", to, err_msg)
+        logger.error("Failed to send email to %s: %s", to, err_msg)
         print(f"[mailer ERROR] Failed sending to {to}: {err_msg}", file=sys.stderr, flush=True)
     return _record(record)
+
+
+def _send_via_resend(record: dict, api_key: str, from_addr: str) -> None:
+    """Send via Resend HTTP API (port 443 HTTPS, works on all cloud hosts)."""
+    url = "https://api.resend.com/emails"
+    from_name = _from_name()
+    sender = f"{from_name} <{from_addr}>" if from_name else from_addr
+    payload: dict = {
+        "from": sender,
+        "to": [record["to"]],
+        "subject": record["subject"],
+        "text": record["text"],
+    }
+    if record.get("html"):
+        payload["html"] = record["html"]
+
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "CSCAPrep-Mailer/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=8.0) as resp:
+        if resp.status not in (200, 201):
+            body = resp.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Resend HTTP {resp.status}: {body}")
+
+
+def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
+    """Send via Brevo HTTP API (port 443 HTTPS, 300 free emails/day)."""
+    url = "https://api.brevo.com/v3/smtp/email"
+    payload: dict = {
+        "sender": {"name": _from_name(), "email": from_addr},
+        "to": [{"email": record["to"]}],
+        "subject": record["subject"],
+        "textContent": record["text"],
+    }
+    if record.get("html"):
+        payload["htmlContent"] = record["html"]
+
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "api-key": api_key,
+            "Content-Type": "application/json",
+            "User-Agent": "CSCAPrep-Mailer/1.0",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=8.0) as resp:
+        if resp.status not in (200, 201):
+            body = resp.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
 
 
 def _send_via_smtp(record: dict, from_addr: str) -> None:

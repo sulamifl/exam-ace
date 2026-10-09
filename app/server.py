@@ -243,7 +243,8 @@ def _send_verification(email: str) -> dict:
     }
     if result.get("error"):
         payload["error"] = result["error"]
-    if not mailer.smtp_configured():
+        payload["devCode"] = code
+    elif not mailer.is_configured():
         payload["devCode"] = code
     return payload
 

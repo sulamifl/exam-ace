@@ -2564,7 +2564,7 @@ function showVerify(email, info = {}, error = '') {
         : `We sent a verification code to ${email}.`}</p>
       ${error ? `<p class="muted note-error">${error}</p>` : ''}
       ${info.sent === false ? `<p class="muted note-error">${isRu ? 'Письмо не удалось отправить автоматически. Проверьте адрес или запросите код снова.' : 'We could not deliver the email automatically. Check the address or resend the code.'}${info.error ? `<br><small style="opacity:0.85;display:inline-block;margin-top:4px;">${info.error}</small>` : ''}</p>` : ''}
-      ${devCode ? `<p class="muted note-ok">${isRu ? 'Тестовый режим (SMTP не настроен). Ваш код:' : 'Sandbox mode (SMTP is not configured). Your code:'} <b>${devCode}</b></p>` : ''}
+      ${devCode ? `<p class="muted note-ok">${info.sent === false ? (isRu ? 'Временный код для завершения регистрации:' : 'Temporary code to complete registration:') : (isRu ? 'Тестовый режим (почта не настроена). Ваш код:' : 'Sandbox mode (mail is not configured). Your code:')} <b>${devCode}</b></p>` : ''}
       <div class="label">${isRu ? 'Код из письма' : 'Code from the email'}</div>
       <input id="v-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"
         onkeydown="if(event.key==='Enter') submitVerify('${email}')"

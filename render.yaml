@@ -31,26 +31,25 @@ services:
       - key: GA_MEASUREMENT_ID
         sync: false
       # --- Registration email (app/mailer.py) --------------------------------
-      # Leave SMTP_HOST empty and the app stays in sandbox mode: the
-      # confirmation code is shown on screen and NO mail is sent. Fill in the
-      # SMTP block below to deliver real email. See .env.example for examples.
+      # NOTE: Render blocks outbound SMTP ports 25, 465, and 587 on all Free/Starter services.
+      # To deliver real email from Render reliably over HTTPS (port 443), use Resend or Brevo:
+      - key: RESEND_API_KEY
+        sync: false            # Recommended on Render: API key (re_...) from resend.com
+      - key: BREVO_API_KEY
+        sync: false            # Alternative HTTPS email API key from brevo.com
+      # SMTP options (used only if API keys are empty; requires port 2525 on Render):
       - key: SMTP_HOST
-        sync: false            # e.g. smtp.gmail.com (empty = sandbox)
+        sync: false            # Leave empty to keep sandbox mode
       - key: SMTP_PORT
-        value: "587"           # 587 = STARTTLS, 465 = implicit TLS
+        value: "587"
       - key: SMTP_USER
-        sync: false            # mailbox/login that authenticates
+        sync: false
       - key: SMTP_PASSWORD
-        sync: false            # app password / SMTP secret (never commit)
-      # Sender address. Must be allowed by the SMTP provider (for Gmail it has to
-      # equal SMTP_USER). Defaults to no-reply@cscaprep.app when left empty.
+        sync: false
       - key: SMTP_FROM
         sync: false
-      # Human-readable sender name shown in mail clients.
       - key: SMTP_FROM_NAME
         value: "CSCA Prep"
-      # SMTP_TLS defaults to true; set it to "false" only for a relay on 465
-      # (implicit TLS) or a plain local relay. Usually you do not need to touch it.
     disk:
       name: csca-prep-data
       # Must match the app's data directory: ROOT / "data" inside the image.
