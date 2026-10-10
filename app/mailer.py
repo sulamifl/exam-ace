@@ -326,10 +326,14 @@ def _send_via_resend(record: dict, api_key: str, from_addr: str) -> None:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=8.0) as resp:
-        if resp.status not in (200, 201):
-            body = resp.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Resend HTTP {resp.status}: {body}")
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            if resp.status not in (200, 201):
+                body = resp.read().decode("utf-8", errors="replace")
+                raise RuntimeError(f"Resend HTTP {resp.status}: {body}")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Resend HTTP {exc.code}: {body}") from exc
 
 
 def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
@@ -355,10 +359,69 @@ def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=8.0) as resp:
-        if resp.status not in (200, 201):
-            body = resp.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            if resp.status not in (200, 201):
+                body = resp.read().decode("utf-8", errors="replace")
+                raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Brevo HTTP {exc.code}: {body}") from exc
+
+
+# Render blocks outbound SMTP on ports 25, 465 and 587 but allows 2525; a
+# configured blocked port is remapped so the SMTP fallback still works there.
+_RENDER_BLOCKED_SMTP_PORTS = frozenset({25, 465, 587})
+_RENDER_SMTP_PORT = 2525
+
+
+def _on_render() -> bool:
+    """True when the process runs on Render (which blocks SMTP 25/465/587)."""
+    return any(
+        os.getenv(name, "").strip()
+        for name in ("RENDER", "RENDER_SERVICE_ID", "RENDER_EXTERNAL_URL")
+    )
+
+
+def _smtp_port() -> int:
+    """Resolve the SMTP port, dodging the ports Render blocks.
+
+    On Render a configured (or defaulted) 25/465/587 cannot open a socket at all
+    ("Network is unreachable"), so it is transparently remapped to 2525 — the one
+    SMTP port Render allows.
+    """
+    raw = os.getenv("SMTP_PORT", "").strip()
+    try:
+        port = int(raw) if raw else 587
+    except ValueError:
+        port = 587
+    if _on_render() and port in _RENDER_BLOCKED_SMTP_PORTS:
+        logger.info(
+            "SMTP port %d is blocked on Render; using %d", port, _RENDER_SMTP_PORT
+        )
+        return _RENDER_SMTP_PORT
+    return port
+
+
+def _smtp_tls_mode(port: int) -> str:
+    """How the SMTP connection is secured.
+
+    ``implicit`` (``SMTP_SSL``) is chosen for port 465 or ``SMTP_TLS=ssl``;
+    ``starttls`` (the default) upgrades a plain connection with ``STARTTLS``;
+    ``none`` is a plain relay the host explicitly trusts (``SMTP_TLS=false``).
+
+    Picking the mode automatically for port 465 is what makes the common
+    "smtp.gmail.com:465" setup actually work: a plain ``SMTP`` object cannot talk
+    to an implicit-TLS port, which is one of the reasons "no email arrives".
+    """
+    raw = os.getenv("SMTP_TLS", "true").strip().lower()
+    if raw in ("ssl", "implicit"):
+        return "implicit"
+    if port == 465:
+        return "implicit"
+    if raw in ("0", "false", "no", "off", "none", "plain"):
+        return "none"
+    return "starttls"
 
 
 def _send_via_smtp(record: dict, from_addr: str) -> None:
