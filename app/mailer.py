@@ -12,7 +12,9 @@ the environment in this order:
   through :mod:`smtplib` (``SMTP_PORT``, ``SMTP_USER``, ``SMTP_PASSWORD``,
   ``SMTP_TLS`` and the ``SMTP_FROM`` / ``SMTP_FROM_NAME`` sender are read from
   the environment). Port 465 (or ``SMTP_TLS=ssl``) uses **implicit TLS** through
-  :class:`smtplib.SMTP_SSL`; every other port uses ``STARTTLS``.
+  :class:`smtplib.SMTP_SSL`; every other port uses ``STARTTLS``. On Render, which
+  blocks outbound ports 25/465/587 and allows only 2525, a configured blocked
+  ``SMTP_PORT`` is transparently remapped to 2525 so the fallback still works.
 
 When none of the above is configured the mailer is in **Sandbox** mode: nothing
 is sent over the network; the message is captured in an in-memory outbox
@@ -109,7 +111,8 @@ def _format_error(exc: Exception, host: str = "", port: str = "587") -> str:
     if "[Errno 101]" in err_str or "Network is unreachable" in err_str:
         return (
             f"Network is unreachable (порт {port} закрыт хостингом Render). "
-            "Render блокирует порты SMTP (25, 465, 587). Для надежной отправки писем с Render "
+            "Render блокирует порты SMTP (25, 465, 587) и разрешает только 2525. "
+            "Для надёжной отправки с Render задайте SMTP_PORT=2525 либо, что надёжнее, "
             "используйте HTTPS API: добавьте RESEND_API_KEY или BREVO_API_KEY в переменные "
             "окружения Render."
         )
@@ -161,7 +164,7 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> dic
         logger.info("Sent email to %s via %s", to, transport)
     except Exception as exc:  # noqa: BLE001 — mail must never break a request
         err_msg = _format_error(
-            exc, host=os.getenv("SMTP_HOST", ""), port=os.getenv("SMTP_PORT", "587")
+            exc, host=os.getenv("SMTP_HOST", ""), port=str(_smtp_port())
         )
         record["error"] = err_msg
         logger.error("Failed to send email to %s via %s: %s", to, transport, err_msg)
@@ -230,6 +233,40 @@ def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
             raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
 
 
+# Render blocks outbound SMTP on ports 25, 465 and 587 but allows 2525; a
+# configured blocked port is remapped so the SMTP fallback still works there.
+_RENDER_BLOCKED_SMTP_PORTS = frozenset({25, 465, 587})
+_RENDER_SMTP_PORT = 2525
+
+
+def _on_render() -> bool:
+    """True when the process runs on Render (which blocks SMTP 25/465/587)."""
+    return any(
+        os.getenv(name, "").strip()
+        for name in ("RENDER", "RENDER_SERVICE_ID", "RENDER_EXTERNAL_URL")
+    )
+
+
+def _smtp_port() -> int:
+    """Resolve the SMTP port, dodging the ports Render blocks.
+
+    On Render a configured (or defaulted) 25/465/587 cannot open a socket at all
+    ("Network is unreachable"), so it is transparently remapped to 2525 — the one
+    SMTP port Render allows.
+    """
+    raw = os.getenv("SMTP_PORT", "").strip()
+    try:
+        port = int(raw) if raw else 587
+    except ValueError:
+        port = 587
+    if _on_render() and port in _RENDER_BLOCKED_SMTP_PORTS:
+        logger.info(
+            "SMTP port %d is blocked on Render; using %d", port, _RENDER_SMTP_PORT
+        )
+        return _RENDER_SMTP_PORT
+    return port
+
+
 def _smtp_tls_mode(port: int) -> str:
     """How the SMTP connection is secured.
 
@@ -253,7 +290,7 @@ def _smtp_tls_mode(port: int) -> str:
 
 def _send_via_smtp(record: dict, from_addr: str) -> None:
     host = os.getenv("SMTP_HOST", "").strip()
-    port = int(os.getenv("SMTP_PORT", "587") or 587)
+    port = _smtp_port()
     user = os.getenv("SMTP_USER", "").strip()
     password = os.getenv("SMTP_PASSWORD", "")
     mode = _smtp_tls_mode(port)

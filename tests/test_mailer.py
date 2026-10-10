@@ -31,6 +31,10 @@ _SMTP_ENV = (
     "SMTP_FROM_NAME",
     "RESEND_API_KEY",
     "BREVO_API_KEY",
+    # Render markers change the SMTP port; keep them out unless a test sets them.
+    "RENDER",
+    "RENDER_SERVICE_ID",
+    "RENDER_EXTERNAL_URL",
 )
 
 
@@ -149,6 +153,35 @@ def test_port_587_uses_starttls(monkeypatch):
     assert smtp.started_tls is True
     assert smtp.ehlo_count == 1
     assert len(smtp.sent) == 1
+
+
+# ------------------------------------------------- Render blocks SMTP ports
+
+
+def test_blocked_smtp_port_is_remapped_to_2525_on_render(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+
+    result = mailer.send_email(EMAIL, "Hi", "Body")
+
+    assert result["transport"] == "smtp"
+    smtp = FakeSMTP.instances[0]
+    assert smtp.port == 2525
+    # 2525 speaks STARTTLS, unlike the implicit-TLS-only 465
+    assert smtp.started_tls is True
+
+
+def test_smtp_port_is_left_alone_off_render(monkeypatch):
+    monkeypatch.setenv("SMTP_PORT", "587")
+    assert mailer._smtp_port() == 587
+
+
+def test_smtp_port_is_left_alone_when_already_allowed(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setenv("SMTP_PORT", "2525")
+    assert mailer._smtp_port() == 2525
 
 
 def test_a_failing_relay_logs_and_does_not_raise(monkeypatch, caplog):
