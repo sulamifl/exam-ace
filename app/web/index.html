@@ -2468,6 +2468,10 @@ function showAuth(mode = 'signup', error = '') {
       <p class="muted" style="margin-top:14px; font-size:12.5px;">${signup
         ? (isRu ? 'Нужен только email и пароль для сохранения ваших результатов.' : 'Just email and password to save your progress.')
         : (isRu ? 'Один аккаунт для телефона и компьютера.' : 'One account across your phone and computer.')}</p>
+      ${signup ? `<p class="muted" style="margin-top:8px; font-size:12px; color:var(--text-subtle, #f59e0b); display:flex; align-items:center; gap:6px;">
+        <span>ℹ️</span>
+        <span>${isRu ? 'Код подтверждения отправляется на почту. Письмо часто попадает в «Спам» — обязательно проверяйте эту папку.' : 'Verification code is sent to your email. Messages often land in Spam — please check that folder.'}</span>
+      </p>` : ''}
     </div>`;
   setActions([
     { label: signup ? (isRu ? 'Создать аккаунт →' : 'Create account →') : (isRu ? 'Войти →' : 'Log in →'), variant: 'primary', onClick: () => submitAuth(mode) },
@@ -2570,6 +2574,9 @@ function showVerify(email, info = {}, error = '') {
     <div class="card">
       <h2>${isRu ? 'Подтвердите email' : 'Confirm your email'}</h2>
       <p class="muted">${intro}</p>
+      <p class="muted" style="margin:10px 0; font-size:13px; padding:8px 12px; background:rgba(245,158,11,0.08); border-left:3px solid #f59e0b; border-radius:4px;">
+        ⚠️ ${isRu ? 'Письмо с кодом часто попадает в папку «Спам» (или «Нежелательная почта»). Обязательно проверьте её, если письмо не появилось во входящих.' : 'Confirmation emails often land in the Spam/Junk folder. Please make sure to check there if it doesn’t arrive in your inbox.'}
+      </p>
       ${error ? `<p class="muted note-error">${error}</p>` : ''}
       ${failed ? `<p class="muted note-error">${isRu ? 'Письмо не удалось отправить автоматически. Проверьте адрес или запросите код снова.' : 'We could not deliver the email automatically. Check the address or resend the code.'}${info.error ? `<br><small style="opacity:0.85;display:inline-block;margin-top:4px;">${info.error}</small>` : ''}</p>` : ''}
       ${devCode ? `<p class="muted note-ok">${failed ? (isRu ? 'Временный код для завершения регистрации:' : 'Temporary code to complete registration:') : (isRu ? 'Тестовый режим (почта не настроена). Ваш код:' : 'Sandbox mode (mail is not configured). Your code:')} <b>${devCode}</b></p>` : ''}
