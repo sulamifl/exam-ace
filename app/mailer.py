@@ -18,6 +18,7 @@ the message and returns, so a broken SMTP server can never make sign-up fail
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -41,9 +42,12 @@ _LOCK = threading.Lock()
 
 
 def is_configured() -> bool:
-    """True if outbound email is configured (either HTTPS API or SMTP)."""
+    """True if outbound email is configured (either HTTPS API, Webhook, or SMTP)."""
     return bool(
-        os.getenv("RESEND_API_KEY", "").strip()
+        os.getenv("GMAIL_WEBHOOK_URL", "").strip()
+        or os.getenv("MAIL_WEBHOOK_URL", "").strip()
+        or os.getenv("MAILJET_API_KEY", "").strip()
+        or os.getenv("RESEND_API_KEY", "").strip()
         or os.getenv("BREVO_API_KEY", "").strip()
         or os.getenv("SMTP_HOST", "").strip()
     )
@@ -55,15 +59,25 @@ def smtp_configured() -> bool:
 
 
 def _from_address() -> str:
+    if os.getenv("RESEND_API_KEY", "").strip():
+        # Resend requires onboarding@resend.dev or a custom verified domain (never unverified webmail)
+        resend_from = os.getenv("RESEND_FROM", "").strip() or os.getenv("SMTP_FROM", "").strip()
+        public_providers = ("@gmail.com", "@yandex.ru", "@mail.ru", "@yahoo.com", "@outlook.com", "@hotmail.com", "@bk.ru", "@inbox.ru")
+        if resend_from and not any(resend_from.lower().endswith(dom) for dom in public_providers):
+            return resend_from
+        return "onboarding@resend.dev"
+
+    if os.getenv("MAILJET_API_KEY", "").strip():
+        mailjet_from = os.getenv("MAILJET_FROM", "").strip() or os.getenv("SMTP_FROM", "").strip() or os.getenv("SMTP_USER", "").strip()
+        if mailjet_from:
+            return mailjet_from
+
     env_from = os.getenv("SMTP_FROM", "").strip()
     if env_from:
         return env_from
     user = os.getenv("SMTP_USER", "").strip()
     if user and "@" in user:
         return user
-    if os.getenv("RESEND_API_KEY", "").strip():
-        # Default Resend sandbox sender if custom domain is not yet configured
-        return "onboarding@resend.dev"
     return DEFAULT_FROM
 
 
@@ -135,11 +149,19 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> dic
     if not is_configured():
         return _record(record)
 
+    webhook_url = os.getenv("GMAIL_WEBHOOK_URL", "").strip() or os.getenv("MAIL_WEBHOOK_URL", "").strip()
+    mailjet_key = os.getenv("MAILJET_API_KEY", "").strip()
     resend_key = os.getenv("RESEND_API_KEY", "").strip()
     brevo_key = os.getenv("BREVO_API_KEY", "").strip()
 
     try:
-        if resend_key:
+        if webhook_url:
+            _send_via_webhook(record, webhook_url)
+            record["transport"] = "webhook"
+        elif mailjet_key:
+            _send_via_mailjet(record, mailjet_key, os.getenv("MAILJET_SECRET_KEY", "").strip(), from_addr)
+            record["transport"] = "mailjet"
+        elif resend_key:
             _send_via_resend(record, resend_key, from_addr)
             record["transport"] = "resend"
         elif brevo_key:
@@ -155,6 +177,84 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> dic
         logger.error("Failed to send email to %s: %s", to, err_msg)
         print(f"[mailer ERROR] Failed sending to {to}: {err_msg}", file=sys.stderr, flush=True)
     return _record(record)
+
+
+def _send_via_webhook(record: dict, webhook_url: str) -> None:
+    """Send via Google Apps Script Web App or custom HTTP webhook (port 443 HTTPS)."""
+    payload = {
+        "to": record["to"],
+        "subject": record["subject"],
+        "text": record["text"],
+        "html": record.get("html") or record["text"],
+    }
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        webhook_url,
+        data=data,
+        headers={"Content-Type": "application/json", "User-Agent": "CSCAPrep-Mailer/1.0"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10.0) as resp:
+            pass
+    except urllib.error.HTTPError as err:
+        if err.code not in (200, 201, 302, 303):
+            raise RuntimeError(f"Webhook HTTP {err.code}: {err.reason}") from err
+
+
+def _send_via_mailjet(record: dict, api_key: str, secret_key: str, from_addr: str) -> None:
+    """Send via Mailjet API v3.1 (port 443 HTTPS, supports verified personal email without domain)."""
+    if from_addr == DEFAULT_FROM:
+        raise RuntimeError(
+            "Для Mailjet укажите ваш email в Mailjet: добавьте переменную MAILJET_FROM (или SMTP_FROM) в Render Environment."
+        )
+    url = "https://api.mailjet.com/v3.1/send"
+    from_name = _from_name()
+    payload = {
+        "Messages": [
+            {
+                "From": {"Email": from_addr, "Name": from_name},
+                "To": [{"Email": record["to"]}],
+                "Subject": record["subject"],
+                "TextPart": record["text"],
+                "HTMLPart": record.get("html") or record["text"],
+            }
+        ]
+    }
+    data = json.dumps(payload).encode("utf-8")
+    auth_bytes = f"{api_key}:{secret_key}".encode("utf-8")
+    auth_header = f"Basic {base64.b64encode(auth_bytes).decode('ascii')}"
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Authorization": auth_header,
+            "Content-Type": "application/json",
+            "User-Agent": "CSCAPrep-Mailer/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            body = resp.read().decode("utf-8", errors="replace")
+            try:
+                res_json = json.loads(body)
+                messages = res_json.get("Messages", [])
+                if messages and messages[0].get("Status") == "error":
+                    errs = messages[0].get("Errors", [])
+                    err_msg = errs[0].get("ErrorMessage", "Unknown Mailjet error") if errs else "Unknown error"
+                    raise RuntimeError(f"Mailjet: {err_msg}")
+            except Exception as e:
+                if "Mailjet:" in str(e):
+                    raise
+    except urllib.error.HTTPError as err:
+        body_text = err.read().decode("utf-8", errors="replace")
+        try:
+            body_json = json.loads(body_text)
+            msg = body_json.get("ErrorMessage") or body_text
+        except Exception:
+            msg = body_text
+        raise RuntimeError(f"Mailjet ({err.code}): {msg}") from err
 
 
 def _send_via_resend(record: dict, api_key: str, from_addr: str) -> None:
@@ -182,10 +282,31 @@ def _send_via_resend(record: dict, api_key: str, from_addr: str) -> None:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=8.0) as resp:
-        if resp.status not in (200, 201):
-            body = resp.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Resend HTTP {resp.status}: {body}")
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            pass
+    except urllib.error.HTTPError as err:
+        body_text = err.read().decode("utf-8", errors="replace")
+        try:
+            body_json = json.loads(body_text)
+            message = body_json.get("message") or body_text
+        except Exception:
+            message = body_text
+
+        if err.code == 403:
+            if "testing emails to your own email address" in message.lower():
+                raise RuntimeError(
+                    f"Resend (403): В тестовом режиме Resend отправляет письма только на ваш собственный email аккаунта Resend. "
+                    f"Чтобы отправлять код на {record['to']}, зарегистрируйтесь с вашим email от Resend, "
+                    "либо подтвердите свой домен в resend.com/domains, либо используйте бесплатный BREVO_API_KEY."
+                ) from err
+            if "domain" in message.lower() and "not verified" in message.lower():
+                raise RuntimeError(
+                    f"Resend (403): Домен отправителя не подтвержден в Resend ({message}). "
+                    "Удалите переменную SMTP_USER/SMTP_FROM из Render, чтобы использовался отправитель по умолчанию onboarding@resend.dev, "
+                    "либо подтвердите домен в resend.com/domains."
+                ) from err
+        raise RuntimeError(f"Resend ({err.code}): {message}") from err
 
 
 def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
@@ -211,10 +332,19 @@ def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=8.0) as resp:
-        if resp.status not in (200, 201):
-            body = resp.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            if resp.status not in (200, 201, 202):
+                body = resp.read().decode("utf-8", errors="replace")
+                raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
+    except urllib.error.HTTPError as err:
+        body_text = err.read().decode("utf-8", errors="replace")
+        try:
+            body_json = json.loads(body_text)
+            message = body_json.get("message") or body_json.get("error") or body_text
+        except Exception:
+            message = body_text
+        raise RuntimeError(f"Brevo ({err.code}): {message}") from err
 
 
 def _send_via_smtp(record: dict, from_addr: str) -> None:

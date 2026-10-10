@@ -32,11 +32,19 @@ services:
         sync: false
       # --- Registration email (app/mailer.py) --------------------------------
       # NOTE: Render blocks outbound SMTP ports 25, 465, and 587 on all Free/Starter services.
-      # To deliver real email from Render reliably over HTTPS (port 443), use Resend or Brevo:
+      # To deliver real email from Render reliably over HTTPS (port 443):
+      - key: MAILJET_API_KEY
+        sync: false            # Mailjet API key from mailjet.com
+      - key: MAILJET_SECRET_KEY
+        sync: false            # Mailjet Secret key from mailjet.com
+      - key: MAILJET_FROM
+        sync: false            # Your verified sender email in Mailjet (e.g. you@gmail.com)
+      - key: GMAIL_WEBHOOK_URL
+        sync: false            # Google Apps Script Web App URL
       - key: RESEND_API_KEY
-        sync: false            # Recommended on Render: API key (re_...) from resend.com
+        sync: false            # Resend API key (re_...) from resend.com
       - key: BREVO_API_KEY
-        sync: false            # Alternative HTTPS email API key from brevo.com
+        sync: false            # Brevo API key from brevo.com
       # SMTP options (used only if API keys are empty; requires port 2525 on Render):
       - key: SMTP_HOST
         sync: false            # Leave empty to keep sandbox mode

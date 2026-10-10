@@ -1402,7 +1402,7 @@ const I18N = {
     where_weeks_go: "Распределение недель по темам",
     where_weeks_desc: "Сначала вес темы на экзамене, затем текущая точность решения — каждая тема обоснована:",
     exam_weight: "Exam weight:",
-    create_free_acc: "Создать бесплатный аккаунт",
+    create_free_acc: "Создать аккаунт",
     already_have_acc: "У меня уже есть аккаунт",
     practise_guest: "Тренироваться без аккаунта",
     answer_first: "Ответить на первый вопрос →",
@@ -2447,7 +2447,7 @@ function showAuth(mode = 'signup', error = '') {
   const isRu = state.lang === 'ru';
   app.innerHTML = html`
     <div class="card" style="max-width:480px; margin:0 auto 20px;">
-      <h2>${signup ? (isRu ? 'Создать бесплатный аккаунт' : 'Create your free account') : (isRu ? 'С возвращением' : 'Welcome back')}</h2>
+      <h2>${signup ? (isRu ? 'Создать аккаунт' : 'Create account') : (isRu ? 'С возвращением' : 'Welcome back')}</h2>
       <p class="muted">${signup
         ? (isRu ? 'Создайте аккаунт, чтобы сохранять свой прогресс и продолжать подготовку с любого устройства.' : 'Create an account to save your progress and continue studying from any device.')
         : (isRu ? 'Войдите, чтобы продолжить подготовку с сохраненными результатами.' : 'Log in to pick up exactly where you left off.')}</p>
@@ -2466,7 +2466,7 @@ function showAuth(mode = 'signup', error = '') {
         onkeydown="if(event.key==='Enter') submitAuth('${mode}')"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
       <p class="muted" style="margin-top:14px; font-size:12.5px;">${signup
-        ? (isRu ? 'Нужен только email и пароль. Без спама и скрытых платежей.' : 'Just email and password. Free forever, no spam.')
+        ? (isRu ? 'Нужен только email и пароль для сохранения ваших результатов.' : 'Just email and password to save your progress.')
         : (isRu ? 'Один аккаунт для телефона и компьютера.' : 'One account across your phone and computer.')}</p>
     </div>`;
   setActions([
@@ -2940,10 +2940,10 @@ function showResults(data) {
       <h2>${isRu ? 'Сохранить роадмап' : 'Keep the roadmap'}</h2>
       <p class="muted" style="margin:0 0 12px;">
         ${isRu
-          ? `Понедельный роадмап и план на сегодня формируются для учеников с бесплатным аккаунтом. Зарегистрируйтесь, и мы распишем оставшиеся ${result.daysLeft} дней до экзамена по темам.`
-          : `The week-by-week roadmap and today's plan are built for students with a free account. Sign up and we lay out the ${result.daysLeft} days left before the exam, module by module.`}
+          ? `Понедельный роадмап и план на сегодня формируются для зарегистрированных учеников. Зарегистрируйтесь, и мы распишем оставшиеся ${result.daysLeft} дней до экзамена по темам.`
+          : `The week-by-week roadmap and today's plan are built for registered students. Sign up and we lay out the ${result.daysLeft} days left before the exam, module by module.`}
       </p>
-      <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">${isRu ? 'Создать бесплатный аккаунт' : 'Create a free account'}</button>
+      <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">${isRu ? 'Создать аккаунт' : 'Create an account'}</button>
     </div>`}`;
   setActions([
     { label: isRu ? 'Разобрать ошибки' : 'Review Mistakes', variant: 'secondary', onClick: () => showDiagnosticReview(data) },
@@ -3186,11 +3186,11 @@ function showPlanGate(gate) {
         </h3>
         <p class="muted" style="margin:0 0 12px; font-size:13.5px;">
           ${isRu
-            ? 'Вы находитесь в гостевом режиме. План и история хранятся в кэше браузера. Создайте бесплатный аккаунт, чтобы результаты никогда не пропали.'
-            : 'You are in guest mode. The plan and history are stored in this browser. Create a free account to never lose your work.'}
+            ? 'Вы находитесь в гостевом режиме. План и история хранятся в кэше браузера. Создайте аккаунт, чтобы результаты никогда не пропали.'
+            : 'You are in guest mode. The plan and history are stored in this browser. Create an account to never lose your work.'}
         </p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="primary" style="width:auto; margin:0; padding:8px 16px; font-size:13.5px;" onclick="showAuth('signup')">${isRu ? 'Создать бесплатный аккаунт' : 'Create a free account'}</button>
+          <button class="primary" style="width:auto; margin:0; padding:8px 16px; font-size:13.5px;" onclick="showAuth('signup')">${isRu ? 'Создать аккаунт' : 'Create an account'}</button>
           <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showAuth('login')">${isRu ? 'У меня уже есть аккаунт' : 'I already have an account'}</button>
           <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showTopics()">${isRu ? 'Тренироваться без аккаунта' : 'Practise without an account'}</button>
           <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showMocks()">${isRu ? 'Пройти полный пробный экзамен' : 'Take a full mock paper instead'}</button>
