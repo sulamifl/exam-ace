@@ -191,18 +191,28 @@ is `app/bridge.py`, and `tests/test_bridge.py` pins it.
 ## Registration email (SMTP)
 
 Confirming an address is the only place the app sends mail, and `app/mailer.py`
-has two modes so the host stays configuration-free:
+picks a transport so the host stays configuration-free. They are tried in order:
 
-- **Sandbox (default).** While `SMTP_HOST` is empty nothing is sent over the
+- **Resend (HTTPS API).** With `RESEND_API_KEY` set the message goes out over
+  `https://api.resend.com` (port `443`). This is the most reliable option on
+  hosts that block SMTP ports, but the sender `SMTP_FROM` must live on a domain
+  verified in Resend (resend.com/domains).
+- **Brevo (HTTPS API).** With `BREVO_API_KEY` set (and no `RESEND_API_KEY`) it
+  uses `https://api.brevo.com` (port `443`); the sender must be a verified
+  sender in Brevo (Senders & IP).
+- **SMTP.** With `SMTP_HOST` set the message really leaves the process through
+  `smtplib`. On Render the blocked ports `25`/`465`/`587` are remapped to `2525`
+  automatically (see the checklist below).
+- **Sandbox (default).** While none of the above is set nothing is sent over the
   network: the message is captured in an in-memory outbox and the confirmation
   code is shown right on the sign-up screen. Registration can be tested with no
   mail account at all, and this is what the test suite exercises.
-- **SMTP.** With `SMTP_HOST` set the message really leaves the process through
-  `smtplib`.
 
 A failed send never breaks the request (`send_email()` records the error on the
 message, logs it, and returns), so a misconfigured relay can never make sign-up
-fail — but the failure is now visible in the host logs instead of silent.
+fail — but the failure is now visible in the host logs instead of silent. For an
+HTTPS transport the provider's own reason is surfaced too: an `HTTP 403` from
+Resend/Brevo is reported together with the response body (see the checklist).
 
 The app does **not** read a `.env` file — there is no `python-dotenv`; it reads
 real OS environment variables. [`.env.example`](.env.example) is a template you
@@ -223,6 +233,8 @@ python3 -m app.server
 | `SMTP_TLS` | `true` | `starttls()` before login; port `465` uses implicit TLS automatically, `ssl`/`implicit` forces it, `false` only for a trusted plain relay |
 | `SMTP_FROM` | `no-reply@cscaprep.app` | sender address (many providers require it to equal `SMTP_USER`) |
 | `SMTP_FROM_NAME` | `CSCA Prep` | sender display name |
+| `RESEND_API_KEY` | _(empty)_ | Resend HTTPS API key; takes priority over SMTP. Sender must be on a verified domain |
+| `BREVO_API_KEY` | _(empty)_ | Brevo HTTPS API key; used when `RESEND_API_KEY` is unset |
 
 Gmail note: enable 2-Step Verification and create an **App Password**
 (Google Account → Security → App passwords); your normal Google password will
@@ -247,6 +259,18 @@ If nobody receives the code, check in order:
    `SMTP_FROM` to equal `SMTP_USER`; a mismatch is a quiet `550`.
 4. **Port `465` negotiates implicit TLS on its own** — do *not* set
    `SMTP_TLS=false` to "fix" it; that would speak plaintext to a TLS-only port.
+5. **Render blocks SMTP ports `25`, `465` and `587`.** The mailer detects the
+   `RENDER*` env vars and remaps a blocked port to `2525` automatically; or set
+   `SMTP_PORT=2525` yourself. The cleanest fix on Render is an HTTPS transport
+   (`RESEND_API_KEY`/`BREVO_API_KEY`), which uses port `443` and is never
+   blocked.
+6. **`HTTPError: HTTP 403: Forbidden` (Resend/Brevo).** The provider refused the
+   send — not the network. With Resend this usually means the sender domain is
+   not verified, or mail is sent from the test address `onboarding@resend.dev`,
+   which may only reach the account owner's own address; verify a domain in
+   Resend and set `SMTP_FROM` to an address on it. With Brevo, confirm the
+   account is activated and the sender is verified. The mailer logs the
+   provider's JSON message together with the 403.
 
 ## Deployment
 

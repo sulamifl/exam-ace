@@ -105,7 +105,9 @@ def _record(message: dict) -> dict:
     return message
 
 
-def _format_error(exc: Exception, host: str = "", port: str = "587") -> str:
+def _format_error(
+    exc: Exception, host: str = "", port: str = "587", transport: str = "smtp"
+) -> str:
     err_str = str(exc)
     err_cls = type(exc).__name__
     if "[Errno 101]" in err_str or "Network is unreachable" in err_str:
@@ -115,6 +117,26 @@ def _format_error(exc: Exception, host: str = "", port: str = "587") -> str:
             "Для надёжной отправки с Render задайте SMTP_PORT=2525 либо, что надёжнее, "
             "используйте HTTPS API: добавьте RESEND_API_KEY или BREVO_API_KEY в переменные "
             "окружения Render."
+        )
+    if "403" in err_str or "Forbidden" in err_str:
+        if transport == "resend":
+            return (
+                f"{err_cls}: {err_str} — Resend отклонил отправку (403 Forbidden). "
+                "Обычно причина одна из двух: (1) домен отправителя не подтверждён в "
+                "Resend — добавьте домен на resend.com/domains и пропишите DNS-записи; "
+                "(2) письмо уходит с тестового адреса onboarding@resend.dev на «чужой» "
+                "ящик — с него Resend разрешает писать только на адрес владельца "
+                "аккаунта. Подтвердите домен и задайте SMTP_FROM на адрес в нём."
+            )
+        if transport == "brevo":
+            return (
+                f"{err_cls}: {err_str} — Brevo отклонил отправку (403 Forbidden). "
+                "Проверьте, что аккаунт активирован, а адрес отправителя (SMTP_FROM) "
+                "подтверждён в Brevo (Senders & IP)."
+            )
+        return (
+            f"{err_cls}: {err_str} — провайдер отклонил отправку (403 Forbidden): "
+            "проверьте API-ключ и адрес отправителя."
         )
     return f"{err_cls}: {err_str}"
 
@@ -164,7 +186,10 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> dic
         logger.info("Sent email to %s via %s", to, transport)
     except Exception as exc:  # noqa: BLE001 — mail must never break a request
         err_msg = _format_error(
-            exc, host=os.getenv("SMTP_HOST", ""), port=str(_smtp_port())
+            exc,
+            host=os.getenv("SMTP_HOST", ""),
+            port=str(_smtp_port()),
+            transport=transport,
         )
         record["error"] = err_msg
         logger.error("Failed to send email to %s via %s: %s", to, transport, err_msg)
@@ -198,10 +223,16 @@ def _send_via_resend(record: dict, api_key: str, from_addr: str) -> None:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=8.0) as resp:
-        if resp.status not in (200, 201):
-            body = resp.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Resend HTTP {resp.status}: {body}")
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            if resp.status not in (200, 201):
+                body = resp.read().decode("utf-8", errors="replace")
+                raise RuntimeError(f"Resend HTTP {resp.status}: {body}")
+    except urllib.error.HTTPError as exc:
+        # urlopen raises before we can read a non-2xx body; Resend puts the real
+        # reason (unverified domain, test-domain limits, bad key) in the payload.
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Resend HTTP {exc.code}: {body}") from exc
 
 
 def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
@@ -227,10 +258,14 @@ def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=8.0) as resp:
-        if resp.status not in (200, 201):
-            body = resp.read().decode("utf-8", errors="replace")
-            raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            if resp.status not in (200, 201):
+                body = resp.read().decode("utf-8", errors="replace")
+                raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Brevo HTTP {exc.code}: {body}") from exc
 
 
 # Render blocks outbound SMTP on ports 25, 465 and 587 but allows 2525; a

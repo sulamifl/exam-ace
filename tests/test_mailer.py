@@ -11,7 +11,9 @@ These pin the two defects behind the "no email arrives on sign-up" complaint:
 
 from __future__ import annotations
 
+import io
 import smtplib
+import urllib.error
 
 import pytest
 from fastapi.testclient import TestClient
@@ -207,6 +209,62 @@ def test_sandbox_is_the_default_when_host_is_empty():
     assert result["transport"] == "sandbox"
     assert result["error"] is None
     assert len(mailer.outbox()) == 1
+
+
+# ------------------------------------------------------- provider rejects (403)
+
+
+def test_format_error_explains_a_resend_403():
+    msg = mailer._format_error(
+        RuntimeError('Resend HTTP 403: {"message":"domain not verified"}'),
+        transport="resend",
+    )
+    assert "403" in msg
+    assert "onboarding@resend.dev" in msg
+
+
+def test_resend_403_is_surfaced_with_the_provider_body(monkeypatch):
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("SMTP_FROM", "no-reply@example.com")
+
+    def boom(req, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            403,
+            "Forbidden",
+            {},
+            io.BytesIO(b'{"message":"The example.com domain is not verified"}'),
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+
+    result = mailer.send_email(EMAIL, "Hi", "Body")
+
+    assert result["transport"] == "resend"
+    assert "403" in result["error"]
+    assert "domain is not verified" in result["error"]
+
+
+def test_brevo_403_mentions_sender_verification(monkeypatch):
+    monkeypatch.setenv("BREVO_API_KEY", "xkeysib-test")
+    monkeypatch.setenv("SMTP_FROM", "no-reply@example.com")
+
+    def boom(req, timeout=None):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            403,
+            "Forbidden",
+            {},
+            io.BytesIO(b'{"message":"sender not valid"}'),
+        )
+
+    monkeypatch.setattr(urllib.request, "urlopen", boom)
+
+    result = mailer.send_email(EMAIL, "Hi", "Body")
+
+    assert result["transport"] == "brevo"
+    assert "403" in result["error"]
+    assert "Brevo" in result["error"]
 
 
 # ------------------------------------------------------------------- server
