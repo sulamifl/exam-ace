@@ -82,6 +82,9 @@ def test_a_signed_token_round_trips_to_its_payload():
 
 def test_a_tampered_token_is_rejected():
     segment, _, signature = token_for().partition(".")
+    # Flip the FIRST signature character: the last base64url character of a
+    # 32-byte digest only carries 4 significant bits, so "tampering" there can
+    # decode to the very same bytes and leave the token valid (a flaky test).
     flipped = "A" if signature[0] != "A" else "B"
     with pytest.raises(BridgeError):
         verify_token(f"{segment}.{flipped}{signature[1:]}", SECRET)

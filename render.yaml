@@ -44,12 +44,13 @@ services:
       - key: RESEND_API_KEY
         sync: false            # Resend API key (re_...) from resend.com
       - key: BREVO_API_KEY
-        sync: false            # Brevo API key from brevo.com
-      # SMTP options (used only if API keys are empty; requires port 2525 on Render):
+        sync: false            # Alternative HTTPS email API key from brevo.com
+      # SMTP options (used only if API keys are empty). Render blocks 25/465/587
+      # and allows only 2525, so the default here is 2525:
       - key: SMTP_HOST
         sync: false            # Leave empty to keep sandbox mode
       - key: SMTP_PORT
-        value: "587"
+        value: "2525"
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASSWORD
@@ -58,6 +59,9 @@ services:
         sync: false
       - key: SMTP_FROM_NAME
         value: "CSCA Prep"
+      # SMTP_TLS defaults to true (STARTTLS). Port 465 uses implicit TLS
+      # (SMTP_SSL) automatically, so you normally leave this untouched; set it to
+      # "false" only for a plain, trusted local relay.
     disk:
       name: csca-prep-data
       # Must match the app's data directory: ROOT / "data" inside the image.

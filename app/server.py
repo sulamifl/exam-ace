@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -44,6 +45,8 @@ INDEX_FILE = WEB_DIR / "index.html"
 COOKIE_NAME = "csca_session"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 SESSION_NOTE_HEADER = "X-Session-Note"
+
+log = logging.getLogger("app.server")
 
 app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA preparation")
 bank = ContentBank.load()
@@ -203,6 +206,10 @@ def health() -> dict:
         "questions": len(bank.questions),
         "lessons": len(bank.lessons),
         "topics": bank.topics(),
+        # Surfaces whether outbound mail is really delivered: "smtp" when any real
+        # transport (HTTPS API key or SMTP host) is configured, "sandbox" when the
+        # code stays on screen instead.
+        "mail": "smtp" if mailer.smtp_configured() else "sandbox",
     }
 
 
@@ -236,10 +243,21 @@ def _send_verification(email: str) -> dict:
     code = users.issue_verification(email)
     subject, text, html = mailer.verification_email(code)
     result = mailer.send_email(email, subject, text, html)
+    sent = result.get("error") is None
+    transport = result.get("transport")
+    if sent:
+        log.info("Verification email for %s dispatched via %s.", email, transport)
+    else:
+        # A failed send is exactly the "no email on signup" complaint: make it
+        # loud in the host logs instead of silently returning sent=False.
+        log.warning(
+            "Verification email for %s was NOT delivered (transport=%s): %s",
+            email, transport, result.get("error"),
+        )
     payload = {
         "email": email,
-        "sent": result.get("error") is None,
-        "transport": result.get("transport"),
+        "sent": sent,
+        "transport": transport,
     }
     if result.get("error"):
         payload["error"] = result["error"]
@@ -541,6 +559,15 @@ def main() -> None:  # pragma: no cover - CLI entry point
     args = parser.parse_args()
 
     import uvicorn
+
+    if mailer.smtp_configured():
+        log.info("Outbound email mode: SMTP (real messages will be delivered).")
+    else:
+        log.warning(
+            "Outbound email mode: sandbox — SMTP_HOST is not set, so confirmation "
+            "emails are NOT sent for real (the code is shown on screen instead). "
+            "Set SMTP_HOST/SMTP_USER/SMTP_PASSWORD to deliver mail."
+        )
 
     uvicorn.run("app.server:app", host=args.host, port=args.port, reload=args.reload)
 
