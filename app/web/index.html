@@ -2556,15 +2556,23 @@ function showVerify(email, info = {}, error = '') {
   const isRu = state.lang === 'ru';
   headerMeta.textContent = isRu ? 'Подтвердите email' : 'Confirm your email';
   const devCode = info.devCode || '';
+  const failed = info.sent === false;    // a configured transport reported an error
+  const sandbox = !!devCode && !failed;  // the code is on screen only because mail is not configured
+  const sentOk = !failed && !sandbox;    // the code really went out by email
+  // Never claim the email was sent when it wasn't: the sign-up mail is the whole
+  // reason users are here, so the copy has to reflect what actually happened.
+  const intro = sentOk
+    ? (isRu ? `Мы отправили код подтверждения на ${email}.` : `We sent a verification code to ${email}.`)
+    : sandbox
+      ? (isRu ? `Письма сейчас не отправляются (SMTP не настроен), но аккаунт ${email} создан — введите код ниже.` : `Emails aren’t being sent right now (SMTP is not configured), but the ${email} account is ready — enter the code below.`)
+      : (isRu ? `Мы не смогли отправить письмо на ${email}.` : `We could not send an email to ${email}.`);
   app.innerHTML = html`
     <div class="card">
       <h2>${isRu ? 'Подтвердите email' : 'Confirm your email'}</h2>
-      <p class="muted">${isRu
-        ? `Мы отправили код подтверждения на ${email}.`
-        : `We sent a verification code to ${email}.`}</p>
+      <p class="muted">${intro}</p>
       ${error ? `<p class="muted note-error">${error}</p>` : ''}
-      ${info.sent === false ? `<p class="muted note-error">${isRu ? 'Письмо не удалось отправить автоматически. Проверьте адрес или запросите код снова.' : 'We could not deliver the email automatically. Check the address or resend the code.'}${info.error ? `<br><small style="opacity:0.85;display:inline-block;margin-top:4px;">${info.error}</small>` : ''}</p>` : ''}
-      ${devCode ? `<p class="muted note-ok">${info.sent === false ? (isRu ? 'Временный код для завершения регистрации:' : 'Temporary code to complete registration:') : (isRu ? 'Тестовый режим (почта не настроена). Ваш код:' : 'Sandbox mode (mail is not configured). Your code:')} <b>${devCode}</b></p>` : ''}
+      ${failed ? `<p class="muted note-error">${isRu ? 'Письмо не удалось отправить автоматически. Проверьте адрес или запросите код снова.' : 'We could not deliver the email automatically. Check the address or resend the code.'}${info.error ? `<br><small style="opacity:0.85;display:inline-block;margin-top:4px;">${info.error}</small>` : ''}</p>` : ''}
+      ${devCode ? `<p class="muted note-ok">${failed ? (isRu ? 'Временный код для завершения регистрации:' : 'Temporary code to complete registration:') : (isRu ? 'Тестовый режим (почта не настроена). Ваш код:' : 'Sandbox mode (mail is not configured). Your code:')} <b>${devCode}</b></p>` : ''}
       <div class="label">${isRu ? 'Код из письма' : 'Code from the email'}</div>
       <input id="v-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"
         onkeydown="if(event.key==='Enter') submitVerify('${email}')"

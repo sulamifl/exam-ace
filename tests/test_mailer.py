@@ -1,0 +1,209 @@
+"""The registration mailer (app/mailer.py).
+
+These pin the two defects behind the "no email arrives on sign-up" complaint:
+
+* port 465 must use **implicit TLS** (``SMTP_SSL``) — a plain ``SMTP`` object
+  cannot talk to an implicit-TLS port, so the common ``smtp.gmail.com:465``
+  setup used to fail for everyone;
+* a failing relay must **log and return**, never raise, so one bad SMTP
+  password cannot take sign-up down — but the failure has to be visible.
+"""
+
+from __future__ import annotations
+
+import smtplib
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import mailer, server
+
+EMAIL = "student@example.com"
+PASSWORD = "correct-horse-battery"
+
+_SMTP_ENV = (
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "SMTP_TLS",
+    "SMTP_FROM",
+    "SMTP_FROM_NAME",
+    "RESEND_API_KEY",
+    "BREVO_API_KEY",
+)
+
+
+@pytest.fixture(autouse=True)
+def _clean(monkeypatch):
+    """Every test starts from the sandbox: no SMTP env, empty outbox."""
+    for name in _SMTP_ENV:
+        monkeypatch.delenv(name, raising=False)
+    mailer.clear_outbox()
+    FakeSMTP.instances.clear()
+    yield
+    mailer.clear_outbox()
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "store", server.SessionStore(server.bank, tmp_path))
+    monkeypatch.setattr(server, "users", server.UserStore(tmp_path / "users.json"))
+    with TestClient(server.app) as test_client:
+        yield test_client
+
+
+class FakeSMTP:
+    """Stands in for ``smtplib.SMTP`` / ``SMTP_SSL`` and records the conversation."""
+
+    instances: list["FakeSMTP"] = []
+
+    def __init__(self, host, port, timeout=None, context=None):
+        self.host = host
+        self.port = port
+        self.timeout = timeout
+        self.context = context
+        self.started_tls = False
+        self.tls_context = None
+        self.ehlo_count = 0
+        self.logged_in = None
+        self.sent: list = []
+        self.closed = False
+        FakeSMTP.instances.append(self)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.closed = True
+        return False
+
+    def starttls(self, context=None):
+        self.started_tls = True
+        self.tls_context = context
+
+    def ehlo(self):
+        self.ehlo_count += 1
+
+    def login(self, user, password):
+        self.logged_in = (user, password)
+
+    def send_message(self, message):
+        self.sent.append(message)
+
+
+# ------------------------------------------------------------------ TLS mode
+
+
+def test_tls_mode_for_465_is_implicit():
+    assert mailer._smtp_tls_mode(465) == "implicit"
+
+
+def test_tls_mode_defaults_to_starttls():
+    assert mailer._smtp_tls_mode(587) == "starttls"
+
+
+def test_tls_mode_ssl_forces_implicit_on_any_port(monkeypatch):
+    monkeypatch.setenv("SMTP_TLS", "ssl")
+    assert mailer._smtp_tls_mode(25) == "implicit"
+
+
+def test_tls_mode_false_is_plain(monkeypatch):
+    monkeypatch.setenv("SMTP_TLS", "false")
+    assert mailer._smtp_tls_mode(587) == "none"
+
+
+# ------------------------------------------------------------- real transport
+
+
+def test_port_465_uses_smtp_ssl(monkeypatch):
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_PORT", "465")
+    monkeypatch.setenv("SMTP_USER", "bot@example.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "secret")
+    monkeypatch.setattr(smtplib, "SMTP_SSL", FakeSMTP)
+
+    result = mailer.send_email(EMAIL, "Hi", "Body")
+
+    assert result["error"] is None
+    assert result["transport"] == "smtp"
+    assert len(FakeSMTP.instances) == 1
+    smtp = FakeSMTP.instances[0]
+    assert smtp.port == 465
+    # implicit TLS never issues STARTTLS — the socket is secure from the start
+    assert smtp.started_tls is False
+    assert smtp.logged_in == ("bot@example.com", "secret")
+    assert len(smtp.sent) == 1
+    assert smtp.closed is True
+
+
+def test_port_587_uses_starttls(monkeypatch):
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
+
+    result = mailer.send_email(EMAIL, "Hi", "Body")
+
+    assert result["transport"] == "smtp"
+    smtp = FakeSMTP.instances[0]
+    assert smtp.started_tls is True
+    assert smtp.ehlo_count == 1
+    assert len(smtp.sent) == 1
+
+
+def test_a_failing_relay_logs_and_does_not_raise(monkeypatch, caplog):
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+
+    class Boom(FakeSMTP):
+        def send_message(self, message):
+            raise smtplib.SMTPAuthenticationError(535, b"bad credentials")
+
+    monkeypatch.setattr(smtplib, "SMTP", Boom)
+
+    with caplog.at_level("ERROR", logger="app.mailer"):
+        result = mailer.send_email(EMAIL, "Hi", "Body")  # must NOT raise
+
+    assert result["transport"] == "smtp"
+    assert result["error"] and "535" in result["error"]
+    assert any("failed" in record.getMessage().lower() for record in caplog.records)
+
+
+def test_sandbox_is_the_default_when_host_is_empty():
+    result = mailer.send_email(EMAIL, "Hi", "Body")
+    assert result["transport"] == "sandbox"
+    assert result["error"] is None
+    assert len(mailer.outbox()) == 1
+
+
+# ------------------------------------------------------------------- server
+
+
+def test_health_reports_sandbox_mail_mode(client):
+    assert client.get("/api/health").json()["mail"] == "sandbox"
+
+
+def test_health_reports_smtp_mail_mode(client, monkeypatch):
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    assert client.get("/api/health").json()["mail"] == "smtp"
+
+
+def test_signup_with_broken_relay_reports_unsent_with_a_fallback_code(client, monkeypatch):
+    """A configured-but-broken relay: the response says the mail failed *and*
+    carries a fallback code so the user can still finish signing up — the same
+    code that would otherwise have travelled inside the email."""
+    monkeypatch.setenv("SMTP_HOST", "smtp.example.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+
+    class Boom(FakeSMTP):
+        def send_message(self, message):
+            raise smtplib.SMTPException("relay down")
+
+    monkeypatch.setattr(smtplib, "SMTP", Boom)
+
+    signed_up = client.post("/api/auth/signup", json={"email": EMAIL, "password": PASSWORD}).json()
+    verification = signed_up["verification"]
+    assert verification["sent"] is False
+    assert verification["transport"] == "smtp"
+    assert verification["error"]
+    assert verification["devCode"]

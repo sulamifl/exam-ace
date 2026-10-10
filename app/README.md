@@ -55,6 +55,7 @@ persistence and the UI.
 | [`accounts.py`](accounts.py) | Accounts: signup, login, salted PBKDF2 passwords — progress across browsers | §6, §7 |
 | [`metrics.py`](metrics.py) | Product metrics: the three groups of §31, read from the local store | §31 |
 | [`store.py`](store.py) | JSON persistence of sessions | §37 |
+| [`mailer.py`](mailer.py) | Registration-email transport: real SMTP (STARTTLS, or implicit TLS on 465) when `SMTP_HOST` is set, otherwise a sandbox outbox with the code echoed on screen | §6 |
 | [`server.py`](server.py) | FastAPI routes + serving the UI | §25 |
 | [`bridge.py`](bridge.py) | SSO bridge to Saiyan (Модель A): token verify, hand-off, read-only summary — off unless `CSCA_BRIDGE_SECRET` | plan §5 |
 | [`web/index.html`](web/index.html) | Mobile-first single-page UI: landing, onboarding, loop, account | §21 |

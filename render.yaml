@@ -50,6 +50,9 @@ services:
         sync: false
       - key: SMTP_FROM_NAME
         value: "CSCA Prep"
+      # SMTP_TLS defaults to true (STARTTLS). Port 465 uses implicit TLS
+      # (SMTP_SSL) automatically, so you normally leave this untouched; set it to
+      # "false" only for a plain, trusted local relay.
     disk:
       name: csca-prep-data
       # Must match the app's data directory: ROOT / "data" inside the image.

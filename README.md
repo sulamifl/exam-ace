@@ -201,7 +201,8 @@ has two modes so the host stays configuration-free:
   `smtplib`.
 
 A failed send never breaks the request (`send_email()` records the error on the
-message and returns), so a misconfigured relay can never make sign-up fail.
+message, logs it, and returns), so a misconfigured relay can never make sign-up
+fail — but the failure is now visible in the host logs instead of silent.
 
 The app does **not** read a `.env` file — there is no `python-dotenv`; it reads
 real OS environment variables. [`.env.example`](.env.example) is a template you
@@ -219,7 +220,7 @@ python3 -m app.server
 | `SMTP_PORT` | `587` | `587` = STARTTLS, `465` = implicit TLS |
 | `SMTP_USER` | _(empty)_ | login that authenticates against the server |
 | `SMTP_PASSWORD` | _(empty)_ | password / app password for that login |
-| `SMTP_TLS` | `true` | `starttls()` before login; set `false` for port 465 or a local relay |
+| `SMTP_TLS` | `true` | `starttls()` before login; port `465` uses implicit TLS automatically, `ssl`/`implicit` forces it, `false` only for a trusted plain relay |
 | `SMTP_FROM` | `no-reply@cscaprep.app` | sender address (many providers require it to equal `SMTP_USER`) |
 | `SMTP_FROM_NAME` | `CSCA Prep` | sender display name |
 
@@ -230,6 +231,22 @@ not work, and `SMTP_FROM` must equal `SMTP_USER`.
 On Render the SMTP keys are already declared in `render.yaml`; fill them in the
 Blueprint's env screen (the ones marked `sync: false`). While `SMTP_HOST` is
 empty the deployed app stays in sandbox mode.
+
+### "No confirmation email arrives" — checklist
+
+If nobody receives the code, check in order:
+
+1. **Is `SMTP_HOST` actually set?** An empty value keeps the app in *sandbox*
+   mode, where the code is only shown on screen and no mail is sent at all. The
+   startup log prints `Outbound email mode: sandbox …`, and `GET /api/health`
+   reports `"mail": "sandbox"`, when this is the case.
+2. **Does the host log show `… was NOT delivered`?** A rejected relay prints the
+   exact SMTP error there (authentication failure, `550` sender not allowed,
+   connection timeout).
+3. **Does `SMTP_FROM` match what the provider expects?** Gmail and Yandex require
+   `SMTP_FROM` to equal `SMTP_USER`; a mismatch is a quiet `550`.
+4. **Port `465` negotiates implicit TLS on its own** — do *not* set
+   `SMTP_TLS=false` to "fix" it; that would speak plaintext to a TLS-only port.
 
 ## Deployment
 

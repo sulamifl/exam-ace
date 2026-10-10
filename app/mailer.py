@@ -1,19 +1,27 @@
 """Outbound email for the account lifecycle (PRD §6).
 
-The host stays configuration-free, so sending has two modes, exactly like the
-EduOS mailer it mirrors:
+The host stays configuration-free, so sending has three transports, chosen from
+the environment in this order:
 
-* **SMTP** — when ``SMTP_HOST`` is set the message really leaves the process
+* **Resend** — when ``RESEND_API_KEY`` is set, the message is posted to the
+  Resend HTTPS API (port 443). This is the recommended transport on Render,
+  which blocks outbound SMTP ports 25/465/587.
+* **Brevo** — when ``BREVO_API_KEY`` is set (and Resend is not), the message is
+  posted to the Brevo HTTPS API (port 443).
+* **SMTP** — when ``SMTP_HOST`` is set, the message really leaves the process
   through :mod:`smtplib` (``SMTP_PORT``, ``SMTP_USER``, ``SMTP_PASSWORD``,
   ``SMTP_TLS`` and the ``SMTP_FROM`` / ``SMTP_FROM_NAME`` sender are read from
-  the environment).
-* **Sandbox** — the default. Nothing is sent over the network; the message is
-  captured in an in-memory outbox (:func:`outbox`) so development and the test
-  suite can assert what *would* have been sent.
+  the environment). Port 465 (or ``SMTP_TLS=ssl``) uses **implicit TLS** through
+  :class:`smtplib.SMTP_SSL`; every other port uses ``STARTTLS``.
+
+When none of the above is configured the mailer is in **Sandbox** mode: nothing
+is sent over the network; the message is captured in an in-memory outbox
+(:func:`outbox`) so development and the test suite can assert what *would* have
+been sent.
 
 A failed send never breaks the request: :func:`send_email` records the error on
-the message and returns, so a broken SMTP server can never make sign-up fail
-(PRD §30).
+the message, logs it (so a misconfigured relay is visible in the host's logs) and
+returns, so a broken SMTP server can never make sign-up fail (PRD §30).
 """
 
 from __future__ import annotations
@@ -41,7 +49,7 @@ _LOCK = threading.Lock()
 
 
 def is_configured() -> bool:
-    """True if outbound email is configured (either HTTPS API or SMTP)."""
+    """True if outbound email is configured (either an HTTPS API or SMTP)."""
     return bool(
         os.getenv("RESEND_API_KEY", "").strip()
         or os.getenv("BREVO_API_KEY", "").strip()
@@ -50,7 +58,7 @@ def is_configured() -> bool:
 
 
 def smtp_configured() -> bool:
-    """Backward compatibility alias for is_configured()."""
+    """Backward-compatibility alias for :func:`is_configured`."""
     return is_configured()
 
 
@@ -62,7 +70,7 @@ def _from_address() -> str:
     if user and "@" in user:
         return user
     if os.getenv("RESEND_API_KEY", "").strip():
-        # Default Resend sandbox sender if custom domain is not yet configured
+        # Default Resend sandbox sender if a custom domain is not yet configured.
         return "onboarding@resend.dev"
     return DEFAULT_FROM
 
@@ -101,8 +109,9 @@ def _format_error(exc: Exception, host: str = "", port: str = "587") -> str:
     if "[Errno 101]" in err_str or "Network is unreachable" in err_str:
         return (
             f"Network is unreachable (порт {port} закрыт хостингом Render). "
-            "Render блокирует порты SMTP (25, 465, 587). Для надежной отправки писем с Render используйте HTTPS API: "
-            "добавьте RESEND_API_KEY или BREVO_API_KEY в переменные окружения Render."
+            "Render блокирует порты SMTP (25, 465, 587). Для надежной отправки писем с Render "
+            "используйте HTTPS API: добавьте RESEND_API_KEY или BREVO_API_KEY в переменные "
+            "окружения Render."
         )
     return f"{err_cls}: {err_str}"
 
@@ -137,28 +146,32 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> dic
 
     resend_key = os.getenv("RESEND_API_KEY", "").strip()
     brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+    transport = "resend" if resend_key else ("brevo" if brevo_key else "smtp")
+    # Mark the transport up front: even a *failed* attempt is not a sandbox
+    # message, and callers key their "was it sent?" copy off this.
+    record["transport"] = transport
 
     try:
         if resend_key:
             _send_via_resend(record, resend_key, from_addr)
-            record["transport"] = "resend"
         elif brevo_key:
             _send_via_brevo(record, brevo_key, from_addr)
-            record["transport"] = "brevo"
         else:
             _send_via_smtp(record, from_addr)
-            record["transport"] = "smtp"
-        logger.info("Successfully sent email to %s via %s", to, record["transport"])
+        logger.info("Sent email to %s via %s", to, transport)
     except Exception as exc:  # noqa: BLE001 — mail must never break a request
-        err_msg = _format_error(exc, host=os.getenv("SMTP_HOST", ""), port=os.getenv("SMTP_PORT", "587"))
+        err_msg = _format_error(
+            exc, host=os.getenv("SMTP_HOST", ""), port=os.getenv("SMTP_PORT", "587")
+        )
         record["error"] = err_msg
-        logger.error("Failed to send email to %s: %s", to, err_msg)
-        print(f"[mailer ERROR] Failed sending to {to}: {err_msg}", file=sys.stderr, flush=True)
+        logger.error("Failed to send email to %s via %s: %s", to, transport, err_msg)
+        # The host's log capture is the fastest way to see a bad relay on Render.
+        print(f"[mailer ERROR] Failed sending to {to} ({transport}): {err_msg}", file=sys.stderr, flush=True)
     return _record(record)
 
 
 def _send_via_resend(record: dict, api_key: str, from_addr: str) -> None:
-    """Send via Resend HTTP API (port 443 HTTPS, works on all cloud hosts)."""
+    """Send via the Resend HTTP API (port 443 HTTPS, works on all cloud hosts)."""
     url = "https://api.resend.com/emails"
     from_name = _from_name()
     sender = f"{from_name} <{from_addr}>" if from_name else from_addr
@@ -189,7 +202,7 @@ def _send_via_resend(record: dict, api_key: str, from_addr: str) -> None:
 
 
 def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
-    """Send via Brevo HTTP API (port 443 HTTPS, 300 free emails/day)."""
+    """Send via the Brevo HTTP API (port 443 HTTPS, 300 free emails/day)."""
     url = "https://api.brevo.com/v3/smtp/email"
     payload: dict = {
         "sender": {"name": _from_name(), "email": from_addr},
@@ -217,12 +230,34 @@ def _send_via_brevo(record: dict, api_key: str, from_addr: str) -> None:
             raise RuntimeError(f"Brevo HTTP {resp.status}: {body}")
 
 
+def _smtp_tls_mode(port: int) -> str:
+    """How the SMTP connection is secured.
+
+    ``implicit`` (``SMTP_SSL``) is chosen for port 465 or ``SMTP_TLS=ssl``;
+    ``starttls`` (the default) upgrades a plain connection with ``STARTTLS``;
+    ``none`` is a plain relay the host explicitly trusts (``SMTP_TLS=false``).
+
+    Picking the mode automatically for port 465 is what makes the common
+    "smtp.gmail.com:465" setup actually work: a plain ``SMTP`` object cannot talk
+    to an implicit-TLS port, which is one of the reasons "no email arrives".
+    """
+    raw = os.getenv("SMTP_TLS", "true").strip().lower()
+    if raw in ("ssl", "implicit"):
+        return "implicit"
+    if port == 465:
+        return "implicit"
+    if raw in ("0", "false", "no", "off", "none", "plain"):
+        return "none"
+    return "starttls"
+
+
 def _send_via_smtp(record: dict, from_addr: str) -> None:
     host = os.getenv("SMTP_HOST", "").strip()
     port = int(os.getenv("SMTP_PORT", "587") or 587)
     user = os.getenv("SMTP_USER", "").strip()
     password = os.getenv("SMTP_PASSWORD", "")
-    use_tls = os.getenv("SMTP_TLS", "true").strip().lower() not in ("0", "false", "no", "off")
+    mode = _smtp_tls_mode(port)
+    context = ssl.create_default_context()
 
     message = EmailMessage()
     message["From"] = record["from"]
@@ -233,23 +268,18 @@ def _send_via_smtp(record: dict, from_addr: str) -> None:
     if record.get("html"):
         message.add_alternative(record["html"], subtype="html")
 
-    timeout = 7.0
-    context = ssl.create_default_context()
-
-    if port == 465:
-        with smtplib.SMTP_SSL(host, port, timeout=timeout, context=context) as smtp:
-            if user:
-                smtp.login(user, password)
-            smtp.send_message(message)
+    if mode == "implicit":
+        client = smtplib.SMTP_SSL(host, port, timeout=10, context=context)
     else:
-        with smtplib.SMTP(host, port, timeout=timeout) as smtp:
-            if use_tls:
-                smtp.ehlo()
-                smtp.starttls(context=context)
-                smtp.ehlo()
-            if user:
-                smtp.login(user, password)
-            smtp.send_message(message)
+        client = smtplib.SMTP(host, port, timeout=10)
+
+    with client as smtp:
+        if mode == "starttls":
+            smtp.starttls(context=context)
+            smtp.ehlo()
+        if user:
+            smtp.login(user, password)
+        smtp.send_message(message)
 
 
 def verification_email(code: str, link: str | None = None) -> tuple[str, str, str]:
