@@ -28,6 +28,7 @@ from fastapi.testclient import TestClient
 import app.server as server
 from app.accounts import AccountError, UserStore
 from app.bridge import BridgeError, SECRET_ENV, sign_token, verify_token
+from app.handoffs import HandoffLog
 from app.store import SessionStore
 
 SECRET = "a-test-bridge-secret"
@@ -40,6 +41,9 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv(SECRET_ENV, SECRET)
     monkeypatch.setattr(server, "store", SessionStore(server.bank, tmp_path))
     monkeypatch.setattr(server, "users", UserStore(tmp_path / "users.json"))
+    # Свой одноразовый журнал на тест: health отдаёт его размер, и он не
+    # должен зависеть от того, что осталось в data/handoffs.json.
+    monkeypatch.setattr(server, "handoffs", HandoffLog(tmp_path / "handoffs.json"))
     with TestClient(server.app) as test_client:
         yield test_client
 
@@ -57,7 +61,10 @@ def hand_off(client, email: str = EMAIL):
 
 def test_the_bridge_is_off_until_a_secret_is_set(client, monkeypatch):
     monkeypatch.delenv(SECRET_ENV, raising=False)
-    assert client.get("/api/bridge/health").json() == {"enabled": False}
+    health = client.get("/api/bridge/health").json()
+    assert health["enabled"] is False
+    # Журнал пуст: в ответе только счётчик, ни одного jti и ни одного email.
+    assert health["one_time_handoffs"] == 0
     assert client.get(f"/api/bridge/sso?token={token_for()}").status_code == 404
     headers = {"Authorization": f"Bearer {token_for()}"}
     assert client.get("/api/bridge/summary", headers=headers).status_code == 404
@@ -67,7 +74,22 @@ def test_the_bridge_is_off_until_a_secret_is_set(client, monkeypatch):
 
 
 def test_health_reports_when_the_bridge_is_enabled(client):
-    assert client.get("/api/bridge/health").json() == {"enabled": True}
+    assert client.get("/api/bridge/health").json() == {
+        "enabled": True,
+        "one_time_handoffs": 0,
+    }
+
+
+def test_health_counts_spent_hand_offs_without_naming_them(client):
+    """Hub читает ``enabled``; счётчик говорит, живёт ли журнал одноразовых ссылок."""
+    server.handoffs.claim("jti-abcdef", email=EMAIL)
+
+    health = client.get("/api/bridge/health")
+
+    assert health.status_code == 200
+    assert health.json()["one_time_handoffs"] == 1
+    assert "jti-abcdef" not in health.text
+    assert EMAIL not in health.text
 
 
 # -------------------------------------------------------------------- tokens

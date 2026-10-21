@@ -24,7 +24,11 @@ python3 -m app.server --port 9000 --reload
 
 Sessions are stored as JSON in `data/sessions/` and accounts in `data/users.json`
 (both git-ignored), so closing the tab and coming back later shows an updated plan.
-There is still no database and no third-party identity provider.
+There is still no database and no third-party identity provider. With
+`FEDERATION_HUB_URL` and `CSCA_BRIDGE_SECRET` both set, graded attempts also queue
+in `data/outbox/attempts.jsonl` and are pushed to EduOS (see
+[Reverse flow](#reverse-flow--progress-leaves-exam-ace-p1-5)); with either one
+missing the directory is never touched.
 
 ## Module map
 
@@ -58,12 +62,26 @@ persistence and the UI.
 | [`mailer.py`](mailer.py) | Registration-email transport: real SMTP (STARTTLS, or implicit TLS on 465) when `SMTP_HOST` is set, otherwise a sandbox outbox with the code echoed on screen | §6 |
 | [`server.py`](server.py) | FastAPI routes + serving the UI | §25 |
 | [`bridge.py`](bridge.py) | SSO bridge to Saiyan (Модель A): token verify, hand-off, read-only summary — off unless `CSCA_BRIDGE_SECRET` | plan §5 |
+| [`outbox.py`](outbox.py) | Reverse federation flow (P1-5): a JSONL outbox of every graded attempt, pushed to EduOS `/fed/attempts` under the same bridge secret — off unless `FEDERATION_HUB_URL` **and** `CSCA_BRIDGE_SECRET` are both set | plan §7 |
 | [`web/index.html`](web/index.html) | Mobile-first single-page UI: landing, onboarding, loop, account | §21 |
+| `web/euos-shell.js`, `web/euos-shell.css` | Vendored EduOS federation shell (P1-7), copied from `eduos/static/` by `scripts/sync_shell.py`. **Served by explicit routes, not `StaticFiles`** — this app has no static mount, so each file needs its own handler with the right media type; served as `text/plain` a stylesheet is ignored and a script is refused | plan §7 |
+| `web/euos-shell-config.js` | Product config (`current: "exam-ace"`, `assetBase: ""`, hub + partner links), loaded **before** the shell | plan §7 |
 
 ## How the rules work
 
 Every decision is a plain rule that can be read and argued with — no ML, no
 hidden coefficients.
+
+**These rules are the source of truth for the federation.** `csca_engine` is
+imported by this app only. Saiyan and EduOS keep **mirrors** of its constants
+(readiness bands 0..100 → 80/60/40, mastery statuses, exam shares) because the
+three services deploy independently — variant B in
+[`plans/federation-remaining-work.md`](../../plans/federation-remaining-work.md:54).
+What keeps the mirrors honest is tests, not promises:
+[`saiyan/tests/test_engine_contract_parity.py`](../../saiyan/tests/test_engine_contract_parity.py:1)
+compares Saiyan's constants and functions with EduOS's pinned golden vector, and
+[`eduos/tests/test_engine_contract.py`](../../eduos/tests/test_engine_contract.py:1)
+pins that vector itself. Change a threshold here and both are expected to go red.
 
 **Mastery** ([`mastery.py`](mastery.py)): the last 8 attempts of a key count, the
 newest five at full weight and older ones at half, harder questions weigh 1.5×
@@ -167,6 +185,12 @@ skips it; a server-side job would say the same thing a minute later.
 * [`tests/test_bridge.py`](../tests/test_bridge.py) — the Saiyan hand-off: token
   sign/verify (a shared golden vector, expiry and tamper rejection) and both
   bridge endpoints, with the secret set and unset.
+* [`tests/test_outbox.py`](../tests/test_outbox.py) — the reverse flow: off by
+  default and on half-configuration, guests never federated, the record id stable
+  under a replayed attempt and float rounding, a failed delivery retried with the
+  identical batch, grouping by student, corrupt outbox lines ignored, the token
+  verified by the bridge verifier with `aud="eduos"`, and one integration test per
+  surface proving the hook fires once per graded attempt.
 
 ## API
 
@@ -196,12 +220,15 @@ skips it; a server-side job would say the same thing a minute later.
 | GET | `/api/mastery` | Topic/skill mastery + progress counters |
 | GET | `/api/analytics` | Trend, mock scores, weak spots, recent mistakes |
 | GET | `/api/roadmap` | Week-by-week roadmap — `403` / `409` gated (ТЗ §7.5) |
-| GET | `/api/bridge/health` | `{"enabled": …}` — whether the Saiyan bridge secret is set (unset → `404` on the two below) |
-| GET | `/api/bridge/sso` | Verify a Saiyan token, find-or-create the account, set the session cookie and `303` into the app |
+| GET | `/api/bridge/health` | `{"enabled": bool, "one_time_handoffs": int}` — whether the bridge secret is set, plus how many one-time links were already spent (never their `jti` or email); unset secret → `404` on the two below |
+| GET | `/api/bridge/sso?token=…` | Verify a Saiyan token, find-or-create the account, set the session cookie and `303` into the app |
 | GET | `/api/bridge/summary` | Bearer-token read-back: `{linked, email, summary?}` for a Saiyan CRM case card |
-| GET | `/api/bridge/health` | whether the Saiyan SSO bridge is enabled (`{"enabled": …}`) |
-| GET | `/api/bridge/sso?token=…` | verify a hand-off token, find-or-create the account, set the session cookie, `303` into the app |
-| GET | `/api/bridge/summary` | read-only progress projection for the bearer token's email |
+
+The health payload is also the receiving half of EduOS's `GET /fed/health`
+(P2-9): the hub reads only `enabled` to decide `ok` vs `mismatch`, and the
+counter to show how much of the federation is already spent. The count is
+derived on demand from `data/handoffs.json` (TTL-pruned), so a missing file
+reads as `0` and a broken one never fails health.
 
 The two personal pages are the only gated endpoints: `/api/plan` and
 `/api/roadmap` answer `403` when there is no account and `409` when the account
@@ -226,6 +253,28 @@ the normal session cookie; `/summary` answers `{"linked": false, "email": …}`
 until the student has answered anything, then the same readiness/mastery numbers
 the Progress screen shows.
 
+### Reverse flow — progress leaves exam-ace (P1-5)
+
+The bridge above is a **read** path: nothing knows about a student's progress
+until somebody opens that card. [`outbox.py`](outbox.py:1) adds the **write**
+path — after `POST /api/answer`, `POST /api/diagnostic/submit` and
+`POST /api/mocks/{paper_id}/submit` every graded attempt of a student **with an
+account** is appended to `data/outbox/attempts.jsonl` and pushed to EduOS
+`POST /fed/attempts`. Guests are never federated: an attempt with no identity to
+join it to would only be noise on the hub.
+
+The switch is two environment variables — `FEDERATION_HUB_URL` and the same
+`CSCA_BRIDGE_SECRET` the bridge uses. With either one missing nothing is written
+and nothing leaves the process, and `GET /api/health` reports
+`"federation": "off"` (it flips to `"on"` only when both are set). Delivery is
+best-effort: a dead hub leaves the records queued for the next attempt, the
+student's answer request still returns `200`, and a record is removed only after
+the hub answered `2xx` for the whole batch. Each record id is a hash of
+`(email, questionId, occurredAt, source)`, so at-least-once delivery and a
+diagnostic resubmit become **duplicates** on the hub (`accepted` / `duplicates`
+counters), never double progress. The ingest token is the bridge token format
+with `aud="eduos"` — one shared secret, pointed the other way.
+
 `/api/state` and `/api/mocks` carry a `draft` summary (`answered`,
 `secondsLeft`, `expired`) so the home card and the library can offer Resume.
 The run screen is the only place that also gets the saved answers back.
@@ -246,6 +295,49 @@ expiry; `/sso` then hands the visitor a normal session cookie, and nothing of
 Saiyan's tenancy, RBAC or billing crosses the hop. [`tests/test_bridge.py`](../tests/test_bridge.py)
 pins the sign/verify round-trip, a shared golden vector, expiry and tamper
 rejection, and both endpoints with the secret set and unset.
+
+### Single logout and one-time hand-offs (P1-8C)
+
+The bridge already had a door; a federation also needs a **way back out**. Two
+additions, both off by default and both standard library only
+([`bridge.py`](bridge.py:1), [`handoffs.py`](handoffs.py:1)).
+
+**`GET /api/bridge/logout?token=…`** accepts a signed notice with `act="logout"`
+and does exactly two things: drops the `csca_session` cookie and **remembers the
+version** the hub just left behind (`sv`, kept as a per-account watermark that
+only ever grows). It never touches progress — the email keeps its account, its
+mastery and its history, because the point of a logout is that the *session*
+ends, not that the student forks. One secret signs login, unlink and logout, so
+the action is checked explicitly: a token that is not a logout notice answers
+`400 Token is not a logout notice.` An unknown person is an honest `200` with
+`loggedOut: false, reason: "unknown_person"` — the hub learns the notice
+arrived, and no account is invented just to receive it.
+
+That watermark is what makes the hub's promise real: a hand-off token whose `sv`
+is older than the stored one answers `401 token_stale: …`, so every link minted
+before the logout is dead even though it is still cryptographically valid. A
+newer version is remembered; an older one never lowers the mark.
+
+**One-time links (`jti`).** A hand-off token may carry `jti`; the first
+successful `/sso` records it in `data/handoffs.json` and a second arrival
+answers `401 token_reused: this hand-off link was already used.` Tokens without
+`jti` behave exactly as before (reusable), which is why the golden vector stays
+untouched. The ledger keeps entries for 24 hours (`DEFAULT_TTL_SECONDS`) and
+caps itself at 1000 rows, dropping the oldest: a ticket is only worth keeping
+while the token it guards can still be valid.
+
+Order matters here. The `used()` check runs **before** `ensure_account`, and
+`claim()` happens only after the hand-off actually succeeded, so a link refused
+for a real reason — stale `sv`, an email conflict — still explains that reason
+and is not burned. "Already used" never masks the truth.
+
+Two limits are deliberate and written down in the module: retention is
+time-based (an entry older than 24h is dropped even if it was never used), and
+the ledger is a single-process file — several workers on one disk share it, two
+containers do not. A missing or corrupt file degrades to an empty ledger, since
+a read failure must never break login. [`tests/test_federated_logout.py`](../tests/test_federated_logout.py)
+pins both halves: logout ends the session without forking progress, and a
+one-time link is one-time without burning the ticket on an unrelated refusal.
 
 ## Not built yet
 

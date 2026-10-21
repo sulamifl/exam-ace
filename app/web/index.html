@@ -5053,5 +5053,10 @@ window.addEventListener('hashchange', () => {
   else if (hash === '#plan') loadHome();
 });
 </script>
+<!-- EduOS shell (P1-7). Конфиг идёт первым и без defer: шелл читает
+     window.EUOS_SHELL_CONFIG до авто-монтирования шапки. Ассеты отдаются
+     роутами из app/server.py — StaticFiles в приложении нет. -->
+<script src="/euos-shell-config.js"></script>
+<script src="/euos-shell.js" defer></script>
 </body>
 </html>

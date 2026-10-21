@@ -13,6 +13,12 @@ stored file never contains the password itself.
 There is no plan and no billing to keep here: every account gets the whole
 product, exactly like a guest (ТЗ §4). An account exists for one reason only —
 so progress survives a new browser.
+
+Since P1-8 the SSO hand-off also carries EduOS's global ``subject``
+(``"eduos:usr_…"``). When a subject arrives it wins over the email: the same
+person who changed their address keeps one account and one progress file, and
+an email already claimed by a *different* subject is refused instead of being
+silently merged.
 """
 
 from __future__ import annotations
@@ -40,8 +46,32 @@ class AccountError(ValueError):
     """A rejected sign-up or log-in, with a message that can be shown as-is."""
 
 
+class StaleHandoff(AccountError):
+    """A hand-off issued before the last logout (P1-8C).
+
+    The token is correctly signed but its ``sv`` is older than the version this
+    product remembers, which means it was minted before the student signed out.
+    The bridge maps this to ``401`` — the link is genuinely unusable, not
+    malformed.
+    """
+
+
 def normalise_email(email: str | None) -> str:
     return (email or "").strip().lower()
+
+
+def _observed_version(value) -> int | None:
+    """``sv`` from a token as an int, or ``None`` when absent/broken.
+
+    A broken version must never make a valid hand-off fail: the field is
+    additive on the wire, and a legacy sender simply does not have it.
+    """
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 def hash_password(password: str, salt: str | None = None) -> dict:
@@ -69,6 +99,12 @@ class Account:
     email_verified: bool = False
     verification_code: str | None = None
     verification_sent_at: float | None = None
+    # P1-8: EduOS global identity. Once known, the email is only a label —
+    # a changed address must not create a second person.
+    federated_subject: str | None = None
+    # Last subject version seen in a hand-off; logout raises it, so an older
+    # link cannot be replayed after the student left.
+    subject_version: int | None = None
 
     def public(self) -> dict:
         """The account as the API returns it: never the password material."""
@@ -86,6 +122,8 @@ class Account:
             "sessionId": self.session_id,
             "verificationCode": self.verification_code,
             "verificationSentAt": self.verification_sent_at,
+            "federatedSubject": self.federated_subject,
+            "subjectVersion": self.subject_version,
             **self.public(),
         }
 
@@ -100,6 +138,12 @@ class Account:
             email_verified=bool(raw.get("emailVerified")),
             verification_code=raw.get("verificationCode"),
             verification_sent_at=raw.get("verificationSentAt"),
+            federated_subject=raw.get("federatedSubject") or None,
+            subject_version=(
+                int(raw["subjectVersion"])
+                if raw.get("subjectVersion") is not None
+                else None
+            ),
         )
 
 
@@ -135,6 +179,21 @@ class UserStore:
     def by_email(self, email: str | None) -> Account | None:
         row = self._load().get(normalise_email(email))
         return Account.from_dict(row) if row else None
+
+    def by_subject(self, subject: str | None) -> Account | None:
+        """The account claimed by an EduOS subject, if any (P1-8).
+
+        ``subject`` — the primary key of a person; the email is only their
+        current label. ``users.json`` has no unique index on it (one JSON file,
+        one process), so the claim is enforced in :meth:`ensure_account`.
+        """
+        wanted = (subject or "").strip()
+        if not wanted:
+            return None
+        for row in self._load().values():
+            if row.get("federatedSubject") == wanted:
+                return Account.from_dict(row)
+        return None
 
     def get(self, account_id: str | None) -> Account | None:
         if not account_id:
@@ -177,27 +236,115 @@ class UserStore:
             raise AccountError("Email or password is incorrect.")
         return account
 
-    def ensure_account(self, email: str | None) -> Account:
-        """Find or create the account behind an SSO hand-off (Saiyan bridge).
+    def ensure_account(
+        self,
+        email: str | None,
+        subject: str | None = None,
+        *,
+        version: int | None = None,
+    ) -> Account:
+        """Find or create the account behind an SSO hand-off.
 
-        A trusted host (Saiyan's agency CRM) vouches for the email, so no
-        password is involved: a brand-new account is created with an **empty**
-        password record, which ``verify_password`` always rejects — an SSO-only
-        account can never be logged into with a password, and an existing
-        password account is reused untouched (its progress is preserved). See
+        A trusted host (EduOS's SSO hub) vouches for the person, so no password
+        is involved: a brand-new account is created with an **empty** password
+        record, which ``verify_password`` always rejects — an SSO-only account
+        can never be logged into with a password, and an existing password
+        account is reused untouched (its progress is preserved). See
         ``plans/saiyan-exam-ace-synergy.md`` §5 Model A.
+
+        Lookup order (P1-8): ``subject`` first, then ``email``.
+
+        * subject known → that account wins even if the email changed; the
+          address is a label, not a key, so a rename never forks progress;
+        * email known without a subject → the subject is claimed by it (first
+          claim), which upgrades old email-only accounts in place;
+        * email known with a *different* subject → ``AccountError``: two people
+          must not silently share one progress file.
+
+        ``version`` — the ``sv`` of the hand-off. When it is older than the
+        watermark stored by the last logout, the link predates the sign-out and
+        is refused with :class:`StaleHandoff` (401 at the bridge). A newer
+        version is remembered, so the next logout can raise the watermark again.
         """
         email = normalise_email(email)
         if not EMAIL_RE.match(email):
             raise AccountError("Enter a valid email address.")
+        subject = (subject or "").strip() or None
+        observed = _observed_version(version)
+
+        if subject:
+            claimed = self.by_subject(subject)
+            if claimed is not None:
+                self._guard_version(claimed, observed)
+                return self._remember_version(claimed, observed)
+
         existing = self.by_email(email)
         if existing is not None:
-            return existing
-        account = Account(email=email, password={}, session_id=None)
+            if subject and existing.federated_subject and existing.federated_subject != subject:
+                raise AccountError(
+                    "This email is already linked to another EduOS identity."
+                )
+            self._guard_version(existing, observed)
+            if subject and not existing.federated_subject:
+                existing.federated_subject = subject
+            return self._remember_version(existing, observed)
+
+        account = Account(
+            email=email,
+            password={},
+            session_id=None,
+            federated_subject=subject,
+            subject_version=observed,
+        )
         return self._save_account(account)
+
+    @staticmethod
+    def _guard_version(account: Account, version: int | None) -> None:
+        """Refuse a hand-off signed before the last logout."""
+        if version is None or account.subject_version is None:
+            return
+        if int(version) < int(account.subject_version):
+            raise StaleHandoff("This link was issued before the last logout.")
+
+    def _remember_version(self, account: Account, version: int | None) -> Account:
+        """Store the highest ``sv`` seen; never lower the watermark."""
+        if version is None:
+            return account
+        if account.subject_version is None or int(version) > int(account.subject_version):
+            account.subject_version = int(version)
+            return self._save_account(account)
+        return account
+
+    def remember_version(self, account: Account, version: int | None) -> Account:
+        """Raise the watermark after a logout notice (P1-8C).
+
+        The subject itself is kept: the student may sign in again, and their
+        progress must still be attached to them. Only the *version* moves, so
+        every token minted before the sign-out is dead on arrival here.
+        """
+        if version is None:
+            return account
+        if account.subject_version is None or int(version) > int(account.subject_version):
+            account.subject_version = int(version)
+            return self._save_account(account)
+        return account
 
     def attach_session(self, account: Account, session_id: str) -> Account:
         account.session_id = session_id
+        return self._save_account(account)
+
+    def forget_subject(self, account: Account, *, version: int | None = None) -> Account:
+        """Drop the EduOS subject claim after a hub-side unlink (P1-8B).
+
+        Only the global key goes away: the account, its session and all progress
+        stay exactly as they were, because the student is still the same person
+        in this product. The observed ``sv`` is kept deliberately — it is the
+        version at which the link was cut, so a hand-off token signed *before*
+        the unlink can never quietly re-claim the account.
+        """
+        account.federated_subject = None
+        if version is not None:
+            account.subject_version = int(version)
         return self._save_account(account)
 
     # -- email confirmation ----------------------------------------------

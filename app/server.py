@@ -30,8 +30,9 @@ try:
 except Exception:
     pass
 
-from . import mailer
+from . import mailer, outbox
 from .accounts import AccountError, UserStore
+from .handoffs import HandoffLog
 from csca_engine.content import ContentBank, exam_share, exam_share_percent
 from .gtag import snippet as analytics_tag
 from .gtag import with_analytics
@@ -52,6 +53,9 @@ app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA
 bank = ContentBank.load()
 store = SessionStore(bank)
 users = UserStore()
+# Ledger of spent one-time hand-off links (P1-8C). A file like the accounts one:
+# it only remembers a ``jti`` for as long as the token it guards could live.
+handoffs = HandoffLog()
 
 # The Saiyan SSO bridge (Модель A). It stays dormant — every data endpoint
 # answers 404 and nothing changes — until CSCA_BRIDGE_SECRET is set, so the free
@@ -60,7 +64,11 @@ users = UserStore()
 # and a test can swap them with ``monkeypatch`` like everywhere else.
 app.include_router(
     create_bridge_router(
-        lambda: store, lambda: users, cookie_name=COOKIE_NAME, cookie_max_age=COOKIE_MAX_AGE
+        lambda: store,
+        lambda: users,
+        cookie_name=COOKIE_NAME,
+        cookie_max_age=COOKIE_MAX_AGE,
+        handoffs=lambda: handoffs,
     )
 )
 
@@ -169,6 +177,46 @@ def _account(session: Session):
     return users.get(session.account_id)
 
 
+def _email(session: Session) -> str | None:
+    """The legacy key the federation joins on, kept for audit (see P1-8).
+
+    EduOS has no email column on ``User`` and Saiyan links through
+    ``SaiyanProfile.saiyan_email``, so an address is the only thing all three
+    products already share. A guest has none — and an attempt that cannot be
+    attached to an identity would only be noise on the hub.
+    """
+    record = _account(session)
+    return getattr(record, "email", None) if record else None
+
+
+def _subject(session: Session) -> str | None:
+    """The student's global EduOS identity, once the SSO hand-off claimed one.
+
+    ``None`` is normal, not an error: an account that signed up with a password
+    has never been through EduOS, and the hub then joins its attempts by email.
+    """
+    record = _account(session)
+    return getattr(record, "federated_subject", None) if record else None
+
+
+def _federate(session: Session, attempts, *, source: str) -> None:
+    """Queue this student's fresh attempts for the federation hub (P1-5).
+
+    Best-effort by contract: an unreachable or unconfigured hub must never turn
+    a graded answer into a 500. :func:`app.outbox.publish` already swallows its
+    own failures; the guard here covers a broken import or a bad settings read.
+    """
+    try:
+        outbox.publish(
+            list(attempts),
+            email=_email(session),
+            source=source,
+            subject=_subject(session),
+        )
+    except Exception as error:  # noqa: BLE001 - the student loop wins
+        log.warning("Federation outbox skipped (%s): %s", source, error)
+
+
 # --------------------------------------------------------------- routes
 
 
@@ -191,6 +239,40 @@ def translations_ru_file() -> FileResponse:
     return FileResponse(target, media_type="application/json")
 
 
+# ------------------------------------------------- EduOS shell (P1-7)
+# The federation shell is vendored into ``app/web/`` by ``scripts/sync_shell.py``.
+# This app has no StaticFiles mount — everything is an explicit route — so each
+# shell file needs its own handler *with the right media type*: served as
+# text/plain a stylesheet is ignored and a module is refused by the browser.
+SHELL_MEDIA_TYPES = {
+    "euos-shell.js": "text/javascript",
+    "euos-shell.css": "text/css",
+    "euos-shell-config.js": "text/javascript",
+}
+
+
+def _shell_asset(name: str) -> FileResponse:
+    target = WEB_DIR / name
+    if not target.exists():  # pragma: no cover - defensive
+        raise HTTPException(status_code=404, detail=f"Shell asset missing: {name}")
+    return FileResponse(target, media_type=SHELL_MEDIA_TYPES[name])
+
+
+@app.get("/euos-shell.js", include_in_schema=False)
+def euos_shell_js() -> FileResponse:
+    return _shell_asset("euos-shell.js")
+
+
+@app.get("/euos-shell.css", include_in_schema=False)
+def euos_shell_css() -> FileResponse:
+    return _shell_asset("euos-shell.css")
+
+
+@app.get("/euos-shell-config.js", include_in_schema=False)
+def euos_shell_config() -> FileResponse:
+    return _shell_asset("euos-shell-config.js")
+
+
 @app.get("/api/translations/ru")
 def api_translations_ru() -> dict:
     target = WEB_DIR / "translations_ru.json"
@@ -210,6 +292,9 @@ def health() -> dict:
         # transport (HTTPS API key or SMTP host) is configured, "sandbox" when the
         # code stays on screen instead.
         "mail": "smtp" if mailer.smtp_configured() else "sandbox",
+        # Same idea for the reverse flow: "off" is the default and means attempts
+        # stay in this process, exactly like a pre-federation build.
+        "federation": "on" if outbox.get_hub_settings()["enabled"] else "off",
     }
 
 
@@ -385,6 +470,9 @@ def submit_diagnostic(payload: DiagnosticSubmission, session: Session = Depends(
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     _save(session)
+    # A resubmit republishes the whole diagnostic; the record ids are derived from
+    # (student, question, moment, source), so the hub sees duplicates, not extras.
+    _federate(session, session.diagnostic_attempts, source="diagnostic")
     return result
 
 
@@ -464,6 +552,7 @@ def answer(payload: AnswerPayload, session: Session = Depends(get_session)) -> d
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     _save(session)
+    _federate(session, session.attempts[-1:], source="practice")
     return outcome.public()
 
 
@@ -521,6 +610,9 @@ def save_mock_draft(paper_id: str, payload: MockDraft, session: Session = Depend
 
 @app.post("/api/mocks/{paper_id}/submit")
 def submit_mock(paper_id: str, payload: MockSubmission, session: Session = Depends(get_session)) -> dict:
+    # Only the attempts this submission appends are federated; the rest of
+    # ``session.attempts`` was delivered by the routes that created it.
+    before = len(session.attempts)
     try:
         result = session.submit_mock(
             paper_id,
@@ -530,6 +622,7 @@ def submit_mock(paper_id: str, payload: MockSubmission, session: Session = Depen
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     _save(session)
+    _federate(session, session.attempts[before:], source="mock")
     return result
 
 
