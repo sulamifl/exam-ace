@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -240,15 +241,70 @@ def translations_ru_file() -> FileResponse:
 
 
 # ------------------------------------------------- EduOS shell (P1-7)
-# The federation shell is vendored into ``app/web/`` by ``scripts/sync_shell.py``.
-# This app has no StaticFiles mount — everything is an explicit route — so each
-# shell file needs its own handler *with the right media type*: served as
-# text/plain a stylesheet is ignored and a module is refused by the browser.
+# The federation shell is vendored into ``app/web/``. This app has no
+# StaticFiles mount — everything is an explicit route — so each shell file needs
+# its own handler *with the right media type*: served as text/plain a stylesheet
+# is ignored and a module is refused by the browser.
+#
+# The config is the exception (P1-9): it is rendered from the environment on
+# every request instead of being shipped as a file. It used to be a static asset
+# pinned to ``*.example.org``, so on the live stand every product in the
+# "Экосистема" menu was a link to a domain that does not resolve.
 SHELL_MEDIA_TYPES = {
     "euos-shell.js": "text/javascript",
     "euos-shell.css": "text/css",
-    "euos-shell-config.js": "text/javascript",
 }
+
+#: Ecosystem menu addresses. The names are shared with Saiyan's console
+#: (``src/domains/console/router.py``) on purpose: one deployment contract,
+#: four products, so an operator sets the same four variables everywhere.
+ECOSYSTEM_HUB_ENV = "ECOSYSTEM_HUB_URL"
+ECOSYSTEM_SAIYAN_ENV = "ECOSYSTEM_SAIYAN_URL"
+ECOSYSTEM_EXAM_ACE_ENV = "ECOSYSTEM_EXAM_ACE_URL"
+ECOSYSTEM_LEADAI_ENV = "ECOSYSTEM_LEADAI_URL"
+
+
+def _clean_url(value: object) -> str:
+    """Trim and drop trailing slashes so paths can be appended safely."""
+    return str(value or "").strip().rstrip("/")
+
+
+def build_shell_config() -> dict:
+    """Translate the environment into ``window.EUOS_SHELL_CONFIG`` (P1-9).
+
+    An empty variable means "this product has no address yet" and its tile is
+    left out of the menu — a dead link is worse than a missing one. ``homeUrl``
+    empty makes the shell render the brand as plain text. exam-ace itself falls
+    back to ``PUBLIC_BASE_URL`` so the tile keeps working on a single-product
+    stand where only one variable is set.
+    """
+    hub = _clean_url(os.getenv(ECOSYSTEM_HUB_ENV, ""))
+    saiyan = _clean_url(os.getenv(ECOSYSTEM_SAIYAN_ENV, ""))
+    self_url = _clean_url(os.getenv(ECOSYSTEM_EXAM_ACE_ENV, "")) or _clean_url(
+        os.getenv("PUBLIC_BASE_URL", "")
+    )
+    leadai = _clean_url(os.getenv(ECOSYSTEM_LEADAI_ENV, ""))
+    offerings = [
+        ("eduos", "EduOS", "🧭", hub),
+        # The console is not at the root of the Saiyan deployment.
+        ("saiyan", "Saiyan", "🐉", f"{saiyan}/console/" if saiyan else ""),
+        ("exam-ace", "exam-ace", "📝", self_url),
+        # LeadAI's entry point is its federation screen, not the marketing root.
+        ("leadai", "LeadAI", "🎯", f"{leadai}/federation" if leadai else ""),
+    ]
+    return {
+        "current": "exam-ace",
+        "currentLabel": "exam-ace",
+        # Empty: shell files are served by root routes, not from /assets.
+        "assetBase": "",
+        "homeUrl": hub,
+        "consolePath": f"{hub}/docs" if hub else "",
+        "products": [
+            {"id": pid, "label": label, "icon": icon, "url": url}
+            for pid, label, icon, url in offerings
+            if url
+        ],
+    }
 
 
 def _shell_asset(name: str) -> FileResponse:
@@ -269,8 +325,23 @@ def euos_shell_css() -> FileResponse:
 
 
 @app.get("/euos-shell-config.js", include_in_schema=False)
-def euos_shell_config() -> FileResponse:
-    return _shell_asset("euos-shell-config.js")
+def euos_shell_config() -> Response:
+    """Serve the shell config as JS, rendered from env (P1-9).
+
+    ``no-store`` on purpose: this file is the only place where a changed
+    deployment address takes effect, so a cached copy would keep pointing at the
+    previous host.
+    """
+    body = (
+        "window.EUOS_SHELL_CONFIG = "
+        + json.dumps(build_shell_config(), ensure_ascii=False, indent=2)
+        + ";\n"
+    )
+    return Response(
+        body,
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/api/translations/ru")

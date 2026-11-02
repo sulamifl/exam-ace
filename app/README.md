@@ -65,7 +65,7 @@ persistence and the UI.
 | [`outbox.py`](outbox.py) | Reverse federation flow (P1-5): a JSONL outbox of every graded attempt, pushed to EduOS `/fed/attempts` under the same bridge secret — off unless `FEDERATION_HUB_URL` **and** `CSCA_BRIDGE_SECRET` are both set | plan §7 |
 | [`web/index.html`](web/index.html) | Mobile-first single-page UI: landing, onboarding, loop, account | §21 |
 | `web/euos-shell.js`, `web/euos-shell.css` | Vendored EduOS federation shell (P1-7), copied from `eduos/static/` by `scripts/sync_shell.py`. **Served by explicit routes, not `StaticFiles`** — this app has no static mount, so each file needs its own handler with the right media type; served as `text/plain` a stylesheet is ignored and a script is refused | plan §7 |
-| `web/euos-shell-config.js` | Product config (`current: "exam-ace"`, `assetBase: ""`, hub + partner links), loaded **before** the shell | plan §7 |
+| `/euos-shell-config.js` (route) | Product config (`current: "exam-ace"`, `assetBase: ""`, hub + partner links), **rendered from the environment per request** (P1-9) — not a file, so `*.example.org` placeholders cannot ship again. Reads `ECOSYSTEM_HUB_URL`, `ECOSYSTEM_SAIYAN_URL`, `ECOSYSTEM_EXAM_ACE_URL`, `ECOSYSTEM_LEADAI_URL` (falling back to `PUBLIC_BASE_URL` for its own tile); an empty variable drops the tile | plan §7 |
 
 ## How the rules work
 
