@@ -13,11 +13,16 @@ that card. The outbox closes the loop, and these tests pin its contract:
   the attempt itself, so the same attempt always maps to one row on the hub;
 * **the hub gets a real bridge token** — the ``Authorization`` header verifies
   with :func:`app.bridge.verify_token` and carries ``aud="eduos"``, i.e. the
-  credential is the same shared secret, only pointed the other way.
+  credential is the same shared secret, only pointed the other way;
+* **two seams ride on one queue** — ``/fed/attempts`` keeps working exactly as
+  before, and a student with a federation identity is additionally written to
+  the shared event journal (§4.1). A hub that does not accept events yet is not
+  an outage: the attempt still goes through the old seam.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import date, timedelta
 
@@ -35,7 +40,9 @@ SECRET = "a-test-hub-secret"
 EMAIL = "student@example.com"
 PASSWORD = "correct-horse"
 HUB_URL = "https://hub.test"
-SUBJECT = "eduos:usr_outbox_subject"
+# Hub-shaped on purpose: ``/fed/events`` only accepts ``eduos:usr_<32 hex>``,
+# and a fake-shaped subject would hide that a real one is refused.
+SUBJECT = "eduos:usr_" + "0123456789abcdef" * 2
 
 
 @pytest.fixture
@@ -208,6 +215,12 @@ def test_corrupt_lines_are_ignored_not_fatal(tmp_path):
 class _FakeResponse:
     status = 200
 
+    def __init__(self, body: bytes = b"{}"):
+        self._body = body
+
+    def read(self) -> bytes:
+        return self._body
+
     def __enter__(self):
         return self
 
@@ -215,38 +228,50 @@ class _FakeResponse:
         return False
 
 
-def test_delivery_carries_a_signed_bridge_token(tmp_path, monkeypatch):
-    captured = {}
+def _hub(monkeypatch, *, answers: dict | None = None) -> list:
+    """Record every POST the outbox makes to the hub and answer by URL."""
+    calls: list = []
 
     def fake_urlopen(request, timeout=None):
-        captured["request"] = request
-        return _FakeResponse()
+        calls.append(
+            {
+                "url": request.full_url,
+                "body": json.loads(request.data.decode("utf-8")),
+                "token": request.get_header("Authorization").split(" ", 1)[1],
+            }
+        )
+        answer = (answers or {}).get(request.full_url)
+        if answer is None:
+            return _FakeResponse()
+        if isinstance(answer, BaseException):
+            raise answer
+        if isinstance(answer, dict):
+            return _FakeResponse(json.dumps(answer).encode("utf-8"))
+        return answer
 
     monkeypatch.setattr(outbox.urllib.request, "urlopen", fake_urlopen)
+    return calls
+
+
+def test_delivery_carries_a_signed_bridge_token(tmp_path, monkeypatch):
+    calls = _hub(monkeypatch)
     settings = _settings(tmp_path)
     record = outbox.build_record(_attempt(), email=EMAIL, source="practice")
     outbox.enqueue([record], directory=tmp_path)
 
     assert outbox.drain(directory=tmp_path, settings=settings) == {"sent": 1, "pending": 0}
 
-    request = captured["request"]
-    assert request.full_url == f"{HUB_URL}{outbox.DELIVER_PATH}"
-    token = request.get_header("Authorization").split(" ", 1)[1]
+    # No identity → no journal entry, so the legacy seam is the only call.
+    assert [call["url"] for call in calls] == [f"{HUB_URL}{outbox.DELIVER_PATH}"]
     # The same verifier the bridge uses — this is the shared secret, reversed.
-    claim = verify_token(token, SECRET)
+    claim = verify_token(calls[0]["token"], SECRET)
     assert claim["email"] == EMAIL
     assert claim["aud"] == "eduos"
-    assert json.loads(request.data.decode("utf-8")) == {"attempts": [record]}
+    assert calls[0]["body"] == {"attempts": [record]}
 
 
 def test_the_subject_travels_in_the_signed_token(tmp_path, monkeypatch):
-    captured = {}
-
-    def fake_urlopen(request, timeout=None):
-        captured["request"] = request
-        return _FakeResponse()
-
-    monkeypatch.setattr(outbox.urllib.request, "urlopen", fake_urlopen)
+    calls = _hub(monkeypatch)
     settings = _settings(tmp_path)
     record = outbox.build_record(
         _attempt(), email=EMAIL, source="practice", subject=SUBJECT
@@ -256,24 +281,16 @@ def test_the_subject_travels_in_the_signed_token(tmp_path, monkeypatch):
 
     assert outbox.drain(directory=tmp_path, settings=settings) == {"sent": 1, "pending": 0}
 
-    request = captured["request"]
-    claim = verify_token(
-        request.get_header("Authorization").split(" ", 1)[1], SECRET
-    )
+    legacy = calls[-1]
+    claim = verify_token(legacy["token"], SECRET)
     # The hub trusts identity from the signature: one token, one student.
     assert claim["sub"] == SUBJECT
     assert claim["email"] == EMAIL
-    assert json.loads(request.data.decode("utf-8")) == {"attempts": [record]}
+    assert legacy["body"] == {"attempts": [record]}
 
 
 def test_without_a_subject_nothing_claims_one(tmp_path, monkeypatch):
-    captured = {}
-
-    def fake_urlopen(request, timeout=None):
-        captured["request"] = request
-        return _FakeResponse()
-
-    monkeypatch.setattr(outbox.urllib.request, "urlopen", fake_urlopen)
+    calls = _hub(monkeypatch)
     settings = _settings(tmp_path)
     record = outbox.build_record(_attempt(), email=EMAIL, source="practice")
     # Byte-compatible with the pre-P1-8 wire form: no key at all, not ``null``.
@@ -282,12 +299,153 @@ def test_without_a_subject_nothing_claims_one(tmp_path, monkeypatch):
 
     assert outbox.drain(directory=tmp_path, settings=settings) == {"sent": 1, "pending": 0}
 
-    request = captured["request"]
-    claim = verify_token(
-        request.get_header("Authorization").split(" ", 1)[1], SECRET
-    )
+    claim = verify_token(calls[-1]["token"], SECRET)
     assert "sub" not in claim
-    assert "subject" not in json.loads(request.data.decode("utf-8"))["attempts"][0]
+    assert "subject" not in calls[-1]["body"]["attempts"][0]
+
+
+# --------------------------------------------------------------- event journal
+
+
+def test_a_record_with_a_subject_also_lands_in_the_event_journal(tmp_path, monkeypatch):
+    calls = _hub(monkeypatch)
+    settings = _settings(tmp_path)
+    record = outbox.build_record(
+        _attempt(), email=EMAIL, source="practice", subject=SUBJECT
+    )
+    outbox.enqueue([record], directory=tmp_path)
+
+    assert outbox.drain(directory=tmp_path, settings=settings) == {"sent": 1, "pending": 0}
+
+    # The journal first, then the legacy seam: the projection the profile reads
+    # is fed by the first, while the summary endpoint stays on the second.
+    assert [call["url"] for call in calls] == [
+        f"{HUB_URL}{outbox.EVENTS_PATH}",
+        f"{HUB_URL}{outbox.DELIVER_PATH}",
+    ]
+
+    journal = calls[0]["body"]
+    assert journal["product"] == "exam-ace"
+    (event,) = journal["events"]
+    assert event["sub"] == SUBJECT
+    assert event["kind"] == "attempt"
+    assert event["schema_version"] == 1
+    assert event["occurred_at"] == "2023-11-14T22:13:20.000Z"
+    # ``external_id`` is this product's own record id, not a second identifier.
+    assert event["external_id"] == record["id"]
+    assert event["event_id"] == outbox.event_id_for(record["id"])
+    assert event["payload"]["questionId"] == record["questionId"]
+    assert event["payload"]["correct"] is False
+    assert event["payload"]["source"] == "practice"
+
+
+def test_the_event_id_is_the_hash_the_hub_recomputes():
+    # The hub rejects an ``event_id`` that does not match its own
+    # ``sha256(product|key)``; the material must therefore be identical here.
+    record = outbox.build_record(_attempt(), email=EMAIL, source="practice")
+    event = outbox.build_event({**record, "subject": SUBJECT})
+
+    expected = hashlib.sha256(f"exam-ace|{record['id']}".encode("utf-8")).hexdigest()
+    assert event["event_id"] == expected
+    assert event["event_id"] != record["id"]
+
+
+def test_the_event_carries_no_email_and_a_flat_answer():
+    # PII is scanned in ``payload`` by the hub, so the address must stay in the
+    # signed token; and an answer that arrives as a tree must not smuggle keys.
+    record = outbox.build_record(
+        _attempt(), email=EMAIL, source="practice", subject=SUBJECT
+    )
+    record["chosen"] = {"token": "leaked", "email": EMAIL}
+    event = outbox.build_event(record)
+
+    assert "email" not in event
+    assert "email" not in event["payload"]
+    assert isinstance(event["payload"]["chosen"], str)
+    assert len(event["payload"]["chosen"]) <= 200
+
+
+def test_learning_is_declared_by_default_and_personalization_is_not(monkeypatch):
+    monkeypatch.delenv(outbox.EVENT_SCOPES_ENV, raising=False)
+    record = outbox.build_record(
+        _attempt(), email=EMAIL, source="practice", subject=SUBJECT
+    )
+    # ``learning`` is what mastery/errors/pace need; recommendations
+    # (``ai_personalization``) must remain an explicit choice.
+    assert outbox.build_event(record)["consent_scope"] == ["learning"]
+
+    monkeypatch.setenv(outbox.EVENT_SCOPES_ENV, "learning, ai_personalization")
+    assert outbox.build_event(record)["consent_scope"] == [
+        "learning",
+        "ai_personalization",
+    ]
+
+
+def test_a_hub_without_the_event_seam_still_gets_the_attempt(tmp_path, monkeypatch):
+    # An older hub has no ``/fed/events`` at all and answers 404. Per the hub's
+    # own rule a seam without a secret does not exist, so this must not turn
+    # into a stuck queue for the delivery path that already worked.
+    events_url = f"{HUB_URL}{outbox.EVENTS_PATH}"
+    calls = _hub(
+        monkeypatch,
+        answers={
+            events_url: outbox.urllib.error.HTTPError(
+                events_url, 404, "Not Found", {}, None
+            )
+        },
+    )
+    settings = _settings(tmp_path)
+    record = outbox.build_record(
+        _attempt(), email=EMAIL, source="practice", subject=SUBJECT
+    )
+    outbox.enqueue([record], directory=tmp_path)
+
+    assert outbox.drain(directory=tmp_path, settings=settings) == {"sent": 1, "pending": 0}
+    assert calls[-1]["url"] == f"{HUB_URL}{outbox.DELIVER_PATH}"
+    assert outbox.pending(directory=tmp_path) == []
+
+
+def test_a_rejected_event_does_not_jam_the_queue(tmp_path, monkeypatch):
+    # A per-event rejection is a payload bug: the batch was accepted as a
+    # request, so retrying would repeat the same mistake forever.
+    events_url = f"{HUB_URL}{outbox.EVENTS_PATH}"
+    calls = _hub(
+        monkeypatch,
+        answers={events_url: {"accepted": 0, "rejected": 1, "errors": [{"reason": "bad sub"}]}},
+    )
+    settings = _settings(tmp_path)
+    record = outbox.build_record(
+        _attempt(), email=EMAIL, source="practice", subject=SUBJECT
+    )
+    outbox.enqueue([record], directory=tmp_path)
+
+    assert outbox.drain(directory=tmp_path, settings=settings) == {"sent": 1, "pending": 0}
+    assert [call["url"] for call in calls] == [
+        events_url,
+        f"{HUB_URL}{outbox.DELIVER_PATH}",
+    ]
+
+
+def test_a_failed_journal_post_keeps_everything_queued(tmp_path, monkeypatch):
+    # The journal goes first, so a transport failure there must not mark the
+    # record delivered — at-least-once means the attempt is never lost.
+    events_url = f"{HUB_URL}{outbox.EVENTS_PATH}"
+    calls = _hub(
+        monkeypatch,
+        answers={events_url: outbox.urllib.error.URLError("hub is down")},
+    )
+    settings = _settings(tmp_path)
+    record = outbox.build_record(
+        _attempt(), email=EMAIL, source="practice", subject=SUBJECT
+    )
+    outbox.enqueue([record], directory=tmp_path)
+
+    failed = outbox.drain(directory=tmp_path, settings=settings)
+
+    assert failed["sent"] == 0
+    assert failed["pending"] == 1
+    assert [call["url"] for call in calls] == [events_url]
+    assert outbox.pending(directory=tmp_path) == [record]
 
 
 # ------------------------------------------------------------ request integration

@@ -19,6 +19,11 @@ Rules that keep the free product intact:
   (:func:`app.bridge.sign_token`), which EduOS verifies with
   :func:`ai_core.federation_sso.verify_exam_ace_token`. One shared secret, two
   directions; no new dependency and no new credential.
+* **two seams, one queue** — a record goes to ``/fed/attempts`` (the P1-5
+  per-email summary seam, unchanged) and, when the student has a federation
+  identity, also to ``/fed/events`` — the shared journal of §4.1 that the learner
+  profile is projected from. The queue file did not change, so records written by
+  an older build still drain.
 
 Storage is one append-only JSONL file — the same "no database" rule as
 :mod:`app.store`. A record is removed only after the hub has answered 2xx for
@@ -28,6 +33,7 @@ lost attempt.
 
 from __future__ import annotations
 
+import datetime
 import hashlib
 import json
 import logging
@@ -45,6 +51,18 @@ from .bridge import SECRET_ENV, sign_token
 HUB_URL_ENV = "FEDERATION_HUB_URL"
 OUTBOX_DIR_ENV = "FEDERATION_OUTBOX_DIR"
 DELIVER_PATH = "/fed/attempts"
+#: The shared event journal (§4.1). Unlike ``/fed/attempts`` it is addressed by
+#: ``sub``, not by email, and it feeds the learner profile.
+EVENTS_PATH = "/fed/events"
+#: Product name this service declares on the event seam. It is also the first
+#: half of ``event_id`` hash material, so the hub recomputes the same value.
+PRODUCT = "exam-ace"
+#: Consent scopes attached to every attempt event. ``learning`` is what the
+#: mastery/errors/pace sections of the profile need; ``ai_personalization`` is
+#: deliberately *not* declared by default — it unlocks recommendations and must
+#: stay an explicit choice.
+EVENT_SCOPES_ENV = "FEDERATION_EVENT_SCOPES"
+DEFAULT_EVENT_SCOPES = ("learning",)
 # Audience of the reverse token. EduOS signs hand-off tokens *for* exam-ace;
 # this one goes the other way, so it is marked so the hub can refuse a token
 # that was meant for the other direction.
@@ -182,9 +200,118 @@ def _groups(records: list[dict]) -> list[list[dict]]:
     return [buckets[email] for email in order]
 
 
+def event_scopes() -> tuple[str, ...]:
+    """Consent scopes declared on attempt events (``FEDERATION_EVENT_SCOPES``)."""
+    raw = os.getenv(EVENT_SCOPES_ENV, "")
+    if not raw.strip():
+        return DEFAULT_EVENT_SCOPES
+    return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
+def event_id_for(record_id: str) -> str:
+    """``sha256("exam-ace|<record id>")`` — the same value the hub recomputes.
+
+    The hub verifies ``event_id`` against the key the source sent, so this must
+    stay byte-for-byte equal to :func:`ai_core.federation_events.event_id_for`
+    with ``product="exam-ace"`` and ``idempotency_key=<record id>``.
+    """
+    return hashlib.sha256(f"{PRODUCT}|{record_id}".encode("utf-8")).hexdigest()
+
+
+def _iso(moment: float) -> str:
+    """Epoch seconds → ISO-8601 UTC, the only form ``/fed/events`` accepts."""
+    stamp = datetime.datetime.fromtimestamp(float(moment), datetime.timezone.utc)
+    return stamp.strftime("%Y-%m-%dT%H:%M:%S.") + f"{stamp.microsecond // 1000:03d}Z"
+
+
+def _chosen(value) -> str | None:
+    """A short string, never an arbitrary tree.
+
+    An answer may arrive as a dict; sending it as-is would put source-controlled
+    keys into ``payload``, where the hub scans for PII and would reject the whole
+    event. Flattening keeps the shape of the contract fixed.
+    """
+    if value is None:
+        return None
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True)
+    return text[:200]
+
+
+def build_event(record: dict, *, scopes: Iterable[str] | None = None) -> dict:
+    """One attempt in the shared §4.1 shape.
+
+    ``email`` is deliberately absent: the hub rejects PII in ``payload`` and the
+    student is addressed by ``sub``. ``external_id`` carries this product's own
+    record id — the name its idempotency has used since P1-5 — so the hub does
+    not need a second identifier for the same fact.
+    """
+    record_id = str(record["id"])
+    return {
+        "event_id": event_id_for(record_id),
+        "external_id": record_id,
+        "sub": str(record["subject"]),
+        "product": PRODUCT,
+        "kind": "attempt",
+        "occurred_at": _iso(record["occurredAt"]),
+        "consent_scope": list(scopes if scopes is not None else event_scopes()),
+        "schema_version": 1,
+        "payload": {
+            "questionId": record.get("questionId"),
+            "correct": bool(record.get("correct")),
+            "chosen": _chosen(record.get("chosen")),
+            "elapsed": record.get("elapsed"),
+            "topic": record.get("topic"),
+            "skill": record.get("skill"),
+            "concept": record.get("concept"),
+            "difficulty": record.get("difficulty"),
+            "mistakeType": record.get("mistakeType"),
+            "source": record.get("source"),
+        },
+    }
+
+
+def _post(url: str, body: dict, token: str, *, allow_missing: bool = False) -> dict | None:
+    """POST a JSON body; return the decoded answer.
+
+    ``allow_missing`` turns a 404 into ``None``: the hub's contract is that a
+    seam without a configured secret does not exist, so a 404 on the event
+    endpoint means "this hub does not accept events yet" — not "the delivery
+    failed". Everything else (401, 5xx, timeout) raises, because silently
+    dropping those would lose facts that the hub refused for a fixable reason.
+    """
+    payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=payload,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=DEFAULT_TIMEOUT) as response:
+            status = getattr(response, "status", 200)
+            raw = response.read()
+    except urllib.error.HTTPError as error:
+        # ``HTTPError`` is a ``URLError`` and carries the status, so it must be
+        # handled before the generic transport branch.
+        if allow_missing and error.code == 404:
+            return None
+        raise OutboxError(f"Hub answered {error.code}.") from error
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        raise OutboxError(str(error)) from error
+    if status >= 300:
+        raise OutboxError(f"Hub answered {status}.")
+    try:
+        decoded = json.loads(raw or b"{}")
+    except ValueError:
+        return {}
+    return decoded if isinstance(decoded, dict) else {}
+
+
 def _send_group(records: list[dict], *, settings: dict) -> None:
-    """POST one student's batch with a short-lived HMAC token."""
-    body = json.dumps({"attempts": records}, ensure_ascii=False).encode("utf-8")
+    """POST one student's batch: the event journal first, then the old seam."""
     claim = {
         "email": records[0]["email"],
         "aud": AUDIENCE,
@@ -200,22 +327,33 @@ def _send_group(records: list[dict], *, settings: dict) -> None:
     if subject:
         claim["sub"] = subject
     token = sign_token(claim, settings["secret"])
-    request = urllib.request.Request(
-        f"{settings['url']}{DELIVER_PATH}",
-        data=body,
-        method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {token}",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=DEFAULT_TIMEOUT) as response:
-            status = getattr(response, "status", 200)
-            if status >= 300:
-                raise OutboxError(f"Hub answered {status}.")
-    except (urllib.error.URLError, OSError, ValueError) as error:
-        raise OutboxError(str(error)) from error
+
+    # 1) The shared journal. Only students with a federation identity can be
+    #    addressed there, so records without a ``subject`` simply skip it.
+    events = [build_event(record) for record in records if record.get("subject")]
+    if events:
+        answer = _post(
+            f"{settings['url']}{EVENTS_PATH}",
+            {"product": PRODUCT, "events": events},
+            token,
+            allow_missing=True,
+        )
+        if answer is None:
+            log.info("Event seam is not enabled on the hub; delivering by the legacy path only.")
+        elif answer.get("rejected"):
+            # A per-event rejection is a payload bug, not an outage: the batch
+            # was accepted as a request, so retrying would repeat the same
+            # mistake. Make it loud instead of jamming the queue.
+            log.warning(
+                "Hub rejected %s of %s attempt events: %s",
+                answer["rejected"],
+                len(events),
+                answer.get("errors"),
+            )
+
+    # 2) The legacy per-email seam stays: ``/fed/attempts/summary`` and the
+    #    email join depend on it, and it also covers students without a subject.
+    _post(f"{settings['url']}{DELIVER_PATH}", {"attempts": records}, token)
 
 
 def drain(

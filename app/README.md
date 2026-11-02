@@ -28,7 +28,10 @@ There is still no database and no third-party identity provider. With
 `FEDERATION_HUB_URL` and `CSCA_BRIDGE_SECRET` both set, graded attempts also queue
 in `data/outbox/attempts.jsonl` and are pushed to EduOS (see
 [Reverse flow](#reverse-flow--progress-leaves-exam-ace-p1-5)); with either one
-missing the directory is never touched.
+missing the directory is never touched. A queued record whose student has a
+federation identity travels two seams from that one queue — the legacy
+`POST /fed/attempts` batch and the shared `POST /fed/events` journal — and a hub
+that does not have the second one still receives the first.
 
 ## Module map
 
@@ -62,7 +65,7 @@ persistence and the UI.
 | [`mailer.py`](mailer.py) | Registration-email transport: real SMTP (STARTTLS, or implicit TLS on 465) when `SMTP_HOST` is set, otherwise a sandbox outbox with the code echoed on screen | §6 |
 | [`server.py`](server.py) | FastAPI routes + serving the UI | §25 |
 | [`bridge.py`](bridge.py) | SSO bridge to Saiyan (Модель A): token verify, hand-off, read-only summary — off unless `CSCA_BRIDGE_SECRET` | plan §5 |
-| [`outbox.py`](outbox.py) | Reverse federation flow (P1-5): a JSONL outbox of every graded attempt, pushed to EduOS `/fed/attempts` under the same bridge secret — off unless `FEDERATION_HUB_URL` **and** `CSCA_BRIDGE_SECRET` are both set | plan §7 |
+| [`outbox.py`](outbox.py) | Reverse federation flow (P1-5): a JSONL outbox of every graded attempt, pushed to EduOS `/fed/attempts` under the same bridge secret — off unless `FEDERATION_HUB_URL` **and** `CSCA_BRIDGE_SECRET` are both set. Since P1-6 a record whose student has a federation identity is **also** written to `POST /fed/events` (§4.1 journal) from the same queue | plan §7 |
 | [`web/index.html`](web/index.html) | Mobile-first single-page UI: landing, onboarding, loop, account | §21 |
 | `web/euos-shell.js`, `web/euos-shell.css` | Vendored EduOS federation shell (P1-7), copied from `eduos/static/` by `scripts/sync_shell.py`. **Served by explicit routes, not `StaticFiles`** — this app has no static mount, so each file needs its own handler with the right media type; served as `text/plain` a stylesheet is ignored and a script is refused | plan §7 |
 | `/euos-shell-config.js` (route) | Product config (`current: "exam-ace"`, `assetBase: ""`, hub + partner links), **rendered from the environment per request** (P1-9) — not a file, so `*.example.org` placeholders cannot ship again. Reads `ECOSYSTEM_HUB_URL`, `ECOSYSTEM_SAIYAN_URL`, `ECOSYSTEM_EXAM_ACE_URL`, `ECOSYSTEM_LEADAI_URL` (falling back to `PUBLIC_BASE_URL` for its own tile); an empty variable drops the tile | plan §7 |
@@ -191,6 +194,13 @@ skips it; a server-side job would say the same thing a minute later.
   identical batch, grouping by student, corrupt outbox lines ignored, the token
   verified by the bridge verifier with `aud="eduos"`, and one integration test per
   surface proving the hook fires once per graded attempt.
+* [`tests/test_outbox.py`](../tests/test_outbox.py) — the event seam: a record
+  with a `subject` reaches `/fed/events` **before** `/fed/attempts`, the
+  `event_id` is the hash the hub recomputes from `product|external_id`, the payload
+  carries no email and a flat `chosen`, `learning` is declared by default while
+  `ai_personalization` stays closed, a hub that answers `404` on the seam still
+  gets the attempts, and a rejected event or a failed journal POST never jams the
+  queue.
 
 ## API
 
@@ -262,6 +272,29 @@ path — after `POST /api/answer`, `POST /api/diagnostic/submit` and
 account** is appended to `data/outbox/attempts.jsonl` and pushed to EduOS
 `POST /fed/attempts`. Guests are never federated: an attempt with no identity to
 join it to would only be noise on the hub.
+
+**Two seams, one queue.** A record whose student already has a federation
+identity (`subject`, i.e. `eduos:usr_<32 hex>`) is additionally written to
+`POST /fed/events` — the append-only journal of plan §4.1 that the learner
+profile is projected from. The queue file did not change shape, so records left
+by an older build still drain, and `/fed/attempts` keeps receiving exactly what
+it received before. The event carries `external_id` = the outbox record id (the
+hub accepts it as the same field as `idempotency_key`), `event_id =
+sha256("exam-ace|<record id>")` — recomputed on the hub, so a mismatch is
+refused — plus `consent_scope` from `FEDERATION_EVENT_SCOPES` (default
+`learning`; `ai_personalization` is **not** in the default because it unlocks
+recommendations and has to be granted deliberately). No email goes into the
+event: the payload is keyed by `sub`, and the hub rejects any PII it finds in
+`payload`.
+
+The events POST goes **first**. A transport or auth failure raises before the
+attempts batch is sent, so the whole record stays queued and the hub never learns
+about an attempt it has no journal entry for. A `404` on `/fed/events` means
+"this hub has no event seam" (an unconfigured seam does not exist on EduOS
+either) and delivery falls through to `/fed/attempts` — that is the backward
+compatibility guarantee. A per-event rejection comes back as `200` with a
+`rejected` count and is only logged: retrying a payload bug would repeat it
+forever.
 
 The switch is two environment variables — `FEDERATION_HUB_URL` and the same
 `CSCA_BRIDGE_SECRET` the bridge uses. With either one missing nothing is written
