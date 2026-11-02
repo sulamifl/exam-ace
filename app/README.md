@@ -308,6 +308,15 @@ diagnostic resubmit become **duplicates** on the hub (`accepted` / `duplicates`
 counters), never double progress. The ingest token is the bridge token format
 with `aud="eduos"` — one shared secret, pointed the other way.
 
+The `event_id` digest is pinned on both sides of the seam. [`tests/test_outbox.py`](../tests/test_outbox.py)
+fixes `event_id_for("ace_8a3ed3e3e467a3cfce733e38aced09b1")` to
+`403fe9b6…5dbe3` — a value computed outside the code — and the hub freezes the
+very same envelope in its `tests/test_federation_two_products.py`. Change the
+hash material here and this repo fails; change how the hub reads the envelope
+and its suite fails. What that hub test proves is the reason this seam exists: a
+single student's profile assembled from **two** products at once (`mastery.algebra`
+from here, `mastery.reading` from LeadAI, one `errors` bucket across both).
+
 `/api/state` and `/api/mocks` carry a `draft` summary (`answered`,
 `secondsLeft`, `expired`) so the home card and the library can offer Resume.
 The run screen is the only place that also gets the saved answers back.

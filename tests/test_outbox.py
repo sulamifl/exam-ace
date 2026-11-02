@@ -350,6 +350,19 @@ def test_the_event_id_is_the_hash_the_hub_recomputes():
     assert event["event_id"] != record["id"]
 
 
+def test_the_golden_digest_frozen_on_the_hub_is_the_one_printed_here():
+    # ``eduos/tests/test_federation_two_products.py`` carries a real envelope
+    # captured from this encoder, ``event_id`` included. That digest is a
+    # contract across two repositories: change the hash material here (product
+    # name, separator, key) and the hub test keeps passing against the frozen
+    # old value while the live sender quietly prints a different one — the hub
+    # then treats every attempt as a new fact. This pin fails first.
+    #   printf 'exam-ace|ace_8a3ed3e3e467a3cfce733e38aced09b1' | shasum -a 256
+    assert outbox.event_id_for("ace_8a3ed3e3e467a3cfce733e38aced09b1") == (
+        "403fe9b66145efc417c8c55adf3d28153823be8ff9f0aba874df2e796685dbe3"
+    )
+
+
 def test_the_event_carries_no_email_and_a_flat_answer():
     # PII is scanned in ``payload`` by the hub, so the address must stay in the
     # signed token; and an answer that arrives as a tree must not smuggle keys.
