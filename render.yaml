@@ -23,8 +23,52 @@ services:
       # Absolute public URL of the service, used to build the links the app sends
       # back to itself. Set it after the first deploy, e.g.
       # https://csca-prep.onrender.com
+      # The ecosystem shell builds its own tile from this same value, so an
+      # empty one drops the tile instead of failing loudly.
       - key: PUBLIC_BASE_URL
         sync: false
+
+      # --- Ecosystem shell menu (P1-7 / P1-9) --------------------------------
+      # `build_shell_config()` (app/server.py:272) turns these into the menu; an
+      # empty value drops the tile instead of rendering a dead link. The names are
+      # shared with Saiyan's console on purpose, so an operator sets the same four
+      # variables on every product. Measured on 2026-11-02: all of them were empty
+      # on the live host, so the menu knew only exam-ace itself.
+      # exam-ace's own tile needs no variable here: it falls back to
+      # PUBLIC_BASE_URL (app/server.py:283) when ECOSYSTEM_EXAM_ACE_URL is empty.
+      # Public hub URL (EduOS). Doubles as `homeUrl` and as the /docs console
+      # entry, so it stays in the dashboard until the hub has a host.
+      - key: ECOSYSTEM_HUB_URL
+        sync: false
+      # Saiyan has a fixed public address. Its console is not at the deployment
+      # root, so the shell appends /console/ to this value.
+      - key: ECOSYSTEM_SAIYAN_URL
+        value: https://saiyan-0wsb.onrender.com
+      # LeadAI has no Render blueprint at all (it ships to Vercel/Netlify) and no
+      # public host yet; a guessed address is worse than a missing tile.
+      - key: ECOSYSTEM_LEADAI_URL
+        sync: false
+
+      # --- Federation: reverse flow to the hub (EduOS) ----------------------
+      # Measured on 2026-11-02: `scripts/federation_preflight.py --live` named
+      # exactly these three as the reason exercise attempts never reach the
+      # hub. Two are declared here so a redeploy cannot lose them; the third
+      # waits for an address that does not exist yet.
+      # Signing secret for hub-bound envelopes (app/bridge.py:55). Must be
+      # byte-identical to EduOS `EXAM_ACE_SSO_SECRET`; empty => the outbox is
+      # dormant by design and says so instead of pretending to deliver.
+      - key: CSCA_BRIDGE_SECRET
+        sync: false
+      # Public hub URL (app/outbox.py:51). Left for the dashboard: a stale
+      # address is worse than a missing one, because the outbox would retry
+      # against a stranger forever.
+      - key: FEDERATION_HUB_URL
+        sync: false
+      # Undelivered events (app/outbox.py:52). /app/data is the persistent disk
+      # mounted below, so the queue survives a redeploy instead of vanishing
+      # with the container filesystem.
+      - key: FEDERATION_OUTBOX_DIR
+        value: /app/data/outbox
       # Google Analytics stream ID (G-XXXXXXXXXX). Leave it empty and the page is
       # served without any analytics tag at all — nothing is sent to
       # googletagmanager.com until this has a value (app/gtag.py).
