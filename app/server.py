@@ -269,7 +269,7 @@ def _clean_url(value: object) -> str:
     return str(value or "").strip().rstrip("/")
 
 
-def build_shell_config() -> dict:
+def build_shell_config(request: Request | None = None) -> dict:
     """Translate the environment into ``window.EUOS_SHELL_CONFIG`` (P1-9).
 
     An empty variable means "this product has no address yet" and its tile is
@@ -277,11 +277,20 @@ def build_shell_config() -> dict:
     empty makes the shell render the brand as plain text. exam-ace itself falls
     back to ``PUBLIC_BASE_URL`` so the tile keeps working on a single-product
     stand where only one variable is set.
+
+    ``request`` is the last resort for exam-ace's own tile only: a request knows
+    the address it arrived on, which is a measured fact rather than a guess, so
+    a deployment where the operator has set nothing still renders one working
+    link instead of an empty menu. Measured on 2026-11-03: the live host answered
+    ``"products": []`` because none of the four variables existed in the
+    dashboard, and the whole ecosystem menu was absent from the header.
     """
     hub = _clean_url(os.getenv(ECOSYSTEM_HUB_ENV, ""))
     saiyan = _clean_url(os.getenv(ECOSYSTEM_SAIYAN_ENV, ""))
-    self_url = _clean_url(os.getenv(ECOSYSTEM_EXAM_ACE_ENV, "")) or _clean_url(
-        os.getenv("PUBLIC_BASE_URL", "")
+    self_url = (
+        _clean_url(os.getenv(ECOSYSTEM_EXAM_ACE_ENV, ""))
+        or _clean_url(os.getenv("PUBLIC_BASE_URL", ""))
+        or (_clean_url(request.base_url) if request is not None else "")
     )
     leadai = _clean_url(os.getenv(ECOSYSTEM_LEADAI_ENV, ""))
     offerings = [
@@ -325,7 +334,7 @@ def euos_shell_css() -> FileResponse:
 
 
 @app.get("/euos-shell-config.js", include_in_schema=False)
-def euos_shell_config() -> Response:
+def euos_shell_config(request: Request) -> Response:
     """Serve the shell config as JS, rendered from env (P1-9).
 
     ``no-store`` on purpose: this file is the only place where a changed
@@ -334,7 +343,7 @@ def euos_shell_config() -> Response:
     """
     body = (
         "window.EUOS_SHELL_CONFIG = "
-        + json.dumps(build_shell_config(), ensure_ascii=False, indent=2)
+        + json.dumps(build_shell_config(request), ensure_ascii=False, indent=2)
         + ";\n"
     )
     return Response(

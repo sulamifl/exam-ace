@@ -137,6 +137,24 @@ def test_the_product_links_to_itself_through_public_base_url(client, monkeypatch
     ]
 
 
+def test_the_menu_is_not_empty_when_nothing_is_configured(client, monkeypatch):
+    """Худший случай: в окружении нет ни одной переменной.
+
+    Ровно это отдавал живой хост 2026-11-03 — ``"products": []``, то есть шапка
+    без единого пункта меню. Адрес, на который пришёл запрос, — факт, а не
+    догадка, поэтому плитка текущего продукта строится из него.
+    """
+    config = _shell_config(client, monkeypatch)
+
+    assert [item["id"] for item in config["products"]] == ["exam-ace"]
+    # TestClient ходит на http://testserver; в бою тут реальный хост продукта.
+    assert config["products"][0]["url"] == "http://testserver"
+    # Хаба и LeadAI по-прежнему нет: их адресов не существует, и придумывать их
+    # нельзя — выдуманная ссылка хуже отсутствующей.
+    assert config["homeUrl"] == ""
+    assert config["consolePath"] == ""
+
+
 def test_shell_config_is_never_cached(client):
     """Иначе смена адреса деплоя не доедет до браузера никогда."""
     response = client.get("/euos-shell-config.js")
