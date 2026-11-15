@@ -521,7 +521,7 @@ def test_session_round_trip_through_the_store(bank, tmp_path):
     session.answer(question.id, "__wrong__", question.estimated_time)
     store.save(session)
 
-    restored = store.load(session.id)
+    restored = store.load(session.id, today=TODAY)
     assert restored is not None
     assert len(restored.attempts) == len(session.attempts)
     assert restored.profile is not None and restored.profile.target_score == 80

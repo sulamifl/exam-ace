@@ -8,6 +8,7 @@ setting up a database. Roadmap and daily plan are derived and rebuilt on load.
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 
 from csca_engine.content import ROOT, ContentBank
@@ -34,12 +35,12 @@ class SessionStore:
         path.write_text(json.dumps(session.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
         return path
 
-    def load(self, session_id: str) -> Session | None:
+    def load(self, session_id: str, today: date | None = None) -> Session | None:
         path = self._path(session_id)
         if not path.exists():
             return None
         raw = json.loads(path.read_text(encoding="utf-8"))
-        return Session.from_dict(raw, self.bank)
+        return Session.from_dict(raw, self.bank, today=today)
 
     def exists(self, session_id: str) -> bool:
         """Is this a session we still know about? (PRD §30: tell the client when it is not.)"""
