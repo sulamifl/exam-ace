@@ -310,6 +310,12 @@ def create_router(get_session, session_store) -> APIRouter:
     # Полный classroom OpenMAIC (upstream workbench) — SSO
     # ------------------------------------------------------------------
     def _live_owner(session) -> str:
+        # Анонимная сессия живёт в памяти и сохраняется только при действии
+        # (см. get_session): без этой записи следующий запрос не найдёт её по
+        # cookie, получит новый session.id — и poll job'а уйдёт чужому owner'у.
+        save = getattr(session_store, "save", None)
+        if callable(save):
+            save(session)
         return om_live.owner_id(None, _actor(session), product=LIVE_PRODUCT)
 
     @router.get("/api/rooms/live/config")
