@@ -8,3 +8,6 @@ httpx>=0.27     # fastapi.testclient imports starlette's TestClient, which needs
 
 # PDF tooling (tools/build_pdfs.py, tools/verify_pdfs.py, tools/check_fonts.py)
 fpdf2>=2.8
+
+# OpenMAIC: статический ffmpeg для монтажа и постера клипа (app/openmaic_export.py).
+imageio-ffmpeg>=0.5

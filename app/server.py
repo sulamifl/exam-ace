@@ -31,7 +31,7 @@ try:
 except Exception:
     pass
 
-from . import mailer, outbox
+from . import classroom_router, mailer, openmaic, outbox
 from .accounts import AccountError, UserStore
 from .handoffs import HandoffLog
 from csca_engine.content import ContentBank, exam_share, exam_share_percent
@@ -375,7 +375,24 @@ def health() -> dict:
         # Same idea for the reverse flow: "off" is the default and means attempts
         # stay in this process, exactly like a pre-federation build.
         "federation": "on" if outbox.get_hub_settings()["enabled"] else "off",
+        # The interactive lesson is embedded (vendored player + content pack),
+        # so it is always on and never depends on a second service.
+        "openmaic": "embedded",
     }
+
+
+# ------------------------------------- OpenMAIC: урок из контент-пака
+#
+# The mistake loop explains one question. "Teach the whole topic" is a lesson
+# with slides and a quiz: the player is vendored under app/web/vendor/openmaic,
+# and the lesson is assembled deterministically from the same content pack
+# (micro-lessons + questions). No model is called — the engine stays
+# explainable and free (AGENTS.md), and a dead network cannot cost a lesson.
+app.include_router(openmaic.create_router(bank))
+
+# Живые комнаты (classroom OpenMAIC): REST /api/rooms, WS и страница /room/{id}.
+# Фабрика получает cookie-сессию и хранилище снаружи — цикла импортов нет.
+app.include_router(classroom_router.create_router(get_session, store))
 
 
 @app.get("/api/state")
