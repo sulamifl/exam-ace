@@ -17,8 +17,13 @@ __pycache__/
 venv/
 
 # Local student data. The container writes its own, and on Render a persistent
-# disk is mounted at /app/data instead.
-data/
+# disk is mounted at /app/data instead. Статика (каталог вузов и экзамен-паки)
+# серверу нужна в образе, поэтому исключаем изменяемые файлы, а не весь каталог:
+# иначе `COPY data/...` в Dockerfile падает и деплой не собирается.
+data/*
+!data/universities.json
+!data/universities-west.json
+!data/exams/
 
 # Reference material and generated papers — not read by the server at runtime
 CSCA*.pdf
