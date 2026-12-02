@@ -156,6 +156,21 @@ class TestTheAdmissionsScreenHasSomethingToApplyTo:
         assert all(p["campaign_id"] == campaign["id"] for p in programs)
         assert store.is_open(campaign)
 
+    def test_a_campaign_left_without_programs_gets_them_backfilled(
+        self, tmp_path, monkeypatch
+    ):
+        """Хост, где кампания открылась без каталога, не остаётся с пустым списком."""
+        store = adm.AdmissionStore(tmp_path / "admissions.json")
+        campaign = store.create_campaign("Приём 2026", year=2026)
+        assert store.list_programs(campaign_id=campaign["id"]) == []
+        monkeypatch.setattr(server, "admissions_store", store)
+        monkeypatch.setattr(server, "admissions_catalog", universities.UniversityCatalog())
+
+        server._open_first_admissions_campaign()
+
+        assert len(store.list_campaigns()) == 1
+        assert len(store.list_programs(campaign_id=campaign["id"])) == 6
+
     def test_the_campaign_is_opened_once_at_startup(self, tmp_path, monkeypatch):
         store = adm.AdmissionStore(tmp_path / "admissions.json")
         monkeypatch.setattr(server, "admissions_store", store)

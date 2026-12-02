@@ -15,8 +15,13 @@ pdf/_preview/
 # Used locally as a structural reference only; never redistributed.
 CSCA*.pdf
 
-# Local student sessions written by app/store.py
-data/
+# Local student sessions written by app/store.py. Всё, что здесь меняется в
+# рантайме, в git не едет. Статические данные (каталог вузов и экзамен-паки)
+# нужны серверу на любом хосте — их вынимаем наружу явными исключениями.
+data/*
+!data/universities.json
+!data/universities-west.json
+!data/exams/
 
 # Local environment with secrets (SMTP passwords etc). Commit .env.example only.
 .env

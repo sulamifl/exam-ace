@@ -25,6 +25,12 @@ COPY csca_engine/ ./csca_engine/
 COPY app/ ./app/
 COPY content/ ./content/
 
+# Static data the server reads on every request: the university catalogue
+# (341 вуза, оба трека) and the IELTS / TOEFL / SAT packs. Без них приём и
+# экзамен-паки на хосте молча пустые: /api/admissions/universities -> total 0.
+COPY data/universities.json data/universities-west.json ./data/
+COPY data/exams/ ./data/exams/
+
 # Where sessions and accounts are written. With a disk mounted at /app/data
 # this is the disk; without one the container still has a writable directory
 # (the data would simply be lost on redeploy).

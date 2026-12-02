@@ -520,24 +520,36 @@ admissions_catalog = universities.UniversityCatalog()
 admissions_store = admissions.AdmissionStore()
 
 
+def _fill_admissions_programs(campaign_id: str) -> None:
+    """Наполнить кампанию программами вузов из каталога — по три на трек."""
+    for track in tracks.TRACKS:
+        codes = tracks.country_codes(track)
+        found = admissions_catalog.search(only_countries=codes, limit=3)
+        admissions.seed_programs(
+            admissions_store,
+            campaign_id,
+            found.get("universities") or [],
+        )
+
+
 def _open_first_admissions_campaign() -> None:
     """Открыть приём, если его ещё не открывал ни один вуз.
 
     Экран приёма показывал 341 вуз и «Кампаний пока нет» — подать заявление
     было некуда. Программы берутся из каталога, поэтому в них нет ни одного
     числа, которого не было бы в карточке вуза.
+
+    Кампания, открытая до того, как каталог попал в образ, осталась без
+    программ: дописываем их существующей кампании, а не ждём следующей.
     """
-    if admissions_store.list_campaigns():
+    campaigns = admissions_store.list_campaigns()
+    if not campaigns:
+        campaign = admissions.seed_campaign(admissions_store)
+        _fill_admissions_programs(campaign["id"])
         return
-    campaign = admissions.seed_campaign(admissions_store)
-    for track in tracks.TRACKS:
-        codes = tracks.country_codes(track)
-        found = admissions_catalog.search(only_countries=codes, limit=3)
-        admissions.seed_programs(
-            admissions_store,
-            campaign["id"],
-            found.get("universities") or [],
-        )
+    for campaign in campaigns:
+        if not admissions_store.list_programs(campaign_id=campaign["id"]):
+            _fill_admissions_programs(campaign["id"])
 
 
 try:
