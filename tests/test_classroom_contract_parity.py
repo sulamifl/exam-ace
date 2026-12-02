@@ -39,6 +39,16 @@ class TestParity(unittest.TestCase):
             self.skipTest("эталон EduOS недоступен")
         self.assertEqual(_digest(copy), _digest(reference))
 
+    def test_grill_me_matches_reference(self):
+        """🍖 Grill Me: движок и страница — побайтовые копии эталона EduOS."""
+        for name in ("grill_me.py", "grill_page.py"):
+            with self.subTest(module=name):
+                reference = _WORKSPACE / "eduos" / "ai_core" / name
+                copy = _ROOT / "app" / name
+                if not reference.exists():
+                    self.skipTest("эталон EduOS недоступен")
+                self.assertEqual(_digest(copy), _digest(reference))
+
     def test_protocol_shape(self):
         from app import classroom_contract as contract
 

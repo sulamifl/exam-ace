@@ -32,12 +32,66 @@ TOPIC_ORDER = [
 # How much each syllabus module is worth in the real exam (ТЗ §7). The landing
 # page, the roadmap and the daily plan all read this table, so "prioritise what
 # the exam actually asks" has one definition instead of three guesses.
-EXAM_SHARES = {
+#
+# The table used to be derived from our own 48-question mocks (6 / 23 / 17 / 2),
+# which is circular: it described the bank we wrote, not the exam the student
+# sits. The weights now come from ``content/exam-blueprint.json`` — the count of
+# tasks per module in the official papers — so every "~N % of the exam" label in
+# the product is the same sourced number instead of three estimates.
+EXAM_BLUEPRINT_FILE = CONTENT_DIR / "exam-blueprint.json"
+# Западный трек — отдельный банк в ``content/west/``, и весит он по-своему: темы
+# там это экзамен плюс секция (IELTS Reading, SAT Math, …), а не модули CSCA.
+# Без своей таблицы план Запада считал бы долю каждого экзамена как «неизвестную
+# тему» (5 %) и расставлял приоритеты наугад.
+WEST_BLUEPRINT_FILE = CONTENT_DIR / "west" / "exam-blueprint.json"
+
+# Used when a bank is built outside the repo (tests point CONTENT_DIR elsewhere)
+# or when the blueprint file cannot be read: the closest defensible split.
+EXAM_SHARES_FALLBACK = {
     "Sets and Inequalities": 0.125,
-    "Functions": 0.48,
-    "Geometry and Algebra": 0.355,
-    "Probability and Statistics": 0.04,
+    "Functions": 0.5,
+    "Geometry and Algebra": 0.354,
+    "Probability and Statistics": 0.021,
 }
+
+
+def _load_exam_shares(path: Path | str = EXAM_BLUEPRINT_FILE, fallback: dict | None = None) -> dict:
+    """Module weights from the official paper blueprint, never from our mocks."""
+    if fallback is None:
+        fallback = EXAM_SHARES_FALLBACK
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return dict(fallback)
+    modules = raw.get("modules") or {}
+    try:
+        total = float(raw.get("totalQuestions") or sum(modules.values()) or 0)
+        if not total:
+            return dict(fallback)
+        shares = {str(topic): round(float(count) / total, 4) for topic, count in modules.items()}
+    except (TypeError, ValueError):
+        return dict(fallback)
+    if not shares or abs(sum(shares.values()) - 1.0) > 0.02:
+        return dict(fallback)
+    return shares
+
+
+EXAM_SHARES = _load_exam_shares()
+# Нет западного blueprint — пустая таблица, и тема получает DEFAULT_EXAM_SHARE.
+# Подставлять сюда CSCA-веса было бы хуже: «Functions» весит 50 % китайской
+# бумаги и 0 % ни одного западного экзамена.
+WEST_EXAM_SHARES = _load_exam_shares(WEST_BLUEPRINT_FILE, fallback={})
+
+
+def exam_blueprint(path: Path | str = EXAM_BLUEPRINT_FILE) -> dict:
+    """The paper the weights were counted from — shown, not just trusted."""
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"totalQuestions": 48, "source": "", "modules": dict(EXAM_SHARES_FALLBACK)}
+    raw.setdefault("totalQuestions", sum((raw.get("modules") or {}).values()))
+    raw.setdefault("source", "")
+    return raw
 
 
 # A module the syllabus table does not know about still gets some scale.
@@ -45,8 +99,22 @@ DEFAULT_EXAM_SHARE = 0.05
 
 
 def exam_share(topic: str, default: float = DEFAULT_EXAM_SHARE) -> float:
-    """Exam weight of a module; the fallback for labels outside the table."""
-    return EXAM_SHARES.get(topic, default)
+    """Exam weight of a module; the fallback for labels outside the tables.
+
+    Both tracks are looked up, because the planner, the roadmap, the selection
+    and the report all pass a bare topic name and never know which bank it came
+    from. The tables never share a key, so the order is irrelevant.
+    """
+    if topic in EXAM_SHARES:
+        return EXAM_SHARES[topic]
+    if topic in WEST_EXAM_SHARES:
+        return WEST_EXAM_SHARES[topic]
+    return default
+
+
+def knows_exam_share(topic: str) -> bool:
+    """Is this topic in one of the two blueprints? A guessed weight is not a fact."""
+    return topic in EXAM_SHARES or topic in WEST_EXAM_SHARES
 
 
 def exam_share_percent(topic: str) -> float:
@@ -126,6 +194,10 @@ class Question:
     related_ids: tuple[str, ...]
     option_rationales: dict[str, str] = field(default_factory=dict)
     steps: tuple[str, ...] = ()
+    # Текст, без которого вопрос не решается: пассаж IELTS/TOEFL/SAT или
+    # расшифровка аудио. Движок показывает один вопрос на экран, поэтому текст
+    # обязан ехать вместе с вопросом, а не жить в наборе на странице экзаменов.
+    context: str = ""
 
     @property
     def difficulty_rank(self) -> int:
@@ -147,6 +219,7 @@ class Question:
             "question": self.text,
             "options": list(self.options),
             "estimatedTime": self.estimated_time,
+            "context": self.context,
         }
 
 
@@ -202,6 +275,7 @@ def _question(raw: dict) -> Question:
         related_ids=tuple(raw.get("relatedQuestionIds", ())),
         option_rationales=dict(raw.get("optionRationales") or {}),
         steps=tuple(raw.get("steps") or ()),
+        context=raw.get("context", "") or "",
     )
 
 
@@ -225,8 +299,9 @@ def _lesson(raw: dict) -> MicroLesson:
 class ContentBank:
     """Read-only index over ``content/*.json``."""
 
-    def __init__(self, payloads: dict[str, dict]):
+    def __init__(self, payloads: dict[str, dict], root: Path | str | None = None):
         self._payloads = payloads
+        self.root = Path(root) if root is not None else None
         files = {name: data for name, data in payloads.items() if name != "micro-lessons.json"}
 
         self.questions: dict[str, Question] = {}
@@ -261,6 +336,15 @@ class ContentBank:
         for bucket in list(self._by_skill.values()) + list(self._by_topic.values()):
             bucket.sort(key=lambda q: (q.difficulty_rank, q.id))
 
+        # Веса берутся из обеих таблиц: ключи треков не пересекаются, поэтому
+        # банк сам подхватывает свою. Неизвестная тема взвешивается как раньше
+        # (DEFAULT_EXAM_SHARE) — молча, но без падения.
+        pool = dict(EXAM_SHARES)
+        pool.update({topic: share for topic, share in WEST_EXAM_SHARES.items() if topic not in pool})
+        self.exam_shares: dict[str, float] = {
+            topic: pool.get(topic, DEFAULT_EXAM_SHARE) for topic in self._by_topic
+        }
+
     # -- construction ----------------------------------------------------
 
     @classmethod
@@ -269,7 +353,7 @@ class ContentBank:
         payloads: dict[str, dict] = {}
         for path in sorted(directory.glob("*.json")):
             payloads[path.name] = json.loads(path.read_text(encoding="utf-8"))
-        return cls(payloads)
+        return cls(payloads, root=directory)
 
     # -- lookups ---------------------------------------------------------
 
@@ -289,9 +373,19 @@ class ContentBank:
         return list(self._by_skill.get(skill, ()))
 
     def topics(self) -> list[str]:
+        """Topics of this bank: syllabus order first, the rest by weight."""
         present = set(self._by_topic)
         ordered = [topic for topic in TOPIC_ORDER if topic in present]
-        return ordered + sorted(present - set(ordered))
+        rest = sorted(present - set(ordered), key=lambda name: (-self.exam_shares.get(name, 0.0), name))
+        return ordered + rest
+
+    def blueprint(self) -> dict:
+        """The paper this bank's weights were counted from, not another track's."""
+        if self.root is not None:
+            path = self.root / "exam-blueprint.json"
+            if path.exists():
+                return exam_blueprint(path)
+        return exam_blueprint()
 
     def skills(self) -> list[str]:
         return sorted(self._by_skill)

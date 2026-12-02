@@ -1,0 +1,26 @@
+# ISSUT: живой браузер — только для пути «человек разрешил, агент отправил».
+#
+# Без этого файла exam-ace работает в режиме replay: план собирается, поля
+# проверяются, но нажать «Отправить» нечем — и это честный отказ (409), а не
+# тихая ошибка. Ставьте отдельно, чтобы образ стенда не тянул Chromium:
+#
+#   pip install -r requirements-issut.txt
+#   playwright install chromium
+#   ISSUT_LIVE_BROWSER=1 uvicorn app.server:app
+#
+# Если `playwright install chromium` отвечает «not supported on mac13-arm64»
+# (так бывает на части сборок macOS), свой браузер не нужен — берём системный
+# Chrome/Chromium, он уже стоит:
+#
+#   ISSUT_LIVE_BROWSER=1 ISSUT_BROWSER_CHANNEL=chrome uvicorn app.server:app
+#
+# Переменные:
+#   ISSUT_LIVE_BROWSER=1   включить фабрику живого драйвера в app/server.py
+#   ISSUT_HEADLESS=0       показывать окно браузера (по умолчанию headless)
+#   ISSUT_BROWSER_CHANNEL  канал Playwright: chrome / msedge (пусто — свой chromium)
+#
+# Проверка «живой подачи» целиком (план по самой странице + отправка + приём):
+#   python3.12 scripts/issut_live_demo.py http://127.0.0.1:8001
+# Демо-форма вуза, которую агент заполняет: GET /api/admissions/demo-form,
+# принятые заявки: GET /api/admissions/demo-form/inbox.
+playwright>=1.44

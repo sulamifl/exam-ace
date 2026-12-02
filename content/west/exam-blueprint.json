@@ -1,0 +1,12 @@
+{
+  "totalQuestions": 202,
+  "source": "data/exams: IELTS Academic, TOEFL iBT and Digital SAT section sets",
+  "modules": {
+    "IELTS Listening": 27,
+    "IELTS Reading": 44,
+    "SAT Math": 14,
+    "SAT Reading & Writing": 48,
+    "TOEFL Listening": 29,
+    "TOEFL Reading": 40
+  }
+}

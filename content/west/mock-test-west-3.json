@@ -1,0 +1,573 @@
+{
+  "id": "west-3",
+  "title": "TOEFL iBT Reading — пробник",
+  "description": "Два академических текста, 20 вопросов, 36 минут. Сырой балл переводится в балл секции 0–30.",
+  "subject": "english",
+  "durationMinutes": 36,
+  "totalScore": 20,
+  "questionCount": 20,
+  "scale": "toefl-reading",
+  "scaleSection": "reading",
+  "moduleDistribution": {
+    "TOEFL Reading": 20
+  },
+  "questions": [
+    {
+      "id": "west-toefl-read-horse-q1",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "According to paragraph 1, what change in horse remains suggests a shift from hunting to herding?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "Bones became more robust and teeth showed bit wear.",
+        "Bones became smaller and more numerous.",
+        "Horses began to be buried with their owners.",
+        "Horse teeth became longer and more curved."
+      ],
+      "correctAnswer": "Bones became more robust and teeth showed bit wear.",
+      "explanation": "Первый абзац прямо перечисляет «more robust» кости, следы удил на зубах и узкое генетическое разнообразие.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q2",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "Why does the author mention wheeled vehicles in paragraph 2?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "To show that riding developed before the chariot appeared.",
+        "To argue that wheels were invented in the steppe.",
+        "To explain why riding replaced transport by cart.",
+        "To date the earliest horse burials accurately."
+      ],
+      "correctAnswer": "To show that riding developed before the chariot appeared.",
+      "explanation": "Автор подчёркивает: «Riding … did not wait for the invention of the chariot; it preceded it».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q3",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "The word “peculiar” in paragraph 3 is closest in meaning to:",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "unusual",
+        "efficient",
+        "profitable",
+        "temporary"
+      ],
+      "correctAnswer": "unusual",
+      "explanation": "Далее автор объясняет, что экономика коневодства не похожа на экономику разведения других животных, — то есть она необычна.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q4",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "According to paragraph 3, what advantage did horses give steppe herders that other livestock could not?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "They produced more milk than cattle.",
+        "They digested cellulose better than sheep.",
+        "They allowed people to cover large distances quickly.",
+        "They required less pasture than other animals."
+      ],
+      "correctAnswer": "They allowed people to cover large distances quickly.",
+      "explanation": "Абзац утверждает обратное по трём пунктам и указывает единственное преимущество — скорость передвижения.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q5",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Верно / неверно",
+      "difficulty": "medium",
+      "skill": "toefl_reading_true_false",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "true_false",
+      "question": "The passage states that horses digest cellulose more efficiently than cattle.",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "True",
+        "False",
+        "Not given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "«Horses cannot digest cellulose as efficiently as cattle or sheep» — утверждение противоположно тексту.",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_reading",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q6",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "What does paragraph 4 say about the reconstructed Proto-Indo-European vocabulary?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "It proves that Indo-European speakers invented the wagon.",
+        "It indicates that horse-related technologies were already associated with each other.",
+        "It shows that the language spread before horses were domesticated.",
+        "It contains no words for transport."
+      ],
+      "correctAnswer": "It indicates that horse-related technologies were already associated with each other.",
+      "explanation": "«…the reconstructed forms suggest that these technologies were already bundled together».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q7",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "Which of the following best describes the sceptics' view in paragraph 4?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "Mounted mobility was impossible before the wagon.",
+        "Shared transport vocabulary may reflect trade rather than migration.",
+        "Indo-European languages originated in the lower Volga region.",
+        "Linguistic evidence is more reliable than genetic evidence."
+      ],
+      "correctAnswer": "Shared transport vocabulary may reflect trade rather than migration.",
+      "explanation": "Скептики предупреждают, что общая лексика может отражать торговлю, а не миграцию.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q8",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "According to paragraph 5, why is the timing of domestication still debated?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "Because no horse remains have been found from the relevant period.",
+        "Because managed wild populations are not the same as bred domestic herds.",
+        "Because the genetic evidence contradicts the archaeological evidence completely.",
+        "Because riding was never practised in the lower Volga region."
+      ],
+      "correctAnswer": "Because managed wild populations are not the same as bred domestic herds.",
+      "explanation": "«A population that is managed but still largely wild is not the same as a herd bred for docility and strength».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q9",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "The phrase “assembled gradually” at the end of the passage suggests that the horse was:",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "domesticated in a single deliberate experiment",
+        "used for food before being used for transport",
+        "tamed independently in many regions at once",
+        "abandoned and then re-domesticated only once"
+      ],
+      "correctAnswer": "used for food before being used for transport",
+      "explanation": "Автор перечисляет этапы: «first as a source of food, then as a mount, and only finally…».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q10",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "Which sentence best summarises the passage?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "Horse domestication was a single event that immediately produced chariot warfare.",
+        "Riding and herding developed over a long period and together transformed steppe economies.",
+        "Linguists have proved that horses spread Indo-European languages.",
+        "Horses were poor domestic animals because they require better pasture."
+      ],
+      "correctAnswer": "Riding and herding developed over a long period and together transformed steppe economies.",
+      "explanation": "Главная мысль: постепенное одомашнивание и его экономические последствия для степи.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q1",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "What is the main purpose of paragraph 1?",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "To explain the chemistry of luciferin in detail.",
+        "To establish that bioluminescence is widespread and chemically similar across groups.",
+        "To argue that deep-sea animals cannot see light.",
+        "To describe how submersibles are built."
+      ],
+      "correctAnswer": "To establish that bioluminescence is widespread and chemically similar across groups.",
+      "explanation": "Первый абзац задаёт тезис: свечение массово и химически единообразно, различаются функции.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q2",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "The word “decoy” in paragraph 2 is closest in meaning to:",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "a distraction",
+        "a weapon",
+        "a shelter",
+        "a signal of danger"
+      ],
+      "correctAnswer": "a distraction",
+      "explanation": "Далее идёт пример: кальмар выбрасывает светящиеся частицы и уходит в другую сторону — отвлечение.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q3",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "What problem does counterillumination solve?",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "It helps animals find mates in the dark.",
+        "It makes an animal's silhouette visible from below.",
+        "It removes an animal's silhouette against faint surface light.",
+        "It allows animals to see red light."
+      ],
+      "correctAnswer": "It removes an animal's silhouette against faint surface light.",
+      "explanation": "«…it erases its own shadow and becomes nearly invisible to predators hunting upward».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q4",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Верно / неверно",
+      "difficulty": "easy",
+      "skill": "toefl_reading_true_false",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "true_false",
+      "question": "According to paragraph 3, counterillumination requires constant adjustment to ambient light.",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "True",
+        "False",
+        "Not given"
+      ],
+      "correctAnswer": "True",
+      "explanation": "«The animal must measure ambient light and adjust its output continuously as it moves».",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_reading",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q5",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "Why is red bioluminescence described as a “private communication channel”?",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "Because only deep-sea animals can produce red light.",
+        "Because most deep-sea animals cannot see red light, so prey stay unaware.",
+        "Because red light travels further than blue light.",
+        "Because it is used only during reproduction."
+      ],
+      "correctAnswer": "Because most deep-sea animals cannot see red light, so prey stay unaware.",
+      "explanation": "Абзац 4: красный свет невидим для большинства обитателей, поэтому работает как поисковый прожектор.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q6",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "According to paragraph 4, which animals use a luminous lure in front of the mouth?",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "Only the anglerfish.",
+        "Anglerfish, dragonfish and viperfish.",
+        "Only squid and shrimp.",
+        "Bacteria living in the water column."
+      ],
+      "correctAnswer": "Anglerfish, dragonfish and viperfish.",
+      "explanation": "«…a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q7",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "In paragraph 5, why do different species flash at different rhythms?",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "To conserve energy in a food-poor environment.",
+        "To avoid being seen by predators.",
+        "To advertise species identity and prevent hybridisation.",
+        "To synchronise with the daylight cycle."
+      ],
+      "correctAnswer": "To advertise species identity and prevent hybridisation.",
+      "explanation": "«…the display also functions as a barrier against hybridisation».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q8",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "Which of the following can be inferred about the mesopelagic zone?",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "Animals there are densely packed together.",
+        "Visual signals are useful because encounters between individuals are rare.",
+        "No bioluminescent animals live there.",
+        "Predators there hunt mostly by smell."
+      ],
+      "correctAnswer": "Visual signals are useful because encounters between individuals are rare.",
+      "explanation": "Абзац 5: особи редки, встречи случайны — поэтому вспышки служат для рекламы себя.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q9",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Верно / неверно",
+      "difficulty": "hard",
+      "skill": "toefl_reading_true_false",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "true_false",
+      "question": "The passage states that bioluminescence evolved only once in a single lineage.",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "True",
+        "False",
+        "Not given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "«…bioluminescence has evolved independently dozens of times across unrelated groups».",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_reading",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q10",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "multiple_choice",
+      "question": "Which sentence best expresses the main idea of the passage?",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "Deep-sea light is produced by bacteria alone.",
+        "Bioluminescence serves defence, foraging and reproduction, and is extremely common in the deep ocean.",
+        "Counterillumination is the only known function of bioluminescence.",
+        "Human observers can easily see most deep-sea light displays."
+      ],
+      "correctAnswer": "Bioluminescence serves defence, foraging and reproduction, and is extremely common in the deep ocean.",
+      "explanation": "Пассаж перечисляет три функции и подчёркивает распространённость явления.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    }
+  ]
+}

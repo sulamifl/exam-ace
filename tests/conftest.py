@@ -29,6 +29,9 @@ _MAIL_ENV = (
     "SMTP_FROM_NAME",
     "RESEND_API_KEY",
     "BREVO_API_KEY",
+    "MAILJET_API_KEY",
+    "MAILJET_SECRET_KEY",
+    "GMAIL_WEBHOOK_URL",
     # Render detection would remap the SMTP port to 2525; keep it out of tests.
     "RENDER",
     "RENDER_SERVICE_ID",

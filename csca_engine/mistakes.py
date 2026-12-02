@@ -102,7 +102,12 @@ def classify(
 
     if chosen is None:
         return Classification("time_pressure", "No answer was submitted before the timer ran out.")
-    if elapsed < RUSHED_FACTOR * estimated:
+    # Speed is only evidence of carelessness when nothing else explains the error.
+    # If the student picked an option the item was built to catch (it carries an
+    # authored rationale), the answer is a content failure and calling it "too
+    # fast" would contradict the trap we are about to name (PRD §14).
+    picked_a_trap = bool(question.option_rationales.get(chosen or ""))
+    if elapsed < RUSHED_FACTOR * estimated and not picked_a_trap:
         return Classification(
             "careless_mistake",
             f"Answered in {elapsed:.0f}s of the ~{estimated}s the item needs — too fast to read carefully.",

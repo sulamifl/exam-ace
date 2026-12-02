@@ -874,6 +874,52 @@ def _inline_media_table(
     return table, blocks
 
 
+# Оформление урока в токенах продукта: те же цвета и шрифт, что у SPA.
+CHROME_CSS = """
+:root{--shell-bg:#0B1020;--shell-surface:#111827;--shell-ink:#FFFFFF;
+--shell-muted:#A3AAB8;--shell-line:#273044;--shell-accent:#6366F1}
+body{background:var(--shell-bg);color:var(--shell-ink);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.shell-bar{display:flex;align-items:center;gap:12px;padding:10px 16px;
+background:var(--shell-surface);border-bottom:1px solid var(--shell-line)}
+.shell-bar .shell-brand{display:inline-flex;align-items:center;gap:8px;
+font-weight:600;font-size:14px;color:var(--shell-ink);text-decoration:none;white-space:nowrap}
+.shell-bar .shell-dot{width:8px;height:8px;border-radius:50%;background:var(--shell-accent)}
+.shell-bar .shell-title{flex:1 1 auto;min-width:0;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--shell-muted)}
+.shell-bar .shell-back{font-size:13px;color:var(--shell-muted);text-decoration:none;
+border:1px solid var(--shell-line);border-radius:8px;padding:6px 10px;white-space:nowrap}
+.shell-bar .shell-back:hover{color:var(--shell-ink);border-color:var(--shell-accent)}
+@media (max-width:560px){.shell-bar .shell-title{display:none}}
+"""
+
+# Плеер занимает остаток экрана — шапка не отнимает у сцены высоту.
+CHROME_LAYOUT = (
+    "html,body{height:100%;margin:0}"
+    "body{display:flex;flex-direction:column}"
+    "#openmaic-player{flex:1 1 auto;min-height:0;height:auto}"
+)
+
+
+def _chrome_bar(chrome: Mapping[str, str], page_title: str) -> str:
+    """Шапка урока: название продукта, тема и возврат в приложение.
+
+    Ссылка возврата — `/#practice`, а не `/`: урок открывается из списка тем,
+    и «назад» должно вернуть туда, откуда студент ушёл, а не на лендинг.
+    """
+    product = html.escape(str(chrome.get("product") or "CSCA Prep"))
+    label = html.escape(str(chrome.get("back_label") or "← К практике"))
+    href = html.escape(str(chrome.get("back_href") or "/#practice"), quote=True)
+    title = html.escape(str(chrome.get("title") or page_title))
+    return (
+        f'<header class="shell-bar">'
+        f'<a class="shell-brand" href="{href}"><span class="shell-dot"></span>{product}</a>'
+        f'<div class="shell-title">{title}</div>'
+        f'<a class="shell-back" href="{href}">{label}</a>'
+        f'</header>'
+    )
+
+
 def classroom_html(
     manifest: Mapping[str, Any],
     *,
@@ -884,6 +930,7 @@ def classroom_html(
     media: Optional[Mapping[str, Mapping[str, str]]] = None,
     media_blobs: Optional[Mapping[str, bytes]] = None,
     inline_media: bool = False,
+    chrome: Optional[Mapping[str, str]] = None,
 ) -> str:
     """Страница урока: плеер + манифест и таблица медиа внутри документа.
 
@@ -897,6 +944,10 @@ def classroom_html(
     байты встраиваются base64-блоками, и урок играет без сервера и без сети.
     Ключи медиа (`audioRef`/`mediaRef`) при этом не меняются — меняется только
     запись в таблице, как в экспорте полного OpenMAIC.
+
+    `chrome` включает шапку продукта (`product`, `title`, `back_href`,
+    `back_label`). Без неё остаётся голый плеер на весь экран — так собираются
+    автономные файлы, которым некуда возвращаться.
     """
     lang = (language or "ru").strip() or "ru"
     table = strings or (STRINGS_EN if lang.startswith("en") else STRINGS_RU)
@@ -916,6 +967,12 @@ def classroom_html(
         media_block += (
             f'<script type="application/octet-stream" id="{element_id}">{encoded}</script>\n'
         )
+    if chrome:
+        bar = _chrome_bar(chrome, page_title)
+        style = f"{CHROME_CSS}{CHROME_LAYOUT}"
+    else:
+        bar = ""
+        style = "html,body,#openmaic-player{height:100%}body{margin:0}"
     return f"""<!doctype html>
 <html lang="{html.escape(lang, quote=True)}">
 <head>
@@ -924,10 +981,10 @@ def classroom_html(
 <title>{html.escape(page_title)}</title>
 <link rel="stylesheet" href="{asset}/katex.min.css">
 <link rel="stylesheet" href="{asset}/player.min.css">
-<style>html,body,#openmaic-player{{height:100%}}body{{margin:0}}</style>
+<style>{style}</style>
 </head>
 <body>
-<div id="openmaic-player"></div>
+{bar}<div id="openmaic-player"></div>
 <script id="openmaic-classroom" type="application/json">{_embed_json(manifest)}</script>
 <script id="openmaic-player-config" type="application/json">{_embed_json(config)}</script>
 {media_block}<script src="{asset}/player.min.js"></script>

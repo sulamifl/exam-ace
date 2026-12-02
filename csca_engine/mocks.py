@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .content import TOPIC_ORDER, ContentBank, Question
+from .content import ContentBank, Question, exam_share
 from .mastery import STATUS_LABELS, status_for
 from .mistakes import Classification, feedback
 
@@ -42,6 +42,12 @@ class Paper:
     total_score: int
     question_ids: tuple[str, ...]
     module_distribution: dict[str, int] = field(default_factory=dict)
+    # Во что пересчитывается сырой балл: «ielts-reading», «sat», «toefl-reading».
+    # Пусто у CSCA — там 100-балльная шкала самого движка, и выдумывать ей band
+    # нельзя. Сам пересчёт живёт в приложении (`app/exampacks.py`): движок только
+    # везёт ключ шкалы, поэтому библиотека не обрастает экзаменационной арифметикой.
+    scale: str = ""
+    scale_section: str = ""
 
     @property
     def question_count(self) -> int:
@@ -60,6 +66,8 @@ class Paper:
             "totalScore": self.total_score,
             "questionCount": self.question_count,
             "moduleDistribution": dict(self.module_distribution),
+            "scale": self.scale,
+            "scaleSection": self.scale_section,
         }
 
 
@@ -105,6 +113,7 @@ class GradedAnswer:
             "elapsed": round(self.elapsed, 1),
             "concept": question.concept,
             "explanation": question.explanation,
+            "context": question.context,
         }
         if self.correct:
             return entry
@@ -155,8 +164,9 @@ class Result:
         for answer in self.answers:
             buckets.setdefault(answer.topic, []).append(answer)
         present = set(buckets)
-        ordered = [topic for topic in TOPIC_ORDER if topic in present]
-        ordered += sorted(present - set(ordered))
+        # Тяжёлые темы первыми — и для CSCA, и для Запада: у западного банка в
+        # TOPIC_ORDER нет ни одной своей темы, и разбор мока шёл бы по алфавиту.
+        ordered = sorted(present, key=lambda name: (-exam_share(name), name))
 
         breakdown = []
         for topic in ordered:
@@ -194,10 +204,17 @@ class Result:
             "perTopic": self.topic_breakdown(),
         }
         if self.target_score is not None:
+            # Цель из профиля задана в процентах (1..100), а `score` — в баллах
+            # самой бумаги (Band 0–9, 0–30, 200–800). Сравнивать их напрямую
+            # значило показывать западному студенту «Band 3.0 на 72 пункта ниже
+            # цели 75», поэтому сравниваем доли: процент верных ответов с целью.
+            score_percent = round(self.percentage * 100)
             payload["vsTarget"] = {
                 "target": self.target_score,
-                "difference": self.score - self.target_score,
-                "onTarget": self.score >= self.target_score,
+                "scorePercent": score_percent,
+                "difference": score_percent - self.target_score,
+                "onTarget": score_percent >= self.target_score,
+                "unit": "percent",
             }
         if self.previous_best is not None:
             payload["previousBest"] = self.previous_best
@@ -239,6 +256,8 @@ def papers(bank: ContentBank) -> list[Paper]:
                 total_score=int(raw.get("totalScore") or 100),
                 question_ids=_question_ids(bank, raw),
                 module_distribution=dict(raw.get("moduleDistribution") or {}),
+                scale=str(raw.get("scale") or ""),
+                scale_section=str(raw.get("scaleSection") or ""),
             )
         )
     return result

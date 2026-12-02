@@ -637,6 +637,7 @@ def lesson_page(
     title: str = "",
     language: str = "",
     strings: Optional[Mapping[str, str]] = None,
+    chrome: Optional[Mapping[str, str]] = None,
 ) -> dict:
     """Страница урока с **встроенным** медиа, но внешним плеером.
 
@@ -644,7 +645,18 @@ def lesson_page(
     `src` показывает «Связанные файлы недоступны», хотя картинка рисуется.
     Встраивание (`embedded` + `octet-stream`) убирает ложную тревогу и лишний
     запрос; плеер и KaTeX остаются кэшируемой статикой.
+
+    `chrome` — шапка продукта над плеером. По умолчанию она есть: урок
+    открывается из темы, и вернуться должно туда же. Экспорт и автономный
+    файл шапку не заказывают — им некуда возвращаться.
     """
+    if chrome is None:
+        chrome = {
+            "product": "CSCA Prep",
+            "back_href": "/#practice",
+            "back_label": "← К практике",
+            "title": title or str((manifest.get("stage") or {}).get("name") or ""),
+        }
     media = oc.manifest_media(manifest)
     blobs, missing = _read_media_blobs(media, media_dir)
     page = oc.classroom_html(
@@ -656,6 +668,7 @@ def lesson_page(
         media=media,
         media_blobs=blobs,
         inline_media=True,
+        chrome=chrome,
     )
     return {"html": page, "bytes": len(page.encode("utf-8")),
             "embedded": sorted(blobs), "missing": missing}

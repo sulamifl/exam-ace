@@ -19,6 +19,7 @@ from typing import Mapping, Optional
 
 #: Шаблоны адресов. `{id}` подставляется в браузере.
 DEFAULT_ENDPOINTS: Mapping[str, str] = {
+    "topics": "/api/openmaic",
     "create": "/openmaic/lessons",
     "page": "/openmaic/lessons/{id}",
     "voice": "/openmaic/lessons/{id}/voice",
@@ -33,9 +34,16 @@ _STRINGS = {
         "lead": "Урок по теме — по шагам, с голосом и офлайн-файлом. "
                 "Задача по фото — разбор с формулами и наводящими вопросами.",
         "lesson": "Урок по теме",
-        "topic": "Тема (например, «Сила Архимеда»)",
-        "create": "Создать урок",
+        "topic": "Тема из банка программы",
+        "topics_hint": "Урок собирается из готовых материалов программы. "
+                       "Начните вводить тему — подскажем, что есть в банке.",
+        "topics_ready": "Тем в банке: {count}",
+        "topic_missing": "В банке программы нет темы «{topic}». Доступно: {topics}",
+        "create": "Собрать урок",
         "voice": "Озвучить",
+        "room": "Открыть комнату",
+        "live_class": "Класс OpenMAIC",
+        "admissions": "Приём в вузы",
         "offline": "Скачать офлайн",
         "export": "Собрать MP4",
         "photo": "Задача по фото",
@@ -54,9 +62,16 @@ _STRINGS = {
         "lead": "A lesson by topic — step by step, with voice and an offline file. "
                 "A photo of a problem — steps, formulas and guiding questions.",
         "lesson": "Lesson by topic",
-        "topic": "Topic (e.g. “Buoyancy”)",
-        "create": "Create lesson",
+        "topic": "Topic from the product's content bank",
+        "topics_hint": "A lesson is assembled from the product's own materials. "
+                       "Start typing to see which topics exist.",
+        "topics_ready": "Topics in the bank: {count}",
+        "topic_missing": "The product has no content for “{topic}”. Available: {topics}",
+        "create": "Build lesson",
         "voice": "Narrate",
+        "room": "Open room",
+        "live_class": "OpenMAIC class",
+        "admissions": "Admissions",
         "offline": "Download offline",
         "export": "Build MP4",
         "photo": "Problem photo",
@@ -150,7 +165,9 @@ _TEMPLATE = """<!doctype html>
   <section class="card">
     <h2 id="lesson-title"></h2>
     <label for="topic" id="topic-label"></label>
-    <input id="topic" type="text" autocomplete="off">
+    <input id="topic" type="text" autocomplete="off" list="topic-options">
+    <datalist id="topic-options"></datalist>
+    <p class="muted" id="topic-hint"></p>
     <div class="row">
       <button id="create" type="button"></button>
     </div>
@@ -159,6 +176,13 @@ _TEMPLATE = """<!doctype html>
       <button class="secondary" id="voice" type="button"></button>
       <button class="secondary" id="room" type="button">Открыть комнату</button>
       <button class="secondary" id="live-class" type="button">Класс OpenMAIC</button>
+      <a class="secondary" id="grill" href="/api/grill/page" target="_blank"
+         rel="noopener" style="text-decoration:none;padding:10px 16px;
+         border-radius:10px;background:#eef2ff;color:#3730a3;">🍖 Grill Me</a>
+      <a class="secondary" id="admissions" href="/api/admissions/page"
+         target="_blank" rel="noopener" style="text-decoration:none;
+         padding:10px 16px;border-radius:10px;background:#eef2ff;
+         color:#3730a3;">🎓 Приём в вузы</a>
       <button class="secondary" id="export" type="button"></button>
       <a class="secondary" id="offline" href="#" style="padding:10px 16px;
          border-radius:10px; background:#eef2ff; color:#3730a3; text-decoration:none;
@@ -188,6 +212,9 @@ const setText = () => {
   $("topic-label").textContent = S.topic;
   $("create").textContent = S.create;
   $("voice").textContent = S.voice;
+  $("room").textContent = S.room;
+  $("live-class").textContent = S.live_class;
+  $("admissions").textContent = "🎓 " + S.admissions;
   $("offline").textContent = S.offline;
   $("export").textContent = S.export;
   $("photo-title").textContent = S.photo;
@@ -195,6 +222,28 @@ const setText = () => {
   $("solve").textContent = S.solve;
 };
 setText();
+$("topic-hint").textContent = S.topics_hint;
+
+// The lesson is assembled from the product's own bank, not generated for any
+// string the user types: the datalist shows what actually exists.
+let bankTopics = [];
+const fillTopics = async () => {{
+  try {{
+    const response = await fetch(U.topics, {{ credentials: "same-origin" }});
+    const data = await response.json();
+    bankTopics = data.topics || [];
+    const list = $("topic-options");
+    list.innerHTML = "";
+    bankTopics.forEach((topic) => {{
+      const item = document.createElement("option");
+      item.value = topic;
+      list.appendChild(item);
+    }});
+    $("topic-hint").textContent =
+      S.topics_ready.replace("{count}", bankTopics.length) + " · " + S.topics_hint;
+  }} catch (error) {{ /* keep the generic hint */ }}
+}};
+fillTopics();
 
 let current = null;
 const withId = (template, id) => template.replace("{id}", encodeURIComponent(id));
@@ -231,7 +280,11 @@ $("create").addEventListener("click", async () => {{
       "\\" target=\\"_blank\\" rel=\\"noopener\\">открыть урок</a>" +
       (data.scenes ? " · сцен: " + data.scenes : "");
   }} catch (error) {{
-    $("lesson-status").textContent = String(error.message || error);
+    const message = String(error.message || error);
+    $("lesson-status").textContent = /no content for topic/i.test(message) && bankTopics.length
+      ? S.topic_missing.replace("{topic}", topic)
+                      .replace("{topics}", bankTopics.slice(0, 12).join(", "))
+      : message;
   }} finally {{
     $("create").disabled = false;
   }}

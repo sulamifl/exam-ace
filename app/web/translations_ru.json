@@ -861,9 +861,9 @@
         "0.5^−0.2 > 0.5^−0.5",
         "3^0.5 < 3^0.3"
       ],
-      "explanation": "Для основания a с 0 <a <1 показательная функция убывает, поэтому больший показатель дает меньшее значение. Поскольку −1,5 <0,5, мы получаем 0,6^−1,5 > 0,6^0,5, что верно. Все остальные утверждения противоречат монотонности своих оснований.",
+      "explanation": "Для основания a с 0 < a < 1 показательная функция убывает, поэтому больший показатель дает меньшее значение. Поскольку −1,5 < 0,5, мы получаем 0,6^−1,5 > 0,6^0,5, что верно. Все остальные утверждения противоречат монотонности своих оснований.",
       "solutionSteps": [
-        "Для основания a с 0 <a <1 показательная функция убывает, поэтому больший показатель дает меньшее значение.",
+        "Для основания a с 0 < a < 1 показательная функция убывает, поэтому больший показатель дает меньшее значение.",
         "Поскольку −1,5 <0,5, мы получаем 0,6^−1,5 > 0,6^0,5, что верно.",
         "Все остальные утверждения противоречат монотонности своих оснований."
       ],
@@ -5843,6 +5843,42 @@
     }
   },
   "microLessons": {
+    "ml-west-ielts_reading_multiple_choice": {
+      "title": "IELTS Reading: выбор варианта"
+    },
+    "ml-west-ielts_reading_true_false_not_given": {
+      "title": "IELTS Reading: верно / неверно / нет в тексте"
+    },
+    "ml-west-ielts_reading_matching_headings": {
+      "title": "IELTS Reading: заголовки к абзацам"
+    },
+    "ml-west-ielts_listening_multiple_choice": {
+      "title": "IELTS Listening: выбор варианта на слух"
+    },
+    "ml-west-ielts_listening_true_false_not_given": {
+      "title": "IELTS Listening: верно / неверно / нет в записи"
+    },
+    "ml-west-toefl_reading_multiple_choice": {
+      "title": "TOEFL Reading: вопрос по академическому тексту"
+    },
+    "ml-west-toefl_reading_true_false": {
+      "title": "TOEFL Reading: верно / неверно"
+    },
+    "ml-west-toefl_listening_multiple_choice": {
+      "title": "TOEFL Listening: вопрос по лекции"
+    },
+    "ml-west-toefl_listening_true_false": {
+      "title": "TOEFL Listening: верно / неверно"
+    },
+    "ml-west-sat_rw_multiple_choice": {
+      "title": "SAT R&W: вопрос по тексту"
+    },
+    "ml-west-sat_rw_true_false": {
+      "title": "SAT R&W: верно / неверно"
+    },
+    "ml-west-sat_math_multiple_choice": {
+      "title": "SAT Math: выбор варианта"
+    },
     "ml-analyse_ellipse_properties": {
       "title": "Свойства эллипса",
       "concept": "Фокусы и оси эллипса",
@@ -5948,7 +5984,7 @@
       "rememberThis": "Сравните с 1, сравнив аргумент с основанием."
     },
     "ml-compare_powers": {
-      "title": "Сравнение полномочий",
+      "title": "Сравнение степеней",
       "concept": "Монотонность показательных функций",
       "keyIdea": "Сначала посмотрите на базу: больше 1 функция растет, между 0 и 1 она затухает.",
       "example": "0,6⁴ < 0,6², потому что основание меньше 1 и 4 > 2.",

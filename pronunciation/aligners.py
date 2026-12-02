@@ -1,0 +1,298 @@
+"""Акустические бэкенды GOP: wav + эталонный текст → :class:`gop.Segment`.
+
+Два бэкенда, оба бесплатные и оба работают локально (никаких ключей и квот).
+
+``espeak`` — основной
+    ``facebook/wav2vec2-lv-60-espeak-cv-ft`` + ``phonemizer`` + ``espeak-ng``.
+    Модель предсказывает **фонемы** (eSpeak IPA), поэтому GOP считается там,
+    где произношение и живёт. Это единственный честный бесплатный путь:
+    буква и звук в английском не совпадают, и оценка по буквам меряет не то.
+
+``mms`` — запасной
+    ``torchaudio.pipelines.MMS_FA``. Словарь — uroman-символы, не фонемы.
+    Нужен, когда transformers/espeak поставить нельзя. Для английского шумен
+    (``ough`` читается пятью способами), но всё равно показывает, какое место
+    в слове модель не расслышала.
+
+Общее у них одно: CTC-выравнивание ``torchaudio.functional.forced_align`` и
+дельты ``log p(target) - max_q log p(q)``, посчитанные на тензоре. В ядро
+уходят только числа — см. второй вход :func:`gop.score_segments`.
+
+Почему дельты считаются здесь, а не в ядре: у MMS словарь около 10 000
+токенов, и матрица 1500 x 10000 питоновских float — это сотни мегабайт ради
+одного числа на кадр.
+
+Установка (одна строка):
+
+    pip install torch torchaudio transformers phonemizer
+    brew install espeak-ng          # macOS, или apt install espeak-ng
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import List, Sequence, Tuple
+
+try:  # запуск из папки: python3 service.py, python3 -m unittest test_gop
+    from gop import Segment
+except ImportError:  # импорт как пакета: from pronunciation import aligners
+    from .gop import Segment
+
+log = logging.getLogger("pronunciation.aligners")
+
+SAMPLE_RATE = 16000
+
+_ESPEAK_MODEL = "facebook/wav2vec2-lv-60-espeak-cv-ft"
+
+_INSTALL_ESPEAK = (
+    "бэкенд espeak недоступен. Нужны: pip install torch torchaudio transformers "
+    "phonemizer && brew install espeak-ng (Linux: apt install espeak-ng)"
+)
+
+_INSTALL_MMS = "бэкенд mms недоступен: pip install torch torchaudio"
+
+
+class AlignerError(RuntimeError):
+    """Аудио и текст не выравниваются либо бэкенд не установлен."""
+
+
+class CtcGopAligner:
+    """Общая часть: CTC-выравнивание и дельты по кадрам фонемы."""
+
+    name = "ctc"
+    install_hint = _INSTALL_MMS
+
+    def __init__(self, device: str = "cpu") -> None:
+        self.device = device
+        self._torch = None
+
+    # -- ленивые импорты: модуль должен импортироваться без torch ------------
+
+    @property
+    def torch(self):
+        if self._torch is None:
+            try:
+                import torch  # noqa: F401
+                import torchaudio  # noqa: F401
+            except ImportError as exc:  # pragma: no cover - зависит от окружения
+                raise AlignerError(self.install_hint) from exc
+            self._torch = __import__("torch")
+        return self._torch
+
+    # -- вход в фонемы ------------------------------------------------------
+
+    def _ids_for_word(self, word: str) -> Tuple[List[int], List[str]]:
+        """Индексы и подписи фонем одного слова."""
+        raise NotImplementedError
+
+    def _log_probs(self, wav_path: str):
+        """Лог-вероятности по кадрам: (T, словарь)."""
+        raise NotImplementedError
+
+    def _waveform(self, wav_path: str):
+        import torchaudio
+
+        wav, rate = torchaudio.load(wav_path)
+        if wav.shape[0] > 1:
+            wav = wav.mean(dim=0, keepdim=True)
+        if rate != SAMPLE_RATE:
+            wav = torchaudio.functional.resample(wav, rate, SAMPLE_RATE)
+        return wav.to(self.device)
+
+    # -- основной вход ------------------------------------------------------
+
+    def segments_bytes(self, wav: bytes, text: str) -> List[Segment]:
+        """То же, но из памяти: сервис получает байты, а torchaudio — путь."""
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/in.wav"
+            with open(path, "wb") as handle:
+                handle.write(wav)
+            return self.segments(path, text)
+
+    def segments(self, wav_path: str, text: str) -> List[Segment]:
+        """Посчитать дельты для каждой фонемы эталонного текста."""
+        torch = self.torch
+        import torchaudio
+
+        words = [w for w in text.split() if w.strip()]
+        if not words:
+            raise AlignerError("пустой эталонный текст: нечего сравнивать")
+
+        plan: List[Tuple[int, str, str]] = []  # (id, фонема, слово)
+        for word in words:
+            ids, names = self._ids_for_word(word)
+            for token_id, token_name in zip(ids, names):
+                plan.append((int(token_id), token_name, word))
+
+        if not plan:
+            raise AlignerError("из текста не получилось ни одной фонемы")
+
+        log_probs = self._log_probs(wav_path)
+        frames = int(log_probs.shape[0])
+        if frames < len(plan):
+            raise AlignerError(
+                f"аудио короче текста: {frames} кадров на {len(plan)} фонем — "
+                "запись обрезана или текст не тот"
+            )
+
+        targets = torch.tensor(
+            [[token_id for token_id, _, _ in plan]], dtype=torch.int32
+        )
+        with torch.inference_mode():
+            alignment, _ = torchaudio.functional.forced_align(
+                log_probs.unsqueeze(0), targets, blank=0
+            )
+
+            # alignment[f] — 1..N для фонемы номер f и 0 для blank.
+            per_frame = alignment[0] - 1
+            best = log_probs.max(dim=1).values
+            safe = per_frame.clamp(min=0)
+            chosen = log_probs.gather(1, safe.unsqueeze(1)).squeeze(1)
+            deltas = chosen - best
+            # Кадры blank и «чужой» фонемы в чужую копилку не попадают.
+            owner = per_frame.tolist()
+            delta_list = deltas.tolist()
+
+        buckets: List[List[float]] = [[] for _ in plan]
+        for frame, owner_index in enumerate(owner):
+            if owner_index >= 0:
+                buckets[owner_index].append(delta_list[frame])
+
+        return [
+            Segment(phoneme=name, word=word, deltas=buckets[i])
+            for i, (_, name, word) in enumerate(plan)
+        ]
+
+
+class EspeakAligner(CtcGopAligner):
+    """Фонемная модель eSpeak: GOP по настоящим фонемам."""
+
+    name = "espeak"
+    install_hint = _INSTALL_ESPEAK
+
+    def __init__(self, device: str = "cpu") -> None:
+        super().__init__(device)
+        self._processor = None
+        self._model = None
+
+    def _load(self):
+        if self._model is not None:
+            return
+        try:
+            from transformers import AutoModelForCTC, AutoProcessor
+        except ImportError as exc:  # pragma: no cover - зависит от окружения
+            raise AlignerError(_INSTALL_ESPEAK) from exc
+
+        try:
+            self._processor = AutoProcessor.from_pretrained(_ESPEAK_MODEL)
+            self._model = AutoModelForCTC.from_pretrained(_ESPEAK_MODEL).eval()
+            self._model.to(self.device)
+        except Exception as exc:  # pragma: no cover - сеть/диск
+            raise AlignerError(f"не удалось загрузить {_ESPEAK_MODEL}: {exc}") from exc
+
+    def _ids_for_word(self, word: str) -> Tuple[List[int], List[str]]:
+        self._load()
+        tokenizer = self._processor.tokenizer
+        try:
+            phonemized = tokenizer.phonemize([word], language="en-us")[0]
+        except Exception as exc:  # pragma: no cover - нужен espeak-ng
+            raise AlignerError(f"phonemizer не смог разобрать «{word}»: {exc}") from exc
+
+        ids = tokenizer.convert_tokens_to_ids(list(phonemized))
+        return list(ids), list(phonemized)
+
+    def _log_probs(self, wav_path: str):
+        torch = self.torch
+        self._load()
+        wav = self._waveform(wav_path)
+        with torch.inference_mode():
+            logits = self._model(wav).logits
+            return torch.log_softmax(logits, dim=-1)[0]
+
+
+class MmsAligner(CtcGopAligner):
+    """Запасной путь: uroman-символы MMS_FA вместо фонем."""
+
+    name = "mms"
+
+    def __init__(self, device: str = "cpu") -> None:
+        super().__init__(device)
+        self._bundle = None
+        self._model = None
+        self._tokenizer = None
+        self._dict = None
+        self._reverse = None
+
+    def _load(self):
+        if self._model is not None:
+            return
+        try:
+            import torchaudio
+        except ImportError as exc:  # pragma: no cover
+            raise AlignerError(_INSTALL_MMS) from exc
+
+        try:
+            bundle = getattr(torchaudio.pipelines, "MMS_FA")
+            self._model = bundle.get_model(with_star=False).eval()
+            self._tokenizer = bundle.get_tokenizer()
+            self._dict = bundle.get_dict()
+        except Exception as exc:  # pragma: no cover - сеть/диск
+            raise AlignerError(f"не удалось загрузить MMS_FA: {exc}") from exc
+
+        self._model.to(self.device)
+        self._bundle = bundle
+        self._reverse = {index: token for token, index in self._dict.items()}
+
+    def _ids_for_word(self, word: str) -> Tuple[List[int], List[str]]:
+        self._load()
+        ids = list(self._tokenizer(word.lower()))
+        return ids, [self._reverse.get(i, "?") for i in ids]
+
+    def _log_probs(self, wav_path: str):
+        torch = self.torch
+        self._load()
+        wav = self._waveform(wav_path)
+        with torch.inference_mode():
+            emissions, _ = self._model(wav)
+            return torch.log_softmax(emissions, dim=-1)[0]
+
+
+BACKENDS = {cls.name: cls for cls in (EspeakAligner, MmsAligner)}
+
+
+def build(name: str = "espeak", device: str = "cpu") -> CtcGopAligner:
+    """Собрать бэкенд по имени. Неизвестное имя — ошибка, а не «по умолчанию»."""
+    try:
+        return BACKENDS[name](device=device)
+    except KeyError:
+        raise AlignerError(
+            f"неизвестный бэкенд «{name}»; доступны: {', '.join(sorted(BACKENDS))}"
+        ) from None
+
+
+def available() -> List[str]:
+    """Какие бэкенды реально можно поднять в этом окружении (без загрузки весов)."""
+    ready: List[str] = []
+    try:
+        import torch  # noqa: F401
+        import torchaudio  # noqa: F401
+    except ImportError:
+        return ready
+    ready.append("mms")
+    try:
+        import phonemizer  # noqa: F401
+        import transformers  # noqa: F401
+        import shutil
+
+        if shutil.which("espeak-ng") or shutil.which("espeak"):
+            ready.append("espeak")
+    except ImportError:
+        pass
+    return ready
+
+
+def score(wav_path: str, text: str, backend: str = "espeak") -> List[Segment]:
+    """Удобный вход: сразу Segment-ы."""
+    return build(backend).segments(wav_path, text)

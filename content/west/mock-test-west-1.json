@@ -1,0 +1,514 @@
+{
+  "id": "west-1",
+  "title": "IELTS Academic Reading — пробник",
+  "description": "Два пассажа, 18 вопросов, 40 минут. Сырой балл пересчитывается в band по таблице Cambridge — band виден на экране результата.",
+  "subject": "english",
+  "durationMinutes": 40,
+  "totalScore": 18,
+  "questionCount": 18,
+  "scale": "ielts-reading",
+  "scaleSection": "reading",
+  "moduleDistribution": {
+    "IELTS Reading": 18
+  },
+  "questions": [
+    {
+      "id": "west-ielts-read-coral-q1",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "What do the zooxanthellae provide to the coral polyp?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "Limestone for building the reef structure",
+        "Shelter and protection from predators",
+        "Photosynthesis products, which supply most of the polyp's energy",
+        "Nutrients drawn from the surrounding water"
+      ],
+      "correctAnswer": "Photosynthesis products, which supply most of the polyp's energy",
+      "explanation": "«The algae photosynthesise and pass most of what they produce to the polyp» — именно продукты фотосинтеза дают полипу энергию.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q2",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "According to the passage, what triggers the expulsion of algae?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "A drop in water temperature",
+        "Sustained warming of one or two degrees above the summer maximum",
+        "Increased sediment in the water",
+        "The absence of herbivorous fish"
+      ],
+      "correctAnswer": "Sustained warming of one or two degrees above the summer maximum",
+      "explanation": "«When water warms by one or two degrees above the summer maximum and stays there for several weeks» — это триггер.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q3",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "easy",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "true_false_not_given",
+      "question": "A bleached coral is always dead.",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "В тексте прямо сказано: «A bleached coral is not dead, and it can recover». Утверждение ложно.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q4",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "easy",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "true_false_not_given",
+      "question": "The passage states that bleaching always leads to the death of the colony within two weeks.",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "Сказано обратное: восстановление возможно за несколько недель, если температура упадёт. Срок «две недели» как гарантия смерти не заявлен.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q5",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "medium",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "true_false_not_given",
+      "question": "The author reports that researchers have measured the recovery rate of bleached corals on the Great Barrier Reef.",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "Not Given",
+      "explanation": "В тексте нет данных о Большом Барьерном рифе и нет измерений скорости восстановления — информация отсутствует.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q6",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "What is the newer interpretation of bleaching described in the third paragraph?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "It is a failure of the symbiotic partnership",
+        "It is a form of damage control that trades short-term harm for a chance to recover",
+        "It is caused entirely by pollution rather than heat",
+        "It is evidence that corals prefer cooler water"
+      ],
+      "correctAnswer": "It is a form of damage control that trades short-term harm for a chance to recover",
+      "explanation": "«The expulsion may be a form of damage control… bleaching is a gamble» — новая трактовка.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q7",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "How does overfishing affect a reef according to the passage?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "It removes herbivores, allowing competing algae to grow unchecked",
+        "It directly bleaches coral tissue",
+        "It increases the number of zooxanthellae",
+        "It raises the temperature of the water"
+      ],
+      "correctAnswer": "It removes herbivores, allowing competing algae to grow unchecked",
+      "explanation": "«Overfishing removes the herbivores that control algae on the reef surface» — конкуренты выходят из-под контроля.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q8",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "Why can two reefs with the same temperature anomaly fare differently?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "Because one of them may be deeper",
+        "Because local pressures such as runoff and overfishing reduce the reef's margin",
+        "Because temperature anomalies are never equal",
+        "Because coral species cannot be compared"
+      ],
+      "correctAnswer": "Because local pressures such as runoff and overfishing reduce the reef's margin",
+      "explanation": "«A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.»",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q10",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "What is the author's overall position on local reef management?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "It is pointless because ocean warming is outside local control",
+        "It cannot lower temperature but raises the threshold for mortality, so it is worth doing",
+        "It is more important than reducing global emissions",
+        "It should be replaced by large-scale geoengineering"
+      ],
+      "correctAnswer": "It cannot lower temperature but raises the threshold for mortality, so it is worth doing",
+      "explanation": "Финал: местные меры «do not lower ocean temperature, but they raise the threshold» — скромная, но реальная польза.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q1",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Подбор заголовков",
+      "difficulty": "easy",
+      "skill": "ielts_reading_matching_headings",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "matching_headings",
+      "question": "Which heading best fits the second paragraph?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "How taxation and smuggling created mass demand",
+        "The botany of the tea plant",
+        "The end of the clipper races",
+        "Tea as currency in China"
+      ],
+      "correctAnswer": "How taxation and smuggling created mass demand",
+      "explanation": "Второй абзац целиком о создании спроса: налог, контрабанда, снижение пошлины в 1784 году.",
+      "commonMistake": "Цепляться за совпавшее слово в первом предложении вместо главной мысли всего абзаца.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 100,
+      "tags": [
+        "ielts_reading",
+        "matching_headings"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q2",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Подбор заголовков",
+      "difficulty": "easy",
+      "skill": "ielts_reading_matching_headings",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "matching_headings",
+      "question": "Which heading best fits the fourth paragraph?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "The role of the state in creating demand",
+        "Why speed mattered and how it stopped mattering",
+        "The establishment of plantations in Assam",
+        "Criticism of tea as an indulgence"
+      ],
+      "correctAnswer": "Why speed mattered and how it stopped mattering",
+      "explanation": "Четвёртый абзац — о скорости: клиперы, премия за первый урожай, затем пароходы и исчезновение премии.",
+      "commonMistake": "Цепляться за совпавшее слово в первом предложении вместо главной мысли всего абзаца.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 100,
+      "tags": [
+        "ielts_reading",
+        "matching_headings"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q3",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "multiple_choice",
+      "question": "Why did the British government cut the duty on tea in 1784?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "To improve public health",
+        "Because smuggling had reduced tax revenue",
+        "To support plantations in India",
+        "Because the Chinese government requested it"
+      ],
+      "correctAnswer": "Because smuggling had reduced tax revenue",
+      "explanation": "«So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784.»",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q4",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "easy",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "true_false_not_given",
+      "question": "China permitted the export of tea seeds and skilled workers before the nineteenth century.",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "«China controlled production and prohibited the export of seeds and skilled workers» — запрещала, а не разрешала.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q5",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "medium",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "true_false_not_given",
+      "question": "Robert Fortune entered the Chinese interior in disguise.",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "True",
+      "explanation": "«to send a botanist, Robert Fortune, into the interior in disguise» — прямо сказано.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q6",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "medium",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "true_false_not_given",
+      "question": "The passage states that Robert Fortune was paid by a private trading company.",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "Not Given",
+      "explanation": "В тексте не указано, кто именно его нанял и оплачивал — эта деталь отсутствует.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q7",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "multiple_choice",
+      "question": "What happened to the clipper races after the Suez Canal opened?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "They became more popular",
+        "They ended within about ten years because steamers took the route",
+        "They moved to the Pacific",
+        "They were banned by the government"
+      ],
+      "correctAnswer": "They ended within about ten years because steamers took the route",
+      "explanation": "«When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade.»",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q9",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "multiple_choice",
+      "question": "Why does the author say the tea story is a poor illustration of free trade?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "Because tea was never actually traded internationally",
+        "Because every stage depended on state action or state-granted privilege",
+        "Because the plant could not be grown outside China",
+        "Because consumers did not benefit from lower prices"
+      ],
+      "correctAnswer": "Because every stage depended on state action or state-granted privilege",
+      "explanation": "Финал: «Every stage … was the product of state action or state-granted privilege».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q10",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "multiple_choice",
+      "question": "Which statement best summarises the passage's argument?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "Tea became global because of the plant's natural advantages",
+        "Markets can be deliberately constructed rather than arising spontaneously",
+        "Smuggling is beneficial in all historical cases",
+        "The clipper was the most important invention of the nineteenth century"
+      ],
+      "correctAnswer": "Markets can be deliberately constructed rather than arising spontaneously",
+      "explanation": "«What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.»",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    }
+  ]
+}

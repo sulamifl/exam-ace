@@ -6,6 +6,7 @@
   "durationMinutes": 60,
   "totalScore": 100,
   "questionCount": 48,
+  "scale": "csca",
   "moduleDistribution": {
     "Sets and Inequalities": 6,
     "Functions": 23,

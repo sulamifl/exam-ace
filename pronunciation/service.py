@@ -1,0 +1,237 @@
+"""HTTP-обёртка GOP: один POST — один разбор произношения.
+
+Зачем отдельный сервис, а не Next.js route. Нужны ffmpeg, torch и ~1.2 ГБ
+весов модели; в Vercel-функцию это не влезает ни по размеру, ни по памяти.
+Поэтому — маленький процесс на Fly/Render рядом с фронтом, как это сделано
+для распознавания лекций в `shunyi-pro`.
+
+Запуск:
+
+    python3 service.py --port 8099
+
+Проверка:
+
+    curl -s localhost:8099/health
+    curl -s --data-binary @answer.wav \\
+      "localhost:8099/score?text=The%20thick%20thistle&backend=espeak"
+
+Тело запроса — сырые байты аудио (wav/webm/ogg/mp3, что дал MediaRecorder).
+Либо JSON ``{"text": "...", "audio_base64": "..."}`` — браузеру так проще.
+
+Ответ:
+
+    {
+      "ok": true,
+      "backend": "espeak",
+      "accuracy": 78,
+      "weakest": [{"phoneme": "θ", "word": "thick", "gop": -2.1, "score": 12}],
+      "words": [{"word": "thick", "score": 61, "weakest": "θ"}],
+      "phonemes": [...]
+    }
+
+Чего сервис намеренно не делает:
+
+* не переводит accuracy в балл IELTS — это делает код экзамена, как и для
+  Writing (`lib/exams/rubrics.mjs`), иначе итог снова начнёт считать модель;
+* не прячет отказ: если бэкенда нет или аудио короче текста, приходит
+  ``ok: false`` и причина, а не ``accuracy: 0``.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import logging
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from gop import score_segments  # noqa: E402
+
+log = logging.getLogger("pronunciation")
+
+MAX_BODY = 25 * 1024 * 1024  # 25 МБ: минута webm/opus — это сотни килобайт
+
+
+def ffmpeg_path() -> str:
+    return os.getenv("FFMPEG_PATH") or shutil.which("ffmpeg") or ""
+
+
+def to_wav16k(raw: bytes, suffix: str = ".webm") -> bytes:
+    """Привести любой контейнер к моно 16 кГц wav — формат, которого ждут модели."""
+    ffmpeg = ffmpeg_path()
+    if not ffmpeg:
+        raise RuntimeError("ffmpeg не найден: задайте FFMPEG_PATH или установите ffmpeg")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "in" + suffix)
+        dst = os.path.join(tmp, "out.wav")
+        with open(src, "wb") as handle:
+            handle.write(raw)
+        done = subprocess.run(
+            [ffmpeg, "-nostdin", "-y", "-i", src, "-ac", "1", "-ar", "16000", dst],
+            capture_output=True,
+        )
+        if done.returncode != 0 or not os.path.exists(dst):
+            tail = done.stderr.decode("utf-8", "replace").strip().splitlines()[-3:]
+            raise RuntimeError("ffmpeg не разобрал аудио: " + " / ".join(tail))
+        with open(dst, "rb") as handle:
+            return handle.read()
+
+
+def handle_score(raw: bytes, text: str, backend: str) -> dict:
+    if not text.strip():
+        return {"ok": False, "error": "нужен эталонный текст: ?text=...", "code": "no_text"}
+
+    try:
+        wav = to_wav16k(raw)
+    except RuntimeError as exc:
+        return {"ok": False, "error": str(exc), "code": "audio"}
+
+    from aligners import AlignerError, build
+
+    try:
+        segments = build(backend).segments_bytes(wav, text)
+    except AlignerError as exc:
+        return {"ok": False, "error": str(exc), "code": "backend"}
+    except Exception as exc:  # модель упала на конкретной записи
+        log.exception("align failed")
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "code": "align"}
+
+    report = score_segments(segments)
+    report.update({"ok": True, "backend": backend, "text": text.strip()})
+    return report
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "gop/1.0"
+
+    def _send(self, payload: dict, status: int = 200) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self) -> None:  # noqa: N802 - имя задано базовым классом
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
+
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path != "/health":
+            self._send({"ok": False, "error": "нет такого пути"}, 404)
+            return
+
+        from aligners import available
+
+        ready = available()
+        self._send(
+            {
+                "ok": bool(ready),
+                "service": "gop",
+                "backends": ready,
+                "ffmpeg": bool(ffmpeg_path()),
+                "hint": None
+                if ready
+                else "pip install torch torchaudio transformers phonemizer && brew install espeak-ng",
+            }
+        )
+
+    def do_POST(self) -> None:  # noqa: N802
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path != "/score":
+            self._send({"ok": False, "error": "нет такого пути"}, 404)
+            return
+
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0:
+            self._send({"ok": False, "error": "пустое тело запроса"}, 400)
+            return
+        if length > MAX_BODY:
+            self._send(
+                {"ok": False, "error": f"слишком большое аудио: {length} байт"}, 413
+            )
+            return
+
+        raw = self.rfile.read(length)
+        query = urllib.parse.parse_qs(parsed.query)
+        text = (query.get("text") or [""])[0]
+        backend = (query.get("backend") or ["espeak"])[0]
+
+        if "application/json" in (self.headers.get("Content-Type") or ""):
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except ValueError as exc:
+                self._send({"ok": False, "error": f"битый JSON: {exc}"}, 400)
+                return
+            text = payload.get("text") or text
+            backend = payload.get("backend") or backend
+            try:
+                raw = base64.b64decode(payload.get("audio_base64") or "")
+            except Exception as exc:
+                self._send({"ok": False, "error": f"битый base64: {exc}"}, 400)
+                return
+
+        result = handle_score(raw, text, backend)
+        self._send(result, 200 if result.get("ok") else 422)
+
+    def log_message(self, fmt: str, *args) -> None:  # тише в тестах
+        log.info("%s - %s", self.address_string(), fmt % args)
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+    argv = sys.argv[1:]
+    if "--check" in argv:
+        from aligners import available
+
+        ready = available()
+        print(json.dumps({"backends": ready, "ffmpeg": ffmpeg_path()}, ensure_ascii=False))
+        return 0 if ready else 1
+
+    if "--wav" in argv:
+        # Разовый разбор из терминала: python3 service.py --wav a.wav --text "..." 
+        def value(flag: str, default: str = "") -> str:
+            if flag in argv:
+                index = argv.index(flag)
+                if index + 1 < len(argv):
+                    return argv[index + 1]
+            return default
+
+        wav_path = value("--wav")
+        text = value("--text")
+        backend = value("--backend", "espeak")
+        with open(wav_path, "rb") as handle:
+            print(json.dumps(handle_score(handle.read(), text, backend), ensure_ascii=False, indent=2))
+        return 0
+
+    port = 8099
+    if "--port" in argv:
+        index = argv.index("--port")
+        if index + 1 < len(argv):
+            port = int(argv[index + 1])
+
+    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    log.info("GOP-сервис слушает :%s", port)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        log.info("остановлен")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

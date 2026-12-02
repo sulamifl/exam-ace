@@ -22,7 +22,7 @@ from . import analytics as analytics_module
 from . import diagnostic as diagnostic_module
 from . import mocks, planner, practice
 from . import roadmap as roadmap_module
-from .content import ContentBank
+from .content import ContentBank, TOPIC_ORDER, exam_blueprint, exam_share_percent
 from .mastery import Attempt, Mastery, snapshot, topic_mastery, skill_mastery
 from .mistakes import Classification, classify, feedback
 from .profile import Profile
@@ -85,6 +85,25 @@ class AnswerOutcome:
         return payload
 
 
+# Что переезжает вместе с треком: попытки, профиль, моки и отметки плана. Всё
+# остальное (id, гость, аккаунт, время создания) принадлежит человеку, а не
+# направлению, и при переключении не меняется.
+TRACK_FIELDS = (
+    "profile",
+    "attempts",
+    "diagnostic_attempts",
+    "diagnostic_done",
+    "missed_days",
+    "session_ids",
+    "twin_checks",
+    "mock_attempts",
+    "mock_draft",
+    "done_blocks",
+)
+
+TRACKS = ("china", "west")
+
+
 @dataclass
 class Session:
     bank: ContentBank
@@ -105,6 +124,11 @@ class Session:
     updated_at: float = field(default_factory=time.time)
     roadmap: roadmap_module.Roadmap | None = None
     plan: planner.DailyPlan | None = None
+    # Направление, к которому относится живое состояние. У Китая и Запада разные
+    # банки вопросов, поэтому попытки нельзя мешать в одном списке: иначе ошибки
+    # CSCA попали бы в блок «исправить ошибки» западного плана.
+    track: str = "china"
+    archived: dict = field(default_factory=dict)
 
     # -- onboarding & diagnostic -----------------------------------------
 
@@ -210,6 +234,13 @@ class Session:
             self.today_plan(today=today)
         today = today or date.today()
         done = self.done_blocks.setdefault(today.isoformat(), [])
+        known = {block.kind for block in (self.plan.blocks if self.plan else [])}
+        if kind not in known:
+            # Опечатка клиента раньше проходила молча: ответ 200, блок не
+            # отмечен, галочка не появилась. Теперь это явная ошибка.
+            raise ValueError(
+                f"Неизвестный блок плана: {kind!r}. Сегодня есть: {', '.join(sorted(known)) or '—'}."
+            )
         if kind not in done:
             done.append(kind)
         for block in (self.plan.blocks if self.plan else []):
@@ -563,7 +594,10 @@ class Session:
         return {
             "result": payload,
             "mastery": self.mastery().public(),
-            "nextTask": self.next_task(),
+            # Пробный доступен всем (ТЗ §4): без онбординга результата хватает,
+            # а «что дальше» появится после диагностики. Раньше гостю здесь
+            # прилетал 404 «Onboarding is not complete» уже после проверки работы.
+            "nextTask": self.next_task() if self.profile else None,
         }
 
     def mock_review(self, attempt_id: str) -> dict:
@@ -639,6 +673,56 @@ class Session:
 
     # -- state & persistence ---------------------------------------------
 
+    # -- tracks ----------------------------------------------------------
+
+    def use_track(self, track: str, bank: ContentBank) -> dict:
+        """Переключить направление, не потеряв прогресс второго.
+
+        Два трека — два банка вопросов и два независимых набора попыток. Активное
+        состояние уезжает в ``archived``, состояние выбранного трека возвращается
+        наверх, уроки и план считаются заново по новому банку. Один переключатель
+        вместо двух сессий: иначе переход трека терял бы данные при сохранении.
+        """
+        slug = str(track or "").strip().lower()
+        if slug not in TRACKS:
+            raise ValueError(f"Unknown track: {track}")
+        if slug == self.track:
+            # Один и тот же трек, но другой банк — это возвращающийся студент:
+            # сессия поднята с китайским банком по умолчанию, и план с роадмапом
+            # уже посчитаны по нему. Подменить банк мало — производное состояние
+            # надо пересобрать, иначе западник видит китайский план (P0).
+            if self.bank is not bank:
+                self.bank = bank
+                self.roadmap = None
+                self.plan = None
+                self.rebuild_derived()
+                self._touch()
+            return self.state()
+        self.archived[self.track] = {**self.to_dict(), "archived": {}}
+        stored = self.archived.pop(slug, None) or {}
+        self.track = slug
+        self.bank = bank
+        self._load_track_state(stored)
+        self.rebuild_derived()
+        self._touch()
+        return self.state()
+
+    def _load_track_state(self, raw: dict) -> None:
+        """Вернуть сохранённое состояние трека; нет сохранения — начать с нуля."""
+        profile = raw.get("profile")
+        self.profile = Profile.from_dict(profile) if profile else None
+        self.attempts = [Attempt.from_dict(item) for item in raw.get("attempts") or []]
+        self.diagnostic_attempts = [Attempt.from_dict(item) for item in raw.get("diagnosticAttempts") or []]
+        self.diagnostic_done = bool(raw.get("diagnosticDone"))
+        self.missed_days = int(raw.get("missedDays") or 0)
+        self.session_ids = list(raw.get("sessionIds") or [])
+        self.twin_checks = list(raw.get("twinChecks") or [])
+        self.mock_attempts = list(raw.get("mockAttempts") or [])
+        self.mock_draft = raw.get("mockDraft")
+        self.done_blocks = {key: list(value) for key, value in (raw.get("doneBlocks") or {}).items()}
+        self.roadmap = None
+        self.plan = None
+
     def state(self, today: date | None = None) -> dict:
         today = today or date.today()
         if self.profile is None:
@@ -650,6 +734,7 @@ class Session:
                 "profile": None,
                 "guest": self.guest,
                 "accountId": self.account_id,
+                "track": self.track,
                 "content": self.content_summary(),
             }
         gate = self.plan_gate()
@@ -661,6 +746,7 @@ class Session:
             "daysLeft": self.profile.days_left(today),
             "guest": self.guest,
             "accountId": self.account_id,
+            "track": self.track,
             "content": self.content_summary(),
             "plan": plan.public() if plan else None,
             "roadmap": self.roadmap.public() if (self.roadmap and not gate) else None,
@@ -678,8 +764,15 @@ class Session:
             "questions": len(self.bank.questions),
             "lessons": len(self.bank.lessons),
             "topics": self.bank.topics(),
-            "mocks": sorted(self.bank.mocks),
+            # Идентификаторы пробных, а не имена файлов: `mock-test-west-1` —
+            # это деталь хранения, а `/api/mocks/west-1` — то, что видит студент.
+            "mocks": self.mock_ids(),
             "diagnosticQuestions": len(self.bank.diagnostic_questions()),
+            # The shares ship with the state so the UI never hard-codes "~48 %":
+            # one screen, one number, counted from the official paper of *this*
+            # bank — у Запада своя бумага, и китайские проценты к ней не относятся.
+            "examShares": {topic: exam_share_percent(topic) for topic in self.bank.topics()},
+            "examBlueprint": self.bank.blueprint(),
         }
 
     def to_dict(self) -> dict:
@@ -699,6 +792,8 @@ class Session:
             "accountId": self.account_id,
             "createdAt": self.created_at,
             "updatedAt": self.updated_at,
+            "track": self.track,
+            "archived": {slug: dict(state) for slug, state in self.archived.items()},
         }
 
     @classmethod
@@ -717,6 +812,8 @@ class Session:
             account_id=raw.get("accountId"),
             created_at=float(raw.get("createdAt") or time.time()),
             updated_at=float(raw.get("updatedAt") or time.time()),
+            track=str(raw.get("track") or "china").lower(),
+            archived={key: dict(value) for key, value in (raw.get("archived") or {}).items()},
         )
         profile = raw.get("profile")
         if profile:

@@ -117,7 +117,14 @@ def test_grade_counts_unanswered_as_mistakes():
 
     public = result.public()
     assert public["unanswered"] == 36
-    assert public["vsTarget"] == {"target": 75, "difference": -50, "onTarget": False}
+    # Цель и балл сравниваются в одной шкале — в процентах верных ответов.
+    assert public["vsTarget"] == {
+        "target": 75,
+        "scorePercent": 25,
+        "difference": -50,
+        "onTarget": False,
+        "unit": "percent",
+    }
     assert public["previousBest"] == 40
     assert public["improvement"] == -15
     assert public["timedOut"] is True
@@ -300,7 +307,13 @@ def test_full_mock_run_through_the_api(client):
     assert result["correct"] == 24
     assert result["score"] == 50
     assert result["percentage"] == 0.5
-    assert result["vsTarget"] == {"target": 75, "difference": -25, "onTarget": False}
+    assert result["vsTarget"] == {
+        "target": 75,
+        "scorePercent": 50,
+        "difference": -25,
+        "onTarget": False,
+        "unit": "percent",
+    }
     assert len(result["perTopic"]) == 4
     assert submitted["mastery"]["topics"]
 

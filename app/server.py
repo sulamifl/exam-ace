@@ -22,7 +22,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 try:
     from dotenv import load_dotenv
@@ -31,20 +31,44 @@ try:
 except Exception:
     pass
 
-from . import classroom_router, mailer, openmaic, outbox
+from . import (
+    admissions,
+    admissions_router,
+    classroom_router,
+    exampacks,
+    exams_router,
+    grill_router,
+    mailer,
+    openmaic,
+    outbox,
+    progress_router,
+    pronunciation_router,
+    tracks,
+    universities,
+)
 from .accounts import AccountError, UserStore
 from .handoffs import HandoffLog
+from csca_engine import mocks as mock_engine
 from csca_engine.content import ContentBank, exam_share, exam_share_percent
 from .gtag import snippet as analytics_tag
 from .gtag import with_analytics
 from csca_engine.loop import PERSONALISATION_GATES, Session
 from csca_engine.practice import DRILL_SIZES, SESSION_MIN, select
+
+# Потолок дрилла за один запрос: больше банка всё равно не выбрать, а большое
+# `count` раньше уводило выборку в бесконечный цикл (см. practice.spread()).
+MAX_DRILL_COUNT = 50
 from .bridge import create_router as create_bridge_router
 from .store import SessionStore
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 INDEX_FILE = WEB_DIR / "index.html"
 COOKIE_NAME = "csca_session"
+# Направление живёт в своём cookie, а не только в localStorage: сервер должен
+# знать, чей банк вопросов отдавать, ещё до первого ответа клиента. Ссылку
+# `?track=west` тоже читаем — так партнёрская ссылка открывает нужный трек.
+TRACK_COOKIE = "csca_track"
+WEST_CONTENT_DIR = Path(__file__).resolve().parent.parent / "content" / "west"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 SESSION_NOTE_HEADER = "X-Session-Note"
 
@@ -53,6 +77,9 @@ log = logging.getLogger("app.server")
 app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA preparation")
 bank = ContentBank.load()
 store = SessionStore(bank)
+# Западный банк читается по требованию и один раз: он нужен только тем, кто
+# выбрал трек Запад, и не должен замедлять старт китайского продукта.
+_west_bank: ContentBank | None = None
 users = UserStore()
 # Ledger of spent one-time hand-off links (P1-8C). A file like the accounts one:
 # it only remembers a ``jti`` for as long as the token it guards could live.
@@ -116,11 +143,20 @@ class MockSubmission(BaseModel):
 
 
 class MockDraft(BaseModel):
-    """An interrupted mock: what was answered so far (PRD §30)."""
+    """An interrupted mock: what was answered so far (PRD §30).
+
+    ``extra="forbid"``: раньше опечатка в имени поля (например `left` вместо
+    `elapsed`) принималась молча, черновик сохранялся «пустым», и студент
+    терял прерванный экзамен, не увидев ни одной ошибки. Таймер считает сервер
+    по wall-clock, поэтому `secondsLeft` принимается, но не используется.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     answers: list[MockAnswer] = []
     elapsed: float = 0.0
     cursor: int = 0
+    secondsLeft: float | None = None
 
 
 class DiscardDraft(BaseModel):
@@ -149,6 +185,29 @@ class EmailVerification(BaseModel):
 # --------------------------------------------------------------- session
 
 
+def bank_for(track: str) -> ContentBank:
+    """Банк вопросов направления: Китай — основной, Запад — из `content/west`."""
+    global _west_bank
+    if str(track or "").strip().lower() != "west":
+        return bank
+    if _west_bank is None:
+        try:
+            _west_bank = ContentBank.load(WEST_CONTENT_DIR)
+        except (OSError, ValueError) as error:  # pragma: no cover - broken install
+            log.warning("west bank is unavailable: %s", error)
+            return bank
+    return _west_bank
+
+
+def _wanted_track(request: Request, session: Session) -> str:
+    """Трек из ссылки, затем из cookie, затем тот, что уже активен."""
+    for raw in (request.query_params.get("track"), request.cookies.get(TRACK_COOKIE)):
+        candidate = str(raw or "").strip().lower()
+        if candidate in ("china", "west"):
+            return candidate
+    return session.track
+
+
 def get_session(request: Request, response: Response) -> Session:
     cookie = request.cookies.get(COOKIE_NAME)
     # The client sent a session we no longer have: say so instead of quietly
@@ -166,6 +225,14 @@ def get_session(request: Request, response: Response) -> Session:
             httponly=True,
             samesite="lax",
         )
+    wanted = _wanted_track(request, session)
+    target = bank_for(wanted)
+    if wanted != session.track or session.bank is not target:
+        # Переключение трека не стирает второй: сессия хранит оба состояния.
+        session.use_track(wanted, target)
+        store.save(session)
+    if request.cookies.get(TRACK_COOKIE) != session.track:
+        response.set_cookie(TRACK_COOKIE, session.track, max_age=COOKIE_MAX_AGE, samesite="lax")
     return session
 
 
@@ -363,15 +430,33 @@ def api_translations_ru() -> dict:
 
 @app.get("/api/health")
 def health() -> dict:
+    # Счётчики китайского банка остаются плоскими (их читают старые клиенты),
+    # но теперь рядом лежит разбивка по трекам: раньше health показывал
+    # 285 вопросов и 71 урок и молчал про Запад, то есть врал про продукт.
+    per_track = {}
+    for slug in tracks.codes():
+        active = bank_for(slug)
+        per_track[slug] = {
+            "questions": len(active.questions),
+            "lessons": len(active.lessons),
+            "topics": active.topics(),
+            # `bank.mocks` — это файлы, а не бумаги: наружу отдаём id.
+            "mocks": sorted(paper.get("id") for paper in active.mocks.values()),
+        }
     return {
         "status": "ok",
         "questions": len(bank.questions),
         "lessons": len(bank.lessons),
         "topics": bank.topics(),
-        # Surfaces whether outbound mail is really delivered: "smtp" when any real
-        # transport (HTTPS API key or SMTP host) is configured, "sandbox" when the
-        # code stays on screen instead.
-        "mail": "smtp" if mailer.smtp_configured() else "sandbox",
+        "tracks": per_track,
+        # The transport actually in use — "webhook", "resend", "brevo", "mailjet",
+        # "smtp" — or "sandbox" when no mailbox is configured at all. It used to
+        # say "smtp" for every configured setup, which hid a working Gmail webhook.
+        "mail": mailer.active_transport(),
+        # Configured is not the same as reachable: this is what told a real Gmail
+        # relay on a blocked port 587 apart from a working mailbox ("код не
+        # отправляется на почту"). The socket probe is cached for two minutes.
+        "mailTransport": mailer.probe_transport(),
         # Same idea for the reverse flow: "off" is the default and means attempts
         # stay in this process, exactly like a pre-federation build.
         "federation": "on" if outbox.get_hub_settings()["enabled"] else "off",
@@ -393,6 +478,131 @@ app.include_router(openmaic.create_router(bank))
 # Живые комнаты (classroom OpenMAIC): REST /api/rooms, WS и страница /room/{id}.
 # Фабрика получает cookie-сессию и хранилище снаружи — цикла импортов нет.
 app.include_router(classroom_router.create_router(get_session, store))
+
+# 🍖 Grill Me: профиль абитуриента через допрос — состояние приходит
+# значением, поэтому работает и без cookie-сессии.
+app.include_router(grill_router.create_router())
+
+# Платформа вузовского приёма: кампания → программа → заявление → решение.
+# Страница /api/admissions/page и кнопка 🍖 Grill Me внутри ведут абитуриента
+# тем же маршрутом, что и API.
+#
+# Живой браузер для ISSUT подключается только по явному флагу окружения:
+# `playwright` — тяжёлая зависимость (браузер + системные библиотеки), и без
+# него стенд обязан работать. Без флага доступен только `replay`, который
+# ничего не отправляет, — и тогда согласие человека вернёт 409, а не ложное
+# «отправлено».
+def _issut_live_driver(url: str) -> object:
+    """Открыть настоящий браузер и вернуть драйвер ISSUT для этого адреса."""
+    from .issut.executor import PlaywrightDriver
+
+    headless = str(os.getenv("ISSUT_HEADLESS", "1")).strip().lower() not in ("0", "false", "no")
+    # Встроенный chromium Playwright не ставится на часть сборок macOS, поэтому
+    # браузер можно взять из системы: ISSUT_BROWSER_CHANNEL=chrome.
+    channel = str(os.getenv("ISSUT_BROWSER_CHANNEL", "")).strip()
+    return PlaywrightDriver(headless=headless, channel=channel).open(url)
+
+
+def _issut_live_enabled() -> bool:
+    return str(os.getenv("ISSUT_LIVE_BROWSER", "")).strip().lower() in ("1", "true", "yes", "on")
+
+
+def admissions_viewer(session: Session = Depends(get_session)) -> str:
+    """Почта владельца сессии: заявление в вуз видят только его податель.
+
+    Гость отдаёт пустую строку — не `None`: `None` в роутере приёма означает
+    «зависимости нет» и открывает поиск по любой почте.
+    """
+    return _email(session) or ""
+
+
+admissions_catalog = universities.UniversityCatalog()
+admissions_store = admissions.AdmissionStore()
+
+
+def _open_first_admissions_campaign() -> None:
+    """Открыть приём, если его ещё не открывал ни один вуз.
+
+    Экран приёма показывал 341 вуз и «Кампаний пока нет» — подать заявление
+    было некуда. Программы берутся из каталога, поэтому в них нет ни одного
+    числа, которого не было бы в карточке вуза.
+    """
+    if admissions_store.list_campaigns():
+        return
+    campaign = admissions.seed_campaign(admissions_store)
+    for track in tracks.TRACKS:
+        codes = tracks.country_codes(track)
+        found = admissions_catalog.search(only_countries=codes, limit=3)
+        admissions.seed_programs(
+            admissions_store,
+            campaign["id"],
+            found.get("universities") or [],
+        )
+
+
+try:
+    _open_first_admissions_campaign()
+except Exception as error:  # noqa: BLE001 - приём не должен валить старт сервера
+    logging.getLogger("eduos.server").warning("Кампания приёма не открылась: %s", error)
+
+app.include_router(
+    admissions_router.create_router(
+        admissions_store,
+        driver_factory=_issut_live_driver if _issut_live_enabled() else None,
+        catalog=admissions_catalog,
+        viewer_of=admissions_viewer,
+    )
+)
+
+# Экзамен-паки IELTS/TOEFL/SAT: контент с ключами и детерминированный балл.
+# Проверка ответов и таблицы перевода живут в `exampacks`, поэтому один и тот
+# же набор даёт один и тот же балл без обращения к модели.
+app.include_router(exams_router.create_router())
+
+# Два направления подготовки: Китай (CSCA/HSK) и Запад (IELTS/TOEFL/SAT).
+# Трек — не раздел меню, а набор экзаменов, практики и приёмки; числа в ответе
+# считаются из контента на диске, поэтому трек не может завысить свою глубину.
+tracks_catalog = universities.UniversityCatalog()
+tracks_packs = exampacks.ExamPacks()
+
+
+@app.get("/api/tracks")
+def track_registry(lang: str = "ru") -> dict:
+    """Что есть в каждом треке — и чего в нём пока нет.
+
+    `gaps` отдаётся наружу намеренно: механика у направлений одна, а контент
+    наполняется отдельно, и экран обязан показать это, а не угадать.
+    """
+    chosen = "en" if str(lang).strip().lower().startswith("en") else "ru"
+    return {
+        "default": tracks.DEFAULT_TRACK,
+        # У каждого трека свой банк: с одним китайским банком карточка Запада
+        # обещала 285 вопросов CSCA (или 240 из каталога паков) вместо 202 своих.
+        "tracks": tracks.registry(
+            lang=chosen,
+            banks={"china": bank, "west": bank_for("west")},
+            packs=tracks_packs,
+            catalog=tracks_catalog,
+        ),
+    }
+
+# Произношение по GOP: вход в отдельный sidecar (`pronunciation/service.py`).
+# Без PRONUNCIATION_URL эндпоинт честно отвечает `not_configured`, а не нулём.
+app.include_router(pronunciation_router.create_router())
+
+# Прогресс: XP, история попыток, достижения и PDF-отчёт. Итоги пересчитываются
+# из попыток, поэтому сводку нельзя «испортить» правкой одного поля.
+def progress_owner(session: Session = Depends(get_session)) -> str:
+    """Ключ журнала прогресса: почта аккаунта, у гостя — id его сессии.
+
+    Раньше ключ присылал клиент (`?subject=`), и любой мог прочитать чужой журнал
+    и дописать в него попытку. Теперь ключ знает только сервер: у гостя это id
+    сессии, который нельзя угадать.
+    """
+    return _email(session) or f"session:{session.id}"
+
+
+app.include_router(progress_router.create_router(owner_of=progress_owner))
 
 
 @app.get("/api/state")
@@ -484,7 +694,12 @@ def resend_verification(payload: EmailOnly) -> dict:
 
 
 @app.post("/api/auth/login")
-def login(payload: Credentials, response: Response, session: Session = Depends(get_session)) -> dict:
+def login(
+    payload: Credentials,
+    request: Request,
+    response: Response,
+    session: Session = Depends(get_session),
+) -> dict:
     """Log in and continue on the account's own session (PRD §7, returning user)."""
     if payload.website:
         raise HTTPException(status_code=400, detail="Invalid submission.")
@@ -503,6 +718,15 @@ def login(payload: Credentials, response: Response, session: Session = Depends(g
         )
     if account.session_id != target.id:
         account = users.attach_session(account, target.id)
+    # Явная ссылка `?track=west` сильнее аккаунта, дальше — трек аккаунта.
+    wanted = str(request.query_params.get("track") or "").strip().lower()
+    if wanted in ("china", "west") and wanted != target.track:
+        target.use_track(wanted, bank_for(wanted))
+    # Кука трека принадлежит аккаунту. Раньше её ставил только `get_session`, и
+    # вход со второго устройства оставлял `csca_track=china` от гостевой сессии:
+    # следующий `/api/state` отдавал чужой трек, и студент Запада после успешного
+    # входа видел пустой онбординг Китая вместо своего плана.
+    response.set_cookie(TRACK_COOKIE, target.track, max_age=COOKIE_MAX_AGE, samesite="lax")
     target.attach_account(account.id)
     _save(target)
     return {"account": account.public(), "state": target.state()}
@@ -552,7 +776,9 @@ def onboarding(payload: OnboardingPayload, session: Session = Depends(get_sessio
     except (ValueError, KeyError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     _save(session)
-    return result
+    # `stage` нужен сразу: клиент иначе вынужден дёргать `/api/state`, чтобы
+    # понять, куда идти после онбординга (и мой аудит-скрипт на этом падал).
+    return {**result, "stage": session.state().get("stage")}
 
 
 @app.get("/api/diagnostic")
@@ -595,7 +821,12 @@ def plan(session: Session = Depends(get_session)) -> dict:
 @app.post("/api/plan/complete")
 def complete_block(payload: CompleteBlockPayload, session: Session = Depends(get_session)) -> dict:
     _require_personalisation(session)
-    result = session.complete_block(payload.kind)
+    try:
+        result = session.complete_block(payload.kind)
+    except ValueError as error:
+        # Кривой `kind` — ошибка клиента, а не «всё хорошо»: раньше опечатка
+        # возвращала 200 и блок плана просто не закрывался.
+        raise HTTPException(status_code=422, detail=str(error)) from error
     _save(session)
     return result
 
@@ -610,7 +841,14 @@ def missed_day(payload: MissedDayPayload, session: Session = Depends(get_session
 
 @app.get("/api/next")
 def next_task(session: Session = Depends(get_session)) -> dict:
-    return session.next_task()
+    # Без профиля планировщику нечего предложить, и это не поломка сервера:
+    # get_session создаёт гостя, который ещё не прошёл онбординг. Раньше
+    # ValueError из today_plan всплывал как 500, и любой прямой вызов
+    # (гость, клиент после сброса профиля) получал «внутреннюю ошибку».
+    try:
+        return session.next_task()
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @app.get("/api/practice")
@@ -621,24 +859,54 @@ def practice_bank(
     skill: str | None = None,
     session: Session = Depends(get_session),
 ) -> dict:
-    candidates = select(bank, session.attempts, count=count, topic=topic, difficulty=difficulty, skill=skill)
+    # Дрилл больше банка не имеет смысла: раньше `count=999` уходил в выборку
+    # как есть и подвешивал воркер навсегда (см. practice.spread()).
+    count = max(0, min(int(count), MAX_DRILL_COUNT))
+    # Банк берётся у сессии, а не у модуля: у Запада свои вопросы, и без этого
+    # западный студент получал здесь CSCA-математику.
+    active = session.bank
+    candidates = select(active, session.attempts, count=count, topic=topic, difficulty=difficulty, skill=skill)
     topic_skills = {
-        t: list(dict.fromkeys(q.skill for q in bank.by_topic(t)))
-        for t in bank.topics()
+        t: list(dict.fromkeys(q.skill for q in active.by_topic(t)))
+        for t in active.topics()
     }
     # Modules come back heaviest-first so every screen that lists them shows the
     # exam priority without hard-coding the numbers again (ТЗ §7).
-    modules = sorted(bank.topics(), key=lambda name: -exam_share(name))
+    modules = sorted(active.topics(), key=lambda name: -exam_share(name))
     return {
         "selection": [candidate.public() for candidate in candidates],
         "questions": [candidate.question.public() for candidate in candidates],
         "topics": modules,
         "topicSkills": topic_skills,
         "examShares": {name: exam_share_percent(name) for name in modules},
+        # Сколько вопросов реально есть в теме: SAT Math — 14, а кнопки размера
+        # предлагали 15/20/25, и дрилл молча заканчивался раньше обещанного.
+        "topicCounts": {name: len(active.by_topic(name)) for name in modules},
         # The buttons and the floor come from the engine, so a session can never
         # be offered a size the selector would refuse to honour (ТЗ §6).
         "drillSizes": list(DRILL_SIZES),
         "sessionMin": SESSION_MIN,
+    }
+
+
+@app.get("/api/lessons")
+def lesson_library(session: Session = Depends(get_session)) -> dict:
+    """Библиотека микроуроков своего трека (PRD §15).
+
+    Уроки не должны появляться только после ошибки: студент читает тему тогда,
+    когда ему удобно. Банк — тот же, что у практики, поэтому Запад видит свои
+    уроки по чтению и аудированию, а не CSCA-математику.
+    """
+    lessons = [
+        {**lesson.public(), "exampleQuestionIds": list(lesson.example_question_ids)}
+        for lesson in session.bank.lessons.values()
+    ]
+    lessons.sort(key=lambda item: (item["topic"], item["skill"], item["title"]))
+    return {
+        "lessons": lessons,
+        "count": len(lessons),
+        "topics": session.bank.topics(),
+        "track": session.track,
     }
 
 
@@ -651,6 +919,54 @@ def answer(payload: AnswerPayload, session: Session = Depends(get_session)) -> d
     _save(session)
     _federate(session, session.attempts[-1:], source="practice")
     return outcome.public()
+
+
+def _exam_scale(paper, correct: int, total: int, per_topic: list | None) -> dict | None:
+    """Сырой балл → балл экзамена, считает код и только по опубликованной шкале.
+
+    CSCA: бумага стоит 100 баллов, официальной таблицы «сырой балл → балл» нет,
+    поэтому переводим в проценты стобалльной шкалы и подписываем это прямо в
+    ответе — без выдуманного band. SAT собирается из двух секций, потому что mock
+    смешанный и один общий балл 200–800 по нему ничего не значит.
+    """
+    scale = str(getattr(paper, "scale", "") or "")
+    if not scale:
+        return None
+    if scale == "csca":
+        score = round(correct / total * 100) if total else 0
+        return {
+            "scale": scale,
+            "value": score,
+            "max": 100,
+            "label": f"{score} / 100",
+            "note": "Доля верных ответов в 100-балльной шкале бумаги: CSCA не публикует таблицу перевода сырого балла.",
+        }
+    if scale == "ielts-reading":
+        band = exampacks.ielts_band_from_raw(correct, total)
+        return {"scale": scale, "value": band, "max": 9, "label": f"Band {band:.1f}"}
+    if scale == "toefl-reading":
+        score = exampacks.toefl_section_score(correct, total)
+        return {"scale": scale, "value": score, "max": 30, "label": f"{score} / 30"}
+    if scale == "sat":
+        rows = {row.get("topic"): row for row in per_topic or []}
+        parts = []
+        for topic in ("SAT Reading & Writing", "SAT Math"):
+            row = rows.get(topic)
+            if row:
+                parts.append((topic, exampacks.sat_section_score(row["correct"], row["total"])))
+        if not parts:
+            return None
+        if len(parts) == 2:
+            rw, maths = parts[0][1], parts[1][1]
+            total_score = exampacks.sat_total(rw, maths)
+            return {
+                "scale": scale,
+                "value": total_score,
+                "max": 1600,
+                "label": f"{rw} + {maths} = {total_score} / 1600",
+            }
+        return {"scale": scale, "value": parts[0][1], "max": 800, "label": f"{parts[0][1]} / 800"}
+    return None
 
 
 @app.get("/api/mocks")
@@ -668,9 +984,14 @@ def mock_library(session: Session = Depends(get_session)) -> dict:
 @app.get("/api/mocks/attempts/{attempt_id}")
 def mock_review(attempt_id: str, session: Session = Depends(get_session)) -> dict:
     try:
-        return session.mock_review(attempt_id)
+        review = session.mock_review(attempt_id)
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
+    paper = mock_engine.find(session.bank, str(review.get("paperId") or ""))
+    scale = _exam_scale(paper, int(review.get("correct") or 0), int(review.get("total") or 0), review.get("perTopic"))
+    if scale:
+        review["examScale"] = scale
+    return review
 
 
 @app.get("/api/mocks/{paper_id}")
@@ -707,6 +1028,14 @@ def save_mock_draft(paper_id: str, payload: MockDraft, session: Session = Depend
 
 @app.post("/api/mocks/{paper_id}/submit")
 def submit_mock(paper_id: str, payload: MockSubmission, session: Session = Depends(get_session)) -> dict:
+    # Пустая сдача раньше возвращала 200 и писала в историю попытку с нулём:
+    # студент, случайно нажавший «сдать» на первом экране, получал Band 0.0
+    # как настоящий результат, а «личный рекорд» навсегда начинался с нуля.
+    if not payload.answers:
+        raise HTTPException(
+            status_code=422,
+            detail="В моке нет ни одного ответа: отметьте хотя бы один вариант, иначе результат 0%.",
+        )
     # Only the attempts this submission appends are federated; the rest of
     # ``session.attempts`` was delivered by the routes that created it.
     before = len(session.attempts)
@@ -720,6 +1049,16 @@ def submit_mock(paper_id: str, payload: MockSubmission, session: Session = Depen
         raise HTTPException(status_code=404, detail=str(error)) from error
     _save(session)
     _federate(session, session.attempts[before:], source="mock")
+    paper = mock_engine.find(session.bank, paper_id)
+    graded = result.get("result") or {}
+    scale = _exam_scale(
+        paper,
+        int(graded.get("correct") or 0),
+        int(graded.get("total") or 0),
+        graded.get("perTopic"),
+    )
+    if scale:
+        graded["examScale"] = scale
     return result
 
 

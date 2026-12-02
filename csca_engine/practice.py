@@ -12,7 +12,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .content import DIFFICULTY_RANK, EXAM_SHARES, ContentBank, Question, exam_share, exam_share_label
+from .content import (
+    DIFFICULTY_RANK,
+    ContentBank,
+    Question,
+    exam_share,
+    exam_share_label,
+    knows_exam_share,
+)
 from .mastery import Attempt, Mastery, repeated_concepts, skill_mastery, topic_mastery
 
 # ТЗ §6: a practice session on a topic is a *session*, not a handful of
@@ -78,7 +85,7 @@ def score_question(
         score += UNKNOWN_TOPIC_BONUS
         reasons.append(f"review topic: {question.topic}")
 
-    if question.topic in EXAM_SHARES:
+    if knows_exam_share(question.topic):
         score += round(exam_share(question.topic) * EXAM_SHARE_SCALE)
         reasons.append(f"exam weight: ~{exam_share_label(question.topic)} of the paper")
 
@@ -188,6 +195,10 @@ def spread(candidates: list[Candidate], count: int) -> list[Candidate]:
     budgeted by exam share, so "10 mixed questions" is about half Functions
     instead of a quarter of every module (ТЗ §7).
     """
+    # Дрилл не может быть длиннее пула: раньше ``count`` больше пула отправлял
+    # цикл ниже в бесконечный ``continue`` и вешал весь воркер (GET
+    # /api/practice?count=999 не отвечал вообще).
+    count = max(0, min(count, len(candidates)))
     groups: dict[tuple[str, str], list[Candidate]] = {}
     for candidate in candidates:
         key = (candidate.question.topic, candidate.question.subtopic or candidate.question.skill)
@@ -203,10 +214,19 @@ def spread(candidates: list[Candidate], count: int) -> list[Candidate]:
         if not groups[key]:
             continue
         if quotas is not None and quotas.get(key[0], 0) <= 0:
+            # Квота модуля выбрана. Если выбраны все, а вопросы ещё остались,
+            # дальше идёт добивка без пропорций — иначе цикл крутится вечно.
+            if all(quotas.get(name[0], 0) <= 0 for name in order):
+                break
             continue
         picked.append(groups[key].pop(0))
         if quotas is not None:
             quotas[key[0]] -= 1
+    # Квоты — предпочтение, а не запрет: короткий модуль не должен обрезать
+    # дрилл, если в других модулях вопросов хватает.
+    for key in order:
+        while len(picked) < count and groups[key]:
+            picked.append(groups[key].pop(0))
     return picked
 
 

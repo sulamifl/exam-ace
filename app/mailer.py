@@ -68,6 +68,77 @@ def smtp_configured() -> bool:
     return is_configured()
 
 
+def active_transport() -> str:
+    """Which transport :func:`send_email` will actually pick (order matters).
+
+    ``smtp`` used to be reported for *any* configured mailbox, so a working Gmail
+    webhook still showed up as "smtp" in ``/api/health`` while nothing went over
+    SMTP at all.
+    """
+    if os.getenv("GMAIL_WEBHOOK_URL", "").strip() or os.getenv("MAIL_WEBHOOK_URL", "").strip():
+        return "webhook"
+    if os.getenv("MAILJET_API_KEY", "").strip():
+        return "mailjet"
+    if os.getenv("RESEND_API_KEY", "").strip():
+        return "resend"
+    if os.getenv("BREVO_API_KEY", "").strip():
+        return "brevo"
+    if os.getenv("SMTP_HOST", "").strip():
+        return "smtp"
+    return "sandbox"
+
+
+_PROBE: dict = {"at": 0.0, "result": None}
+_PROBE_TTL = 120.0
+
+
+def probe_transport() -> dict:
+    """Whether the configured transport can actually be reached.
+
+    ``is_configured()`` only proves the variables are set, and that is how a Gmail
+    account on a blocked port 587 looked healthy while no code ever left the
+    process ("код не отправляется на почту"). HTTPS transports need no probe;
+    for SMTP the socket is opened (result cached for two minutes) so
+    ``/api/health`` can tell ``configured`` from ``reachable``.
+    """
+    import socket
+    import time
+
+    if os.getenv("RESEND_API_KEY", "").strip():
+        return {"transport": "resend", "reachable": True}
+    if os.getenv("BREVO_API_KEY", "").strip():
+        return {"transport": "brevo", "reachable": True}
+    if os.getenv("MAILJET_API_KEY", "").strip():
+        return {"transport": "mailjet", "reachable": True}
+    if os.getenv("GMAIL_WEBHOOK_URL", "").strip() or os.getenv("MAIL_WEBHOOK_URL", "").strip():
+        return {"transport": "webhook", "reachable": True}
+
+    host = os.getenv("SMTP_HOST", "").strip()
+    if not host:
+        return {"transport": "sandbox", "reachable": False, "detail": "no transport configured"}
+
+    port = _smtp_port()
+    now = time.time()
+    cached = _PROBE["result"]
+    if cached and now - _PROBE["at"] < _PROBE_TTL:
+        return dict(cached)
+    try:
+        with socket.create_connection((host, port), timeout=5):
+            result = {"transport": "smtp", "host": host, "port": port, "reachable": True}
+    except OSError as exc:
+        result = {
+            "transport": "smtp",
+            "host": host,
+            "port": port,
+            "reachable": False,
+            "detail": f"{type(exc).__name__}: {exc}. Порт часто блокирует провайдер — "
+                      "используйте RESEND_API_KEY / BREVO_API_KEY / MAILJET_API_KEY (HTTPS, 443) "
+                      "или GMAIL_WEBHOOK_URL.",
+        }
+    _PROBE["at"], _PROBE["result"] = now, result
+    return dict(result)
+
+
 def _from_address() -> str:
     if os.getenv("RESEND_API_KEY", "").strip():
         # Resend requires onboarding@resend.dev or a custom verified domain (never unverified webmail)
@@ -127,6 +198,14 @@ def _format_error(
 ) -> str:
     err_str = str(exc)
     err_cls = type(exc).__name__
+    if "timed out" in err_str.lower() or isinstance(exc, TimeoutError):
+        return (
+            f"SMTP {host or 'сервер'}:{port} не ответил за отведённое время: "
+            "провайдер на этой машине блокирует исходящий SMTP, поэтому письмо не ушло. "
+            "Код для HTTPS-транспортов (порт 443, блокировка не действует) уже готов — "
+            "достаточно задать переменную окружения: RESEND_API_KEY (resend.com), "
+            "BREVO_API_KEY (brevo.com) или MAILJET_API_KEY."
+        )
     if "[Errno 101]" in err_str or "Network is unreachable" in err_str:
         return (
             f"Network is unreachable (порт {port} закрыт хостингом Render). "
@@ -195,13 +274,17 @@ def send_email(to: str, subject: str, text: str, html: str | None = None) -> dic
     # message, and callers key their "was it sent?" copy off this.
     record["transport"] = transport
 
+    if webhook_url:
+        transport = "webhook"
+    elif mailjet_key:
+        transport = "mailjet"
+    record["transport"] = transport
+
     try:
         if webhook_url:
             _send_via_webhook(record, webhook_url)
-            record["transport"] = "webhook"
         elif mailjet_key:
             _send_via_mailjet(record, mailjet_key, os.getenv("MAILJET_SECRET_KEY", "").strip(), from_addr)
-            record["transport"] = "mailjet"
         elif resend_key:
             _send_via_resend(record, resend_key, from_addr)
         elif brevo_key:
@@ -238,12 +321,22 @@ def _send_via_webhook(record: dict, webhook_url: str) -> None:
         headers={"Content-Type": "application/json", "User-Agent": "CSCAPrep-Mailer/1.0"},
         method="POST",
     )
+    raw = ""
     try:
         with urllib.request.urlopen(req, timeout=10.0) as resp:
-            pass
+            raw = resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as err:
         if err.code not in (200, 201, 302, 303):
             raise RuntimeError(f"Webhook HTTP {err.code}: {err.reason}") from err
+    # Google Apps Script всегда отвечает 200: отказ виден только в теле ответа
+    # ({"ok": false, "error": "bad token"}). Без этой проверки письмо считалось
+    # бы отправленным, а код на почту не пришёл.
+    try:
+        answer = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        answer = {}
+    if isinstance(answer, dict) and answer.get("ok") is False:
+        raise RuntimeError(f"Webhook отклонил письмо: {answer.get('error') or raw[:200]}")
 
 
 def _send_via_mailjet(record: dict, api_key: str, secret_key: str, from_addr: str) -> None:
@@ -424,12 +517,65 @@ def _smtp_tls_mode(port: int) -> str:
     return "starttls"
 
 
+def _smtp_modes(port: int) -> list[tuple[str, int]]:
+    """Порядок попыток: настроенный режим, затем второй порт того же сервера.
+
+    Gmail принимает и 587 (STARTTLS), и 465 (implicit TLS), и на практике
+    «TimeoutError: timed out» приходит то с одного, то с другого — это сеть по
+    пути, а не адрес. Одна повторная попытка на другом порту превращает
+    случайный обрыв в доставленное письмо, а не в «код не пришёл».
+    """
+    primary = _smtp_tls_mode(port)
+    if primary == "implicit":
+        return [("implicit", port), ("starttls", 587)]
+    if primary == "starttls":
+        return [("starttls", port), ("implicit", 465)]
+    return [("none", port)]
+
+
+def _smtp_deliver(
+    record: dict,
+    *,
+    host: str,
+    port: int,
+    mode: str,
+    user: str,
+    password: str,
+    context: ssl.SSLContext,
+    message: EmailMessage,
+) -> None:
+    """Одна попытка доставки. `record["delivered"]` ставится сразу после DATA.
+
+    Флаг нужен внешнему циклу: если сервер уже принял письмо, повторная попытка
+    на другом порту отправила бы второй экземпляр.
+    """
+    # 10 с на попытку: два режима — максимум 20 с ожидания в запросе регистрации.
+    if mode == "implicit":
+        client = smtplib.SMTP_SSL(host, port, timeout=10, context=context)
+    else:
+        client = smtplib.SMTP(host, port, timeout=10)
+
+    try:
+        with client as smtp:
+            if mode == "starttls":
+                smtp.starttls(context=context)
+                smtp.ehlo()
+            if user:
+                smtp.login(user, password)
+            smtp.send_message(message)
+            record["delivered"] = True
+    except Exception:
+        # Обрыв на прощании (QUIT) после DATA: письмо уже принято, и повтор на
+        # другом порту отправил бы второй экземпляр. Ошибка до DATA — реальная.
+        if not record.get("delivered"):
+            raise
+
+
 def _send_via_smtp(record: dict, from_addr: str) -> None:
     host = os.getenv("SMTP_HOST", "").strip()
-    port = _smtp_port()
+    base_port = _smtp_port()
     user = os.getenv("SMTP_USER", "").strip()
     password = os.getenv("SMTP_PASSWORD", "")
-    mode = _smtp_tls_mode(port)
     context = ssl.create_default_context()
 
     message = EmailMessage()
@@ -441,18 +587,27 @@ def _send_via_smtp(record: dict, from_addr: str) -> None:
     if record.get("html"):
         message.add_alternative(record["html"], subtype="html")
 
-    if mode == "implicit":
-        client = smtplib.SMTP_SSL(host, port, timeout=10, context=context)
-    else:
-        client = smtplib.SMTP(host, port, timeout=10)
-
-    with client as smtp:
-        if mode == "starttls":
-            smtp.starttls(context=context)
-            smtp.ehlo()
-        if user:
-            smtp.login(user, password)
-        smtp.send_message(message)
+    failures: list[str] = []
+    for mode, port in _smtp_modes(base_port):
+        try:
+            _smtp_deliver(record, host=host, port=port, mode=mode, user=user,
+                          password=password, context=context, message=message)
+        except (smtplib.SMTPAuthenticationError, smtplib.SMTPRecipientsRefused):
+            # Дело не в сети: второй порт даст ту же ошибку, и код входа/адрес
+            # должны всплыть в сообщении, а не спрятаться за повтором.
+            raise
+        except (smtplib.SMTPException, OSError) as exc:
+            if record.get("delivered"):
+                raise
+            failures.append(f"{mode}:{port} {type(exc).__name__}: {exc}")
+            logger.warning("SMTP %s:%d не сработал (%s), пробуем иначе", host, port, exc)
+            continue
+        record["smtp_port"] = port
+        record["smtp_mode"] = mode
+        if failures:
+            logger.info("Письмо ушло со второй попытки: %s:%d (%s)", host, port, mode)
+        return
+    raise smtplib.SMTPException("; ".join(failures) or "SMTP: нет доступных портов")
 
 
 def verification_email(code: str, link: str | None = None) -> tuple[str, str, str]:

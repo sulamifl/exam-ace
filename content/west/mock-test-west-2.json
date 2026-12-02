@@ -1,0 +1,577 @@
+{
+  "id": "west-2",
+  "title": "Digital SAT — пробник (R&W + Math)",
+  "description": "Модуль Reading & Writing и математика: 20 вопросов, 35 минут. Балл секции считается по шкале 200–800, а не в процентах.",
+  "subject": "english",
+  "durationMinutes": 35,
+  "totalScore": 20,
+  "questionCount": 20,
+  "scale": "sat",
+  "scaleSection": "rw",
+  "moduleDistribution": {
+    "SAT Reading & Writing": 6,
+    "SAT Math": 14
+  },
+  "questions": [
+    {
+      "id": "west-sat-rw-urban-trees-q1",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice completes the text with the most logical and precise word or phrase?",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "eliminate",
+        "measurably reduce",
+        "redistribute",
+        "conceal"
+      ],
+      "correctAnswer": "measurably reduce",
+      "explanation": "Контекст говорит, что эффект одного дерева невелик, но в масштабе района он заметен. «Measurably reduce» точно передаёт частичное, но измеримое снижение нагрузки. «Eliminate» слишком сильно, «redistribute» и «conceal» не подходят по смыслу.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q2",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice best describes the function of the underlined sentence «A street tree that is removed … for decades» in the passage?",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "It provides a specific illustration of a general claim about replacement costs",
+        "It concedes that road-widening projects are usually necessary",
+        "It introduces a counterargument to the main claim",
+        "It defines a technical term used earlier in the passage"
+      ],
+      "correctAnswer": "It provides a specific illustration of a general claim about replacement costs",
+      "explanation": "Предложение конкретизирует общий тезис «дерево надо оценивать как инфраструктуру»: приводит пример, показывающий цену утраты.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q3",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice completes the text so that it conforms to the conventions of Standard English? «Municipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer ______ — by the service it provides.»",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "is assessed",
+        "are assessed",
+        "assesses",
+        "assessing"
+      ],
+      "correctAnswer": "is assessed",
+      "explanation": "Подлежащее сравнения — «a tree» (единственное число), поэтому «the way a pipe or a transformer is assessed».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q4",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice completes the text with the most logical transition? «Neither effect is dramatic at the scale of a single tree. ______, multiplied across a district, the two together can measurably reduce the load on storm drains.»",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "Nevertheless",
+        "For example",
+        "In addition",
+        "Similarly"
+      ],
+      "correctAnswer": "Nevertheless",
+      "explanation": "Между предложениями противопоставление: по отдельности эффект мал, но в масштабе района — значим. Нужен уступительный переход «Nevertheless».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q5",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "The passage most strongly suggests that the author views the description of trees as infrastructure as",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "rhetorically useful but factually unsupported",
+        "literally accurate in the sense that trees provide measurable services",
+        "an exaggeration that foresters have been forced to defend",
+        "a claim that applies only to newly planted trees"
+      ],
+      "correctAnswer": "literally accurate in the sense that trees provide measurable services",
+      "explanation": "Автор прямо говорит: «the description is more than a metaphor», и далее объясняет, какие измеримые услуги оказывает дерево.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q6",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "According to the passage, why does replacing a removed street tree not restore the services it provided?",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "Replacement trees are usually of a different species",
+        "The services depend on the size of the tree, which takes decades to reach",
+        "Storm drains are redesigned when roads are widened",
+        "Municipal foresters are not required to replant"
+      ],
+      "correctAnswer": "The services depend on the size of the tree, which takes decades to reach",
+      "explanation": "«A street tree that is removed … is rarely replaced at the same size, and the services it supplied do not return for decades» — ключ в размере дерева и времени.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-algebra-q5",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 1: Algebra",
+      "questionPattern": "multiple_choice",
+      "question": "Line ℓ is given by 4x − 2y = 9. What is the slope of a line perpendicular to ℓ?",
+      "context": "",
+      "setId": "sat-math-algebra",
+      "options": [
+        "−2",
+        "−1/2",
+        "1/2",
+        "2"
+      ],
+      "correctAnswer": "−1/2",
+      "explanation": "4x − 2y = 9 → y = 2x − 4.5, наклон ℓ равен 2. Перпендикулярный наклон — это −1/2.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-algebra-q6",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 1: Algebra",
+      "questionPattern": "multiple_choice",
+      "question": "Which inequality is equivalent to 5 − 2x ≥ 13?",
+      "context": "",
+      "setId": "sat-math-algebra",
+      "options": [
+        "x ≥ −4",
+        "x ≤ −4",
+        "x ≥ 4",
+        "x ≤ 4"
+      ],
+      "correctAnswer": "x ≤ −4",
+      "explanation": "5 − 2x ≥ 13 → −2x ≥ 8. При делении на −2 знак меняется: x ≤ −4.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-advanced-q4",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 2: Advanced Math",
+      "questionPattern": "multiple_choice",
+      "question": "What are the solutions of x² + 2x − 8 = 0?",
+      "context": "",
+      "setId": "sat-math-advanced",
+      "options": [
+        "x = −4 and x = 2",
+        "x = 4 and x = −2",
+        "x = −8 and x = 1",
+        "x = 8 and x = −1"
+      ],
+      "correctAnswer": "x = −4 and x = 2",
+      "explanation": "(x + 4)(x − 2) = 0 → x = −4 или x = 2.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-advanced-q5",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 2: Advanced Math",
+      "questionPattern": "multiple_choice",
+      "question": "For x ≠ 3, which expression is equivalent to (x² − 9) / (x − 3)?",
+      "context": "",
+      "setId": "sat-math-advanced",
+      "options": [
+        "x − 3",
+        "x + 3",
+        "x² + 3",
+        "3x"
+      ],
+      "correctAnswer": "x + 3",
+      "explanation": "Числитель раскладывается как (x − 3)(x + 3); после сокращения остаётся x + 3.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-advanced-q6",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 2: Advanced Math",
+      "questionPattern": "multiple_choice",
+      "question": "The equation x² + kx + 9 = 0 has exactly one real solution. Which of the following could be the value of k?",
+      "context": "",
+      "setId": "sat-math-advanced",
+      "options": [
+        "0",
+        "3",
+        "6",
+        "9"
+      ],
+      "correctAnswer": "6",
+      "explanation": "Ровно одно решение при дискриминанте 0: k² − 36 = 0 → k = ±6. Из вариантов подходит 6.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-data-q5",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 3: Problem-Solving and Data Analysis",
+      "questionPattern": "multiple_choice",
+      "question": "A bag contains 5 red, 3 blue and 2 green marbles. One marble is drawn at random. What is the probability that it is NOT red?",
+      "context": "",
+      "setId": "sat-math-data",
+      "options": [
+        "1/5",
+        "1/2",
+        "3/10",
+        "2/5"
+      ],
+      "correctAnswer": "1/2",
+      "explanation": "Некрасных 3 + 2 = 5 из 10, вероятность 5/10 = 1/2. (Или 1 − 5/10.)",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-data-q6",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 3: Problem-Solving and Data Analysis",
+      "questionPattern": "multiple_choice",
+      "question": "A study finds that, in a town, the number of bicycles sold increases by about 4 for every 1-degree rise in average summer temperature. Which statement best interprets this relationship?",
+      "context": "",
+      "setId": "sat-math-data",
+      "options": [
+        "Temperature causes exactly four additional sales per degree",
+        "On average, sales and temperature increase together by about 4 sales per degree",
+        "Every fourth customer buys a bicycle when it is warmer",
+        "Four degrees of warming double bicycle sales"
+      ],
+      "correctAnswer": "On average, sales and temperature increase together by about 4 sales per degree",
+      "explanation": "Это описание ассоциации по средней скорости изменения, а не утверждение о причинности и не удвоение.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-geometry-q2",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 4: Geometry and Trigonometry",
+      "questionPattern": "multiple_choice",
+      "question": "In the same right triangle (legs 6 and 8, hypotenuse 10), what is the sine of the angle opposite the side of length 6?",
+      "context": "",
+      "setId": "sat-math-geometry",
+      "options": [
+        "0.6",
+        "0.8",
+        "0.75",
+        "1.25"
+      ],
+      "correctAnswer": "0.6",
+      "explanation": "sin = противолежащий катет / гипотенуза = 6/10 = 0.6.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-geometry-q5",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 4: Geometry and Trigonometry",
+      "questionPattern": "multiple_choice",
+      "question": "Two parallel lines are cut by a transversal. One of the alternate interior angles measures 68°. What is the measure of the other alternate interior angle?",
+      "context": "",
+      "setId": "sat-math-geometry",
+      "options": [
+        "22°",
+        "68°",
+        "112°",
+        "136°"
+      ],
+      "correctAnswer": "68°",
+      "explanation": "Накрест лежащие углы при параллельных прямых равны, поэтому второй тоже 68°.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-percent-probability-q3",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 5: Percentages, Rates and Probability",
+      "questionPattern": "multiple_choice",
+      "question": "In a class of 25 students, 10 study French, 8 study Spanish and 3 study both. If one student is chosen at random, what is the probability that the student studies neither language?",
+      "context": "",
+      "setId": "sat-math-percent-probability",
+      "options": [
+        "0.40",
+        "0.60",
+        "0.28",
+        "0.12"
+      ],
+      "correctAnswer": "0.40",
+      "explanation": "По формуле включения-исключения хотя бы один язык изучают 10 + 8 − 3 = 15 человек. Тогда ни одного — 25 − 15 = 10, вероятность 10/25 = 0.40.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-percent-probability-q6",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 5: Percentages, Rates and Probability",
+      "questionPattern": "multiple_choice",
+      "question": "A recipe mixes flour and sugar in the ratio 5 : 2. If a cook uses 35 cups of flour, how many cups of sugar are needed?",
+      "context": "",
+      "setId": "sat-math-percent-probability",
+      "options": [
+        "10",
+        "14",
+        "17.5",
+        "24.5"
+      ],
+      "correctAnswer": "14",
+      "explanation": "35 : 5 = 7 — масштаб порции, сахар = 2 · 7 = 14. Вариант 24.5 — это перевёрнутое отношение 5 : 2, а 17.5 — половина сахара.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-circles-volume-q2",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 6: Circles, Volume and Right Triangles",
+      "questionPattern": "multiple_choice",
+      "question": "A right triangle has legs of length 9 and 12. What is the length of its hypotenuse?",
+      "context": "",
+      "setId": "sat-math-circles-volume",
+      "options": [
+        "13",
+        "15",
+        "21",
+        "√21"
+      ],
+      "correctAnswer": "15",
+      "explanation": "Теорема Пифагора: √(81 + 144) = √225 = 15. Это утроенный треугольник 3-4-5.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-circles-volume-q4",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 6: Circles, Volume and Right Triangles",
+      "questionPattern": "multiple_choice",
+      "question": "In a right triangle, cos θ = 3/5 for one of the acute angles. What is sin θ?",
+      "context": "",
+      "setId": "sat-math-circles-volume",
+      "options": [
+        "0.6",
+        "0.75",
+        "0.8",
+        "1.25"
+      ],
+      "correctAnswer": "0.8",
+      "explanation": "sin²θ + cos²θ = 1 → sin²θ = 1 − 9/25 = 16/25. Угол острый, поэтому sin θ = 4/5 = 0.8. Вариант 0.6 — это сам cos θ.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-circles-volume-q6",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 6: Circles, Volume and Right Triangles",
+      "questionPattern": "multiple_choice",
+      "question": "A line is tangent to a circle of radius 4 at point P. Point Q lies on the tangent line and is 5 units from the centre of the circle. What is the length of PQ?",
+      "context": "",
+      "setId": "sat-math-circles-volume",
+      "options": [
+        "1",
+        "3",
+        "4",
+        "√41"
+      ],
+      "correctAnswer": "3",
+      "explanation": "Радиус в точку касания перпендикулярен касательной, поэтому треугольник OPQ прямоугольный с гипотенузой OQ = 5 и катетом OP = 4: PQ = √(25 − 16) = 3.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    }
+  ]
+}

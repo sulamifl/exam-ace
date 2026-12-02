@@ -1,0 +1,14 @@
+{
+  "exam": "CSCA Mathematics (2025 Edition Syllabus)",
+  "totalQuestions": 48,
+  "durationMinutes": 60,
+  "totalScore": 100,
+  "source": "Подсчёт по официальным вариантам «CSCA 12 октября 2025» и «CSCA 21 декабря 2025» (по 48 заданий multiple choice). Оба варианта дают одинаковое распределение, поэтому доли не оценка, а счёт.",
+  "note": "Разметка строго по модулям силлабуса: тригонометрия и последовательности входят в модуль Functions, аналитическая геометрия, векторы, комплексные числа и стереометрия — в Geometry and Algebra, сравнение значений и неравенства — в Sets and Inequalities.",
+  "modules": {
+    "Sets and Inequalities": 6,
+    "Functions": 24,
+    "Geometry and Algebra": 17,
+    "Probability and Statistics": 1
+  }
+}

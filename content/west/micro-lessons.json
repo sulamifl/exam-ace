@@ -1,0 +1,212 @@
+{
+  "id": "west-micro-lessons",
+  "title": "Микроуроки западного трека",
+  "description": "По одному уроку на каждый навык банка Запада: что именно спрашивают, где ловушка и что запомнить. Урок открывается из разбора ошибки и из блока плана.",
+  "subject": "english",
+  "lessonCount": 12,
+  "lessons": [
+    {
+      "id": "ml-west-ielts_reading_multiple_choice",
+      "skill": "ielts_reading_multiple_choice",
+      "topic": "IELTS Reading",
+      "concept": "Выбор варианта по абзацу",
+      "title": "IELTS Reading: multiple choice",
+      "keyIdea": "Сначала найдите абзац с ответом, потом читайте варианты. Вариант, который просто повторяет слова из текста, почти всегда ловушка.",
+      "formula": "вопрос → ключевое слово → абзац → парафраз, а не совпадение слов",
+      "example": "Вопрос про причину сокращения рифов. В тексте «bleaching driven by warmer water», вариант «warmer water» — парафраз, вариант «tourism» — слово из другого абзаца.",
+      "trap": "Совпадение слов (word match). Правильный ответ пересказан другими словами, дословный повтор обычно взят из соседнего абзаца.",
+      "rememberThis": "Если вариант звучит как цитата из текста — перечитайте соседние строки.",
+      "durationSeconds": 90,
+      "exampleQuestionIds": [
+        "west-ielts-read-coral-q1",
+        "west-ielts-read-coral-q2"
+      ]
+    },
+    {
+      "id": "ml-west-ielts_reading_true_false_not_given",
+      "skill": "ielts_reading_true_false_not_given",
+      "topic": "IELTS Reading",
+      "concept": "True / False / Not Given",
+      "title": "IELTS Reading: True, False, Not Given",
+      "keyIdea": "FALSE — текст говорит обратное. NOT GIVEN — текст об этом молчит. Отсутствие подтверждения это не FALSE.",
+      "formula": "есть обратное → FALSE; нет ничего → NOT GIVEN; есть то же → TRUE",
+      "example": "«Кораллы восстанавливаются за 10 лет». Текст: «recovery takes decades» → FALSE. Текст вообще не про сроки → NOT GIVEN.",
+      "trap": "Домысливание: студент добавляет знание из жизни и ставит FALSE там, где нужен NOT GIVEN.",
+      "rememberThis": "NOT GIVEN — это когда текст молчит, а не когда он спорит.",
+      "durationSeconds": 90,
+      "exampleQuestionIds": [
+        "west-ielts-read-coral-q3",
+        "west-ielts-read-coral-q4"
+      ]
+    },
+    {
+      "id": "ml-west-ielts_reading_matching_headings",
+      "skill": "ielts_reading_matching_headings",
+      "topic": "IELTS Reading",
+      "concept": "Заголовки к абзацам",
+      "title": "IELTS Reading: matching headings",
+      "keyIdea": "Заголовок описывает весь абзац, а не самое яркое предложение. Читайте первое и последнее предложение, затем середину.",
+      "formula": "тема абзаца ≠ пример внутри абзаца",
+      "example": "Абзац про цену, вкус и логистику чая → заголовок «Trade and everyday life», а не «A drink for emperors».",
+      "trap": "Заголовок-пример: он точен, но покрывает одну деталь из пяти.",
+      "rememberThis": "Проверяйте заголовок вопросом: об этом весь абзац или один его абзац-кусок?",
+      "durationSeconds": 90,
+      "exampleQuestionIds": [
+        "west-ielts-read-tea-q1",
+        "west-ielts-read-tea-q2"
+      ]
+    },
+    {
+      "id": "ml-west-ielts_listening_multiple_choice",
+      "skill": "ielts_listening_multiple_choice",
+      "topic": "IELTS Listening",
+      "concept": "Выбор варианта на слух",
+      "title": "IELTS Listening: multiple choice",
+      "keyIdea": "Все три варианта прозвучат в записи. Верный тот, который совпадёт с итоговой репликой, а не с первой.",
+      "formula": "первое упоминание → уточнение → итог",
+      "example": "«Сначала я думал про вторник… но давайте среду в 10»: вариант «Tuesday» звучит, но верен «Wednesday 10:00».",
+      "trap": "Ловушка первого числа: диктор называет вариант и тут же его меняет.",
+      "rememberThis": "Дождитесь конца реплики — правки звучат после паузы.",
+      "durationSeconds": 80,
+      "exampleQuestionIds": [
+        "west-ielts-listen-booking-q1",
+        "west-ielts-listen-booking-q6"
+      ]
+    },
+    {
+      "id": "ml-west-ielts_listening_true_false_not_given",
+      "skill": "ielts_listening_true_false_not_given",
+      "topic": "IELTS Listening",
+      "concept": "Сверка факта с записью",
+      "title": "IELTS Listening: True / False / Not Given",
+      "keyIdea": "Держите в голове числа, имена и отрицания — именно на них строятся расхождения.",
+      "formula": "услышали «not», «only», «before» → проверьте смысл дважды",
+      "example": "Утверждение «библиотека закрыта по воскресеньям», в записи «closed on Sundays during term» → TRUE.",
+      "trap": "Пропуск отрицания: «not available» на слух сливается в «now available».",
+      "rememberThis": "Отрицание и ограничение («only», «except») слышно хуже всего — слушайте их отдельно.",
+      "durationSeconds": 80,
+      "exampleQuestionIds": [
+        "west-ielts-listen-booking-q4",
+        "west-ielts-listen-library-tour-q2"
+      ]
+    },
+    {
+      "id": "ml-west-toefl_reading_multiple_choice",
+      "skill": "toefl_reading_multiple_choice",
+      "topic": "TOEFL Reading",
+      "concept": "Вопрос по академическому тексту",
+      "title": "TOEFL Reading: multiple choice",
+      "keyIdea": "Вопрос привязан к подсвеченному фрагменту или абзацу. Отвечайте только по нему, не по всему тексту.",
+      "formula": "место в тексте → смысл фразы → вариант без домыслов",
+      "example": "Вопрос про «mycorrhizal networks»: верный вариант описывает обмен питательными веществами, а не «дружбу деревьев».",
+      "trap": "Слишком широкая формулировка: вариант верен по жизни, но не про этот абзац.",
+      "rememberThis": "TOEFL любит вопрос «почему автор упомянул X» — ответ про функцию фразы, не про факт.",
+      "durationSeconds": 90,
+      "exampleQuestionIds": [
+        "west-toefl-read-horse-q1",
+        "west-toefl-read-horse-q2"
+      ]
+    },
+    {
+      "id": "ml-west-toefl_reading_true_false",
+      "skill": "toefl_reading_true_false",
+      "topic": "TOEFL Reading",
+      "concept": "Верно ли утверждение по тексту",
+      "title": "TOEFL Reading: верно / неверно",
+      "keyIdea": "Утверждение проверяется дословно по тексту. Перестановка причины и следствия делает его неверным.",
+      "formula": "субъект + действие + условие — все три должны совпасть",
+      "example": "«Дыхание кожи лягушки важнее лёгких» — если в тексте «supplements», а не «more important», утверждение неверно.",
+      "trap": "Подмена причины следствием и наоборот.",
+      "rememberThis": "Сравнение («more», «less», «the main») проверяйте в тексте отдельно — это самое частое расхождение.",
+      "durationSeconds": 80,
+      "exampleQuestionIds": [
+        "west-toefl-read-horse-q5",
+        "west-toefl-read-biolum-q4"
+      ]
+    },
+    {
+      "id": "ml-west-toefl_listening_multiple_choice",
+      "skill": "toefl_listening_multiple_choice",
+      "topic": "TOEFL Listening",
+      "concept": "Понимание лекции и разговора",
+      "title": "TOEFL Listening: multiple choice",
+      "keyIdea": "Слушайте структуру: «first», «however», «the point is». Вопросы почти всегда про цель, причину или вывод.",
+      "formula": "зачем сказал → что изменилось → какой вывод",
+      "example": "Преподаватель рассказывает про фреску, потом говорит «but that's not why it matters» — вопрос будет про то, что после «but».",
+      "trap": "Запоминание деталей вместо линии рассуждения: деталь есть, но вопрос про функцию.",
+      "rememberThis": "После «but», «actually», «the key thing» начинается ответ.",
+      "durationSeconds": 90,
+      "exampleQuestionIds": [
+        "west-toefl-listen-art-fresco-q1",
+        "west-toefl-listen-art-fresco-q2"
+      ]
+    },
+    {
+      "id": "ml-west-toefl_listening_true_false",
+      "skill": "toefl_listening_true_false",
+      "topic": "TOEFL Listening",
+      "concept": "Сверка утверждения с лекцией",
+      "title": "TOEFL Listening: верно / неверно",
+      "keyIdea": "Лектор часто приводит мнение «до» и опровергает его «после». Утверждение истинно по итоговой позиции.",
+      "formula": "позиция лектора = то, что осталось после всех «but»",
+      "example": "«Студенты считают, что библиотека шумная» — если лектор это подтверждает, утверждение верно, даже если он не согласен лично.",
+      "trap": "Путаница между «что думает студент» и «что говорит эксперт».",
+      "rememberThis": "Сначала определите, чья это мысль, потом проверяйте истинность.",
+      "durationSeconds": 80,
+      "exampleQuestionIds": [
+        "west-toefl-listen-art-fresco-q3",
+        "west-toefl-listen-bio-mycorrhiza-q4"
+      ]
+    },
+    {
+      "id": "ml-west-sat_rw_multiple_choice",
+      "skill": "sat_rw_multiple_choice",
+      "topic": "SAT Reading & Writing",
+      "concept": "SAT R&W: вопросы по тексту и по правке",
+      "title": "SAT Reading & Writing: multiple choice",
+      "keyIdea": "Есть ровно один вариант, который подтверждается текстом целиком. Остальные либо частично верны, либо выходят за рамки.",
+      "formula": "свой ответ → проверка по строкам 1–2 предложения вокруг",
+      "example": "Вопрос про цель упоминания «urban heat island»: верный вариант — про последствия для здоровья, а не про историю термина.",
+      "trap": "Правдоподобное обобщение: звучит умно, но в тексте этого нет.",
+      "rememberThis": "Правильный ответ можно защитить цитатой. Если цитаты нет — вариант неверен.",
+      "durationSeconds": 90,
+      "exampleQuestionIds": [
+        "west-sat-rw-urban-trees-q1",
+        "west-sat-rw-urban-trees-q2"
+      ]
+    },
+    {
+      "id": "ml-west-sat_rw_true_false",
+      "skill": "sat_rw_true_false",
+      "topic": "SAT Reading & Writing",
+      "concept": "Утверждение по тексту",
+      "title": "SAT R&W: верно / неверно",
+      "keyIdea": "Логика та же, что в чтении: утверждение должно следовать из текста, а не из общего знания.",
+      "formula": "текст → утверждение → одна строка-доказательство",
+      "example": "«Все опрошенные пересели на велосипед» — если в тексте «most», утверждение неверно.",
+      "trap": "Квантор: «all», «always», «never» почти всегда делают утверждение ложным.",
+      "rememberThis": "Смотрите на слова-кванторы: all, most, some, only.",
+      "durationSeconds": 70,
+      "exampleQuestionIds": [
+        "west-sat-rw-commute-q4"
+      ]
+    },
+    {
+      "id": "ml-west-sat_math_multiple_choice",
+      "skill": "sat_math_multiple_choice",
+      "topic": "SAT Math",
+      "concept": "Алгебра и продвинутая математика",
+      "title": "SAT Math: multiple choice",
+      "keyIdea": "Сначала переведите условие в уравнение, потом считайте. Проверяйте ответ подстановкой в исходное условие.",
+      "formula": "условие → уравнение → решение → подстановка обратно",
+      "example": "Система из двух уравнений на 5x и 3y: подстановка найденной пары в оба уравнения ловит арифметическую ошибку за 20 секунд.",
+      "trap": "Ответ на промежуточный вопрос: нашли x, а спрашивают 2x + 1.",
+      "rememberThis": "Перечитайте последнюю строку вопроса перед выбором варианта.",
+      "durationSeconds": 90,
+      "exampleQuestionIds": [
+        "west-sat-math-algebra-q5",
+        "west-sat-math-algebra-q6"
+      ]
+    }
+  ]
+}

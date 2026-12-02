@@ -75,21 +75,43 @@ def test_no_attempts_is_a_distinct_band_not_a_failing_score():
 def test_readiness_is_exam_weighted_not_a_flat_average():
     """Right answers only in a low-weight module stay a low readiness.
 
-    ``Functions`` is worth 48% of the paper (``content.EXAM_SHARES``); answering
-    it perfectly with nothing else touched lands at 48.0/100, not 100.
+    ``Functions`` is worth 24 of the 48 official questions, i.e. 50% of the paper
+    (``content.EXAM_SHARES``, counted in ``content/exam-blueprint.json``);
+    answering it perfectly with nothing else touched lands at 50.0/100, not 100.
     """
     bank = ContentBank(_payloads())
     result = readiness([_correct(bank, "p2", 1000)], bank)
-    assert result["score"] == 48.0
-    assert result["coverage"] == 0.48
+    assert result["score"] == 50.0
+    assert result["coverage"] == 0.5
     assert result["band"] == "developing"
     # Heaviest module first, so a caller can explain the number.
     assert result["topics"][0]["topic"] == "Functions"
-    assert result["topics"][0]["examShareLabel"] == "48%"
+    assert result["topics"][0]["examShareLabel"] == "50%"
     # The practised module appears weak-free (strong), the untouched ones are unknown.
     untouched = {row["topic"]: row for row in result["topics"] if not row["practised"]}
     assert untouched["Geometry and Algebra"]["status"] == "unknown"
     assert untouched["Geometry and Algebra"]["score"] == 0.0
+
+
+def test_exam_shares_are_counted_from_the_official_paper_not_from_our_mocks():
+    """Доли модулей — счёт по официальным вариантам, а не по нашему же банку.
+
+    The old table described our own 48-question mocks (23 of them Functions), so
+    every "~N % of the exam" label was a description of our content pretending to
+    be a fact about the exam. The blueprint file is now the single source.
+    """
+    from csca_engine.content import EXAM_SHARES, exam_blueprint
+
+    blueprint = exam_blueprint()
+    modules = blueprint["modules"]
+    total = blueprint["totalQuestions"]
+    assert total == 48  # the official paper, per the 2025 syllabus
+    assert sum(modules.values()) == total
+    assert set(modules) == set(EXAM_SHARES)
+    for topic, count in modules.items():
+        assert EXAM_SHARES[topic] == round(count / total, 4)
+    assert EXAM_SHARES["Functions"] == 0.5
+    assert EXAM_SHARES["Probability and Statistics"] == 0.0208
 
 
 def test_perfect_coverage_across_every_module_is_ready():
@@ -162,7 +184,7 @@ def test_progress_summary_is_a_compact_read_only_view():
     assert summary["answered"] == len(session.attempts) == 1
     assert summary["daysLeft"] == 60
     assert summary["targetScore"] == 75
-    assert summary["readiness"]["score"] == 48.0
+    assert summary["readiness"]["score"] == 50.0
     assert {
         "mastery",
         "weakTopics",

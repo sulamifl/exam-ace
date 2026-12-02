@@ -11,3 +11,11 @@ fpdf2>=2.8
 
 # OpenMAIC: статический ffmpeg для монтажа и постера клипа (app/openmaic_export.py).
 imageio-ffmpeg>=0.5
+
+# Произношение (GOP) — отдельный sidecar `pronunciation/service.py`, не веб-сервер:
+# torch/transformers тянут сотни мегабайт, поэтому они не нужны для запуска платформы.
+# Установка sidecar: pip install torch transformers numpy; плюс системный espeak-ng
+# и ffmpeg. Без них `/api/pronunciation` честно отвечает `not_configured`.
+# torch>=2.2
+# transformers>=4.40
+# numpy>=1.26

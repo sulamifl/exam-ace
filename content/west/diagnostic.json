@@ -1,0 +1,1029 @@
+{
+  "id": "west-diagnostic",
+  "title": "Диагностика западного трека",
+  "description": "Срез по IELTS, TOEFL и SAT: показывает, какой экзамен и какая секция проседают сильнее всего.",
+  "subject": "english",
+  "totalScore": 100,
+  "questionCount": 36,
+  "instructions": "Отвечайте подряд, без подготовки. Пропуск считается ошибкой — так видно реальный уровень.",
+  "sections": [
+    {
+      "topic": "IELTS Listening",
+      "questions": 6
+    },
+    {
+      "topic": "IELTS Reading",
+      "questions": 6
+    },
+    {
+      "topic": "SAT Math",
+      "questions": 6
+    },
+    {
+      "topic": "SAT Reading & Writing",
+      "questions": 6
+    },
+    {
+      "topic": "TOEFL Listening",
+      "questions": 6
+    },
+    {
+      "topic": "TOEFL Reading",
+      "questions": 6
+    }
+  ],
+  "questions": [
+    {
+      "id": "west-ielts-listen-booking-q1",
+      "subject": "english",
+      "topic": "IELTS Listening",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "ielts_listening_multiple_choice",
+      "concept": "Section 1: Booking a Weekend Course",
+      "questionPattern": "multiple_choice",
+      "question": "Which group does the caller join?",
+      "context": "Расшифровка аудио\n\nReceptionist: Good morning, Riverside Adult Education. How can I help?\n\nCaller: Hello. I'm calling about the weekend photography course. Is there still space?\n\nReceptionist: There is, but only in the afternoon group. The morning group filled last week. The afternoon group runs from two until five on Saturdays.\n\nCaller: That's fine. And what's the fee?\n\nReceptionist: The course fee is one hundred and forty pounds, and that includes the darkroom materials. There's no charge for the equipment, but you'll need to bring your own camera — or you can hire one from us for fifteen pounds for the whole course.\n\nCaller: I'll bring mine. Do I need any previous experience?\n\nReceptionist: None at all. The first two weeks are about exposure and composition, and after that people work at their own level. If you've never used a manual camera, that's honestly the more common situation.\n\nCaller: Good. Can I pay on the day?\n\nReceptionist: You can, but we ask for a deposit of thirty pounds to hold the place, and the balance on the first morning. Deposit is non-refundable if you cancel within seven days.\n\nCaller: Understood. Could you hold a place for me until Friday?\n\nReceptionist: I can hold it for forty-eight hours. So I'd need to hear from you by Thursday morning.\n\nCaller: That works. One last thing — is there parking?\n\nReceptionist: There's a small car park behind the building, but it's shared with the theatre, so on Saturdays it's often full by midday. The bus stops directly outside.",
+      "setId": "ielts-listen-booking",
+      "options": [
+        "The morning group",
+        "The afternoon group",
+        "The evening group",
+        "Both groups"
+      ],
+      "correctAnswer": "The afternoon group",
+      "explanation": "Утренняя группа заполнена; «only in the afternoon group» — звонящий записывается в дневную.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_listening",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-listen-booking-q4",
+      "subject": "english",
+      "topic": "IELTS Listening",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "medium",
+      "skill": "ielts_listening_true_false_not_given",
+      "concept": "Section 1: Booking a Weekend Course",
+      "questionPattern": "true_false_not_given",
+      "question": "Previous experience with a manual camera is required for the course.",
+      "context": "Расшифровка аудио\n\nReceptionist: Good morning, Riverside Adult Education. How can I help?\n\nCaller: Hello. I'm calling about the weekend photography course. Is there still space?\n\nReceptionist: There is, but only in the afternoon group. The morning group filled last week. The afternoon group runs from two until five on Saturdays.\n\nCaller: That's fine. And what's the fee?\n\nReceptionist: The course fee is one hundred and forty pounds, and that includes the darkroom materials. There's no charge for the equipment, but you'll need to bring your own camera — or you can hire one from us for fifteen pounds for the whole course.\n\nCaller: I'll bring mine. Do I need any previous experience?\n\nReceptionist: None at all. The first two weeks are about exposure and composition, and after that people work at their own level. If you've never used a manual camera, that's honestly the more common situation.\n\nCaller: Good. Can I pay on the day?\n\nReceptionist: You can, but we ask for a deposit of thirty pounds to hold the place, and the balance on the first morning. Deposit is non-refundable if you cancel within seven days.\n\nCaller: Understood. Could you hold a place for me until Friday?\n\nReceptionist: I can hold it for forty-eight hours. So I'd need to hear from you by Thursday morning.\n\nCaller: That works. One last thing — is there parking?\n\nReceptionist: There's a small car park behind the building, but it's shared with the theatre, so on Saturdays it's often full by midday. The bus stops directly outside.",
+      "setId": "ielts-listen-booking",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "«None at all… If you've never used a manual camera, that's honestly the more common situation.»",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_listening",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-listen-booking-q6",
+      "subject": "english",
+      "topic": "IELTS Listening",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "ielts_listening_multiple_choice",
+      "concept": "Section 1: Booking a Weekend Course",
+      "questionPattern": "multiple_choice",
+      "question": "Why does the receptionist recommend the bus?",
+      "context": "Расшифровка аудио\n\nReceptionist: Good morning, Riverside Adult Education. How can I help?\n\nCaller: Hello. I'm calling about the weekend photography course. Is there still space?\n\nReceptionist: There is, but only in the afternoon group. The morning group filled last week. The afternoon group runs from two until five on Saturdays.\n\nCaller: That's fine. And what's the fee?\n\nReceptionist: The course fee is one hundred and forty pounds, and that includes the darkroom materials. There's no charge for the equipment, but you'll need to bring your own camera — or you can hire one from us for fifteen pounds for the whole course.\n\nCaller: I'll bring mine. Do I need any previous experience?\n\nReceptionist: None at all. The first two weeks are about exposure and composition, and after that people work at their own level. If you've never used a manual camera, that's honestly the more common situation.\n\nCaller: Good. Can I pay on the day?\n\nReceptionist: You can, but we ask for a deposit of thirty pounds to hold the place, and the balance on the first morning. Deposit is non-refundable if you cancel within seven days.\n\nCaller: Understood. Could you hold a place for me until Friday?\n\nReceptionist: I can hold it for forty-eight hours. So I'd need to hear from you by Thursday morning.\n\nCaller: That works. One last thing — is there parking?\n\nReceptionist: There's a small car park behind the building, but it's shared with the theatre, so on Saturdays it's often full by midday. The bus stops directly outside.",
+      "setId": "ielts-listen-booking",
+      "options": [
+        "The car park is expensive",
+        "The car park is shared with the theatre and often full by midday",
+        "There is no parking at all",
+        "Buses are free for students"
+      ],
+      "correctAnswer": "The car park is shared with the theatre and often full by midday",
+      "explanation": "«it's shared with the theatre, so on Saturdays it's often full by midday».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_listening",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-listen-library-tour-q2",
+      "subject": "english",
+      "topic": "IELTS Listening",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "easy",
+      "skill": "ielts_listening_true_false_not_given",
+      "concept": "Section 2: A Monologue about Library Services",
+      "questionPattern": "true_false_not_given",
+      "question": "Reference shelves can be borrowed overnight.",
+      "context": "Расшифровка аудио\n\nLibrarian: Welcome to the Hallworth Library. I'll take five minutes to explain how the building works, because students lose a surprising amount of time here in the first term.\n\nThe ground floor is the borrowing collection. Everything here can be taken out, with the exception of the reference shelves at the back, which stay in the building. If you need something that we don't hold, the interlibrary loan desk is on this floor too, next to the returns bin.\n\nThe first floor is silent study. No phones, no conversation, no food. I want to be clear that this is enforced — the desk staff will ask you to leave if you take a call. The second floor is group study, and you can book a room for up to two hours at a time. Bookings open at eight in the morning and they go quickly in the exam period.\n\nThe third floor houses the special collections. You can't browse it. You request an item in advance, and you'll be given a slot to consult it in a supervised reading room. Bring photographic identification; without it you'll be turned away, and that rule has no exceptions.\n\nOne practical note about fines. The overdue charge is twenty pence per day per item, capped at ten pounds. But the cap resets each term, so an item borrowed in September and returned in December will hit the cap more than once. If you receive a fine notice you believe is wrong, don't pay it at the machine — come to the desk and we'll look at the record.",
+      "setId": "ielts-listen-library-tour",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "«with the exception of the reference shelves at the back, which stay in the building».",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_listening",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-listen-library-tour-q1",
+      "subject": "english",
+      "topic": "IELTS Listening",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "ielts_listening_multiple_choice",
+      "concept": "Section 2: A Monologue about Library Services",
+      "questionPattern": "multiple_choice",
+      "question": "What is on the ground floor?",
+      "context": "Расшифровка аудио\n\nLibrarian: Welcome to the Hallworth Library. I'll take five minutes to explain how the building works, because students lose a surprising amount of time here in the first term.\n\nThe ground floor is the borrowing collection. Everything here can be taken out, with the exception of the reference shelves at the back, which stay in the building. If you need something that we don't hold, the interlibrary loan desk is on this floor too, next to the returns bin.\n\nThe first floor is silent study. No phones, no conversation, no food. I want to be clear that this is enforced — the desk staff will ask you to leave if you take a call. The second floor is group study, and you can book a room for up to two hours at a time. Bookings open at eight in the morning and they go quickly in the exam period.\n\nThe third floor houses the special collections. You can't browse it. You request an item in advance, and you'll be given a slot to consult it in a supervised reading room. Bring photographic identification; without it you'll be turned away, and that rule has no exceptions.\n\nOne practical note about fines. The overdue charge is twenty pence per day per item, capped at ten pounds. But the cap resets each term, so an item borrowed in September and returned in December will hit the cap more than once. If you receive a fine notice you believe is wrong, don't pay it at the machine — come to the desk and we'll look at the record.",
+      "setId": "ielts-listen-library-tour",
+      "options": [
+        "Silent study space",
+        "The borrowing collection and the interlibrary loan desk",
+        "Special collections",
+        "Group study rooms"
+      ],
+      "correctAnswer": "The borrowing collection and the interlibrary loan desk",
+      "explanation": "«The ground floor is the borrowing collection… the interlibrary loan desk is on this floor too».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_listening",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-listen-tutorial-q4",
+      "subject": "english",
+      "topic": "IELTS Listening",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "medium",
+      "skill": "ielts_listening_true_false_not_given",
+      "concept": "Section 3: A Tutorial about a Research Proposal",
+      "questionPattern": "true_false_not_given",
+      "question": "The supervisor advises keeping a few interviews for the end of the study.",
+      "context": "Расшифровка аудио\n\nSupervisor: Let's look at your proposal. My main worry is the question, not the topic. \"How do young people use social media?\" is not a research question; it's a field.\n\nStudent: I thought narrowing it to one platform would help. I've picked a video-sharing app and I want to look at how people decide what to post.\n\nSupervisor: Better. But \"how people decide\" is still hard to observe. What would you actually measure?\n\nStudent: I was thinking of interviews. Maybe twelve people, aged eighteen to twenty-two.\n\nSupervisor: Twelve interviews will give you a lot of talk and not much comparison. Have you considered a diary study? Ask people to record, for a week, each time they drafted a post and then abandoned it. That gives you the decision moment, and it gives you something countable.\n\nStudent: That would be more work for participants. Would enough people agree?\n\nSupervisor: Some will drop out — plan for that. If you recruit twenty and expect fifteen to finish, you'll still have more usable material than twelve interviews. And keep three or four interviews for the end, to check your interpretation against what participants say they were doing.\n\nSupervisor: One more thing. Your timetable says you'll analyse the data in the same week you collect it. Don't. Diaries generate more text than students expect, and transcription is slower than you think. Give yourself a fortnight after the last diary comes in.\n\nStudent: Should I include a pilot?\n\nSupervisor: Yes, and make it small: three participants, one week. The pilot is not for data. It's to find out whether your instructions are clear. They usually aren't.",
+      "setId": "ielts-listen-tutorial",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "True",
+      "explanation": "«keep three or four interviews for the end, to check your interpretation».",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_listening",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q1",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Подбор заголовков",
+      "difficulty": "easy",
+      "skill": "ielts_reading_matching_headings",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "matching_headings",
+      "question": "Which heading best fits the second paragraph?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "How taxation and smuggling created mass demand",
+        "The botany of the tea plant",
+        "The end of the clipper races",
+        "Tea as currency in China"
+      ],
+      "correctAnswer": "How taxation and smuggling created mass demand",
+      "explanation": "Второй абзац целиком о создании спроса: налог, контрабанда, снижение пошлины в 1784 году.",
+      "commonMistake": "Цепляться за совпавшее слово в первом предложении вместо главной мысли всего абзаца.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 100,
+      "tags": [
+        "ielts_reading",
+        "matching_headings"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q1",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "What do the zooxanthellae provide to the coral polyp?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "Limestone for building the reef structure",
+        "Shelter and protection from predators",
+        "Photosynthesis products, which supply most of the polyp's energy",
+        "Nutrients drawn from the surrounding water"
+      ],
+      "correctAnswer": "Photosynthesis products, which supply most of the polyp's energy",
+      "explanation": "«The algae photosynthesise and pass most of what they produce to the polyp» — именно продукты фотосинтеза дают полипу энергию.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q3",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "easy",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "true_false_not_given",
+      "question": "A bleached coral is always dead.",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "В тексте прямо сказано: «A bleached coral is not dead, and it can recover». Утверждение ложно.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-ielts-read-tea-q2",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Подбор заголовков",
+      "difficulty": "easy",
+      "skill": "ielts_reading_matching_headings",
+      "concept": "Passage 2: Tea and the Making of a Global Commodity",
+      "questionPattern": "matching_headings",
+      "question": "Which heading best fits the fourth paragraph?",
+      "context": "Tea and the Making of a Global Commodity\n\nFor most of its long history tea was a regional product. It was consumed in south-west China, pressed into bricks, sometimes used as currency in exchange for horses. The transformation of a local leaf into a global commodity depended on three things that had little to do with the plant itself: a demand that could be created, a supply that could be controlled, and a vehicle that could move both.\n\nThe demand was created in Britain, and it was created slowly. In the seventeenth century tea was an expensive novelty sold in coffee houses, taxed heavily and treated with suspicion by commentators who considered it an indulgence. What changed the economics was not persuasion but smuggling. So much tea entered the country illegally that the government, facing a collapse in revenue, cut the duty dramatically in 1784. The price fell, consumption climbed, and the habit became national within a generation.\n\nThe supply was a problem of botany and espionage. China controlled production and prohibited the export of seeds and skilled workers. The British response was to send a botanist, Robert Fortune, into the interior in disguise, and to establish plantations in territories where the climate was suitable — first in the Himalayan foothills, later in Ceylon and Assam at scale. Once production existed outside China, the commodity could be priced by the buyer rather than by the producer.\n\nThe vehicle was the clipper, and then the steamship. Speed mattered because tea deteriorates in the hold, and because the first shipments of a season commanded a premium. The clipper races of the 1860s were commercially meaningful, not merely sporting. When the Suez Canal opened in 1869 and steamers took over the route, the races ended within a decade. Speed had become routine, and the premium disappeared.\n\nThe story is often told as an illustration of free trade. It is a poor one. Every stage — the tax cut that created mass demand, the plantations established through access obtained by disguise, the canal that shortened the route — was the product of state action or state-granted privilege. What the tea trade demonstrates is not that markets emerge spontaneously, but how thoroughly they can be constructed.",
+      "setId": "ielts-read-tea",
+      "options": [
+        "The role of the state in creating demand",
+        "Why speed mattered and how it stopped mattering",
+        "The establishment of plantations in Assam",
+        "Criticism of tea as an indulgence"
+      ],
+      "correctAnswer": "Why speed mattered and how it stopped mattering",
+      "explanation": "Четвёртый абзац — о скорости: клиперы, премия за первый урожай, затем пароходы и исчезновение премии.",
+      "commonMistake": "Цепляться за совпавшее слово в первом предложении вместо главной мысли всего абзаца.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 100,
+      "tags": [
+        "ielts_reading",
+        "matching_headings"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q2",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "ielts_reading_multiple_choice",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "multiple_choice",
+      "question": "According to the passage, what triggers the expulsion of algae?",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "A drop in water temperature",
+        "Sustained warming of one or two degrees above the summer maximum",
+        "Increased sediment in the water",
+        "The absence of herbivorous fish"
+      ],
+      "correctAnswer": "Sustained warming of one or two degrees above the summer maximum",
+      "explanation": "«When water warms by one or two degrees above the summer maximum and stays there for several weeks» — это триггер.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "ielts_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-ielts-read-coral-q4",
+      "subject": "english",
+      "topic": "IELTS Reading",
+      "subtopic": "Верно / неверно / нет в тексте",
+      "difficulty": "easy",
+      "skill": "ielts_reading_true_false_not_given",
+      "concept": "Passage 1: Coral Bleaching and the Symbiosis Trade-off",
+      "questionPattern": "true_false_not_given",
+      "question": "The passage states that bleaching always leads to the death of the colony within two weeks.",
+      "context": "Coral Bleaching and the Symbiosis Trade-off\n\nA reef looks like a single organism and is in fact an arrangement. The coral animal, a polyp, builds a limestone cup and inside its tissues houses single-celled algae called zooxanthellae. The algae photosynthesise and pass most of what they produce to the polyp; in return they receive shelter and nutrients from the polyp's waste. This partnership is the reason tropical reefs exist in waters that are otherwise too poor to support such dense life.\n\nThe arrangement is, however, temperature-sensitive. When water warms by one or two degrees above the summer maximum and stays there for several weeks, the algae begin to produce damaging forms of oxygen. The polyp responds by expelling them. Since the algae supply both the coral's colour and the bulk of its energy, the colony turns white and begins to starve. This is bleaching. A bleached coral is not dead, and it can recover if the temperature falls and algae return within a few weeks. Prolonged bleaching, though, is usually fatal.\n\nThe standard explanation treats bleaching as a failure of the partnership. Recent work suggests something more uncomfortable: the expulsion may be a form of damage control. Once the algae become harmful, a polyp that keeps them suffers cellular injury. Expelling them buys time, at the cost of energy. On this reading, bleaching is a gamble — the coral trades certain short-term damage for a chance of recovery, and the wager is lost when conditions do not improve.\n\nHeat is not the only stressor, and this matters for how reefs are managed. Sediment runoff from cleared land smothers polyps and blocks light. Overfishing removes the herbivores that control algae on the reef surface, so the algae that compete with coral for space are released from grazing. Nutrient pollution from agriculture favours those same competitors. A reef that is already strained by these pressures has less margin when a heat event arrives, which is why two reefs experiencing the same temperature anomaly can fare very differently.\n\nThe practical consequence is that local management is not irrelevant just because the climate is warming. Reducing runoff, protecting herbivore populations and controlling nutrient discharge do not lower ocean temperature, but they raise the threshold at which a heat wave becomes a mortality event. That is a modest claim and an unpopular one, because it implies that the work available to a coastal community is genuinely worth doing even though the largest driver lies outside its control.",
+      "setId": "ielts-read-coral",
+      "options": [
+        "True",
+        "False",
+        "Not Given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "Сказано обратное: восстановление возможно за несколько недель, если температура упадёт. Срок «две недели» как гарантия смерти не заявлен.",
+      "commonMistake": "Ставить False там, где текст просто молчит. Not Given — это отсутствие утверждения, а не его опровержение.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 80,
+      "tags": [
+        "ielts_reading",
+        "true_false_not_given"
+      ]
+    },
+    {
+      "id": "west-sat-math-algebra-q5",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 1: Algebra",
+      "questionPattern": "multiple_choice",
+      "question": "Line ℓ is given by 4x − 2y = 9. What is the slope of a line perpendicular to ℓ?",
+      "context": "",
+      "setId": "sat-math-algebra",
+      "options": [
+        "−2",
+        "−1/2",
+        "1/2",
+        "2"
+      ],
+      "correctAnswer": "−1/2",
+      "explanation": "4x − 2y = 9 → y = 2x − 4.5, наклон ℓ равен 2. Перпендикулярный наклон — это −1/2.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-algebra-q6",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 1: Algebra",
+      "questionPattern": "multiple_choice",
+      "question": "Which inequality is equivalent to 5 − 2x ≥ 13?",
+      "context": "",
+      "setId": "sat-math-algebra",
+      "options": [
+        "x ≥ −4",
+        "x ≤ −4",
+        "x ≥ 4",
+        "x ≤ 4"
+      ],
+      "correctAnswer": "x ≤ −4",
+      "explanation": "5 − 2x ≥ 13 → −2x ≥ 8. При делении на −2 знак меняется: x ≤ −4.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-advanced-q4",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 2: Advanced Math",
+      "questionPattern": "multiple_choice",
+      "question": "What are the solutions of x² + 2x − 8 = 0?",
+      "context": "",
+      "setId": "sat-math-advanced",
+      "options": [
+        "x = −4 and x = 2",
+        "x = 4 and x = −2",
+        "x = −8 and x = 1",
+        "x = 8 and x = −1"
+      ],
+      "correctAnswer": "x = −4 and x = 2",
+      "explanation": "(x + 4)(x − 2) = 0 → x = −4 или x = 2.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-advanced-q5",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 2: Advanced Math",
+      "questionPattern": "multiple_choice",
+      "question": "For x ≠ 3, which expression is equivalent to (x² − 9) / (x − 3)?",
+      "context": "",
+      "setId": "sat-math-advanced",
+      "options": [
+        "x − 3",
+        "x + 3",
+        "x² + 3",
+        "3x"
+      ],
+      "correctAnswer": "x + 3",
+      "explanation": "Числитель раскладывается как (x − 3)(x + 3); после сокращения остаётся x + 3.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-advanced-q6",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 2: Advanced Math",
+      "questionPattern": "multiple_choice",
+      "question": "The equation x² + kx + 9 = 0 has exactly one real solution. Which of the following could be the value of k?",
+      "context": "",
+      "setId": "sat-math-advanced",
+      "options": [
+        "0",
+        "3",
+        "6",
+        "9"
+      ],
+      "correctAnswer": "6",
+      "explanation": "Ровно одно решение при дискриминанте 0: k² − 36 = 0 → k = ±6. Из вариантов подходит 6.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-math-data-q5",
+      "subject": "english",
+      "topic": "SAT Math",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_math_multiple_choice",
+      "concept": "Domain 3: Problem-Solving and Data Analysis",
+      "questionPattern": "multiple_choice",
+      "question": "A bag contains 5 red, 3 blue and 2 green marbles. One marble is drawn at random. What is the probability that it is NOT red?",
+      "context": "",
+      "setId": "sat-math-data",
+      "options": [
+        "1/5",
+        "1/2",
+        "3/10",
+        "2/5"
+      ],
+      "correctAnswer": "1/2",
+      "explanation": "Некрасных 3 + 2 = 5 из 10, вероятность 5/10 = 1/2. (Или 1 − 5/10.)",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_math",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q1",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice completes the text with the most logical and precise word or phrase?",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "eliminate",
+        "measurably reduce",
+        "redistribute",
+        "conceal"
+      ],
+      "correctAnswer": "measurably reduce",
+      "explanation": "Контекст говорит, что эффект одного дерева невелик, но в масштабе района он заметен. «Measurably reduce» точно передаёт частичное, но измеримое снижение нагрузки. «Eliminate» слишком сильно, «redistribute» и «conceal» не подходят по смыслу.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-commute-q4",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Верно / неверно",
+      "difficulty": "medium",
+      "skill": "sat_rw_true_false",
+      "concept": "Module 3: Command of Evidence (Quantitative)",
+      "questionPattern": "true_false",
+      "question": "In every district, the share of commuters using rail after the line opened was smaller than the fall in car share.",
+      "context": "A transport authority surveyed how residents of four districts travelled to work before and after a new light-rail line opened. Researchers hypothesised that the line would reduce car commuting most in the district with the highest pre-existing car share.",
+      "setId": "sat-rw-commute",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correctAnswer": "False",
+      "explanation": "Утверждение неверно. В районе B падение автомобильной доли — 5 п.п., а рельсовая доля — 9%, то есть рельс больше падения. (Для сравнения: в A 21 п.п. против 18%.)",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "sat_rw",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q2",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice best describes the function of the underlined sentence «A street tree that is removed … for decades» in the passage?",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "It provides a specific illustration of a general claim about replacement costs",
+        "It concedes that road-widening projects are usually necessary",
+        "It introduces a counterargument to the main claim",
+        "It defines a technical term used earlier in the passage"
+      ],
+      "correctAnswer": "It provides a specific illustration of a general claim about replacement costs",
+      "explanation": "Предложение конкретизирует общий тезис «дерево надо оценивать как инфраструктуру»: приводит пример, показывающий цену утраты.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q3",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice completes the text so that it conforms to the conventions of Standard English? «Municipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer ______ — by the service it provides.»",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "is assessed",
+        "are assessed",
+        "assesses",
+        "assessing"
+      ],
+      "correctAnswer": "is assessed",
+      "explanation": "Подлежащее сравнения — «a tree» (единственное число), поэтому «the way a pipe or a transformer is assessed».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q4",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "Which choice completes the text with the most logical transition? «Neither effect is dramatic at the scale of a single tree. ______, multiplied across a district, the two together can measurably reduce the load on storm drains.»",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "Nevertheless",
+        "For example",
+        "In addition",
+        "Similarly"
+      ],
+      "correctAnswer": "Nevertheless",
+      "explanation": "Между предложениями противопоставление: по отдельности эффект мал, но в масштабе района — значим. Нужен уступительный переход «Nevertheless».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-sat-rw-urban-trees-q5",
+      "subject": "english",
+      "topic": "SAT Reading & Writing",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "hard",
+      "skill": "sat_rw_multiple_choice",
+      "concept": "Module 1: Words in Context & Sentence Boundaries",
+      "questionPattern": "multiple_choice",
+      "question": "The passage most strongly suggests that the author views the description of trees as infrastructure as",
+      "context": "City trees are often described as infrastructure, and the description is more than a metaphor. A mature street tree intercepts rainfall before it reaches the pavement, and it cools the air immediately around it through evaporation from its leaves. Neither effect is dramatic at the scale of a single tree. Multiplied across a district, however, the two together can ______ the load on storm drains and on the electricity grid during a heat wave.\n\nMunicipal foresters therefore argue that a tree should be assessed the way a pipe or a transformer is assessed — by the service it provides and the cost of replacing it. The comparison has a practical consequence. A street tree that is removed for a road-widening project is rarely replaced at the same size, and the services it supplied do not return for decades.",
+      "setId": "sat-rw-urban-trees",
+      "options": [
+        "rhetorically useful but factually unsupported",
+        "literally accurate in the sense that trees provide measurable services",
+        "an exaggeration that foresters have been forced to defend",
+        "a claim that applies only to newly planted trees"
+      ],
+      "correctAnswer": "literally accurate in the sense that trees provide measurable services",
+      "explanation": "Автор прямо говорит: «the description is more than a metaphor», и далее объясняет, какие измеримые услуги оказывает дерево.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "sat_rw",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-listen-art-fresco-q1",
+      "subject": "english",
+      "topic": "TOEFL Listening",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_listening_multiple_choice",
+      "concept": "Lecture: Fresco and the Economics of Wall Painting",
+      "questionPattern": "multiple_choice",
+      "question": "What is the main purpose of the lecture?",
+      "context": "Расшифровка аудио\n\nProfessor: Today I want to talk about fresco, and I want to start with a question that sounds almost too practical for an art history class: why did so many governments and churches in the Italian Renaissance pay enormous sums for a technique that was, from an engineering standpoint, a nightmare?\n\nLet me describe what fresco actually involves. The painter works on wet lime plaster. Pigment is applied to plaster that has not yet carbonated, and as the lime sets, the pigment becomes part of the wall itself. That is the great advantage: the image is not a layer sitting on a surface. It cannot peel the way paint on canvas can, and it does not fade the way organic dyes do. Five hundred years later we can still read these walls.\n\nNow the disadvantage. Once the plaster is dry, the pigment is locked in. You cannot correct a mistake. You cannot scrape off a bad arm and try again tomorrow. So the painter had to plan the entire surface in advance, and had to work only on the area he could finish before the plaster set — a patch called a giornata, literally a day's work. If you look closely at a large fresco, you can find the seams between giornate, because each patch carbonates slightly differently.\n\nThis changes how we should read these images. When we see a composition that looks effortless, we are seeing the end of a process that was ruthless about time. The painter's assistants mixed lime, prepared the intonaco — the final smooth layer — and the master painted at speed. There are documented cases of painters who laid in an entire figure in a single session, because they had no choice.\n\nAnd that brings me to the economics. Because fresco is permanent and because it is architectural, a fresco is very hard to sell. You cannot take it to a patron in another city. So fresco became a signal. A family that commissioned a chapel in fresco was announcing that it intended to stay — that its money was in this city, in this building, for generations. A panel painting can travel; a wall cannot. The medium itself was a statement about permanence.\n\nThere is one more consequence I want you to notice. Because the technique is fast and unforgiving, it pushed painters toward large, simple, legible forms. You can see this even in artists who were famous for delicacy in other media. So when a historian says that a wall painting looks monumental, part of that monumentality is not a style at all. It is a material constraint showing through.",
+      "setId": "toefl-listen-art-fresco",
+      "options": [
+        "To explain a technique and show how its limitations shaped the art made with it",
+        "To argue that fresco is technically superior to oil painting",
+        "To describe the training of Renaissance apprentices in detail",
+        "To compare the prices of frescoes and panel paintings"
+      ],
+      "correctAnswer": "To explain a technique and show how its limitations shaped the art made with it",
+      "explanation": "Лектор сначала объясняет технику, затем дважды возвращается к тому, как ограничения материала меняли результат — композицию, темп работы и даже смысл заказа.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_listening",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-listen-art-fresco-q3",
+      "subject": "english",
+      "topic": "TOEFL Listening",
+      "subtopic": "Верно / неверно",
+      "difficulty": "medium",
+      "skill": "toefl_listening_true_false",
+      "concept": "Lecture: Fresco and the Economics of Wall Painting",
+      "questionPattern": "true_false",
+      "question": "According to the lecture, mistakes in fresco can be corrected after the plaster dries.",
+      "context": "Расшифровка аудио\n\nProfessor: Today I want to talk about fresco, and I want to start with a question that sounds almost too practical for an art history class: why did so many governments and churches in the Italian Renaissance pay enormous sums for a technique that was, from an engineering standpoint, a nightmare?\n\nLet me describe what fresco actually involves. The painter works on wet lime plaster. Pigment is applied to plaster that has not yet carbonated, and as the lime sets, the pigment becomes part of the wall itself. That is the great advantage: the image is not a layer sitting on a surface. It cannot peel the way paint on canvas can, and it does not fade the way organic dyes do. Five hundred years later we can still read these walls.\n\nNow the disadvantage. Once the plaster is dry, the pigment is locked in. You cannot correct a mistake. You cannot scrape off a bad arm and try again tomorrow. So the painter had to plan the entire surface in advance, and had to work only on the area he could finish before the plaster set — a patch called a giornata, literally a day's work. If you look closely at a large fresco, you can find the seams between giornate, because each patch carbonates slightly differently.\n\nThis changes how we should read these images. When we see a composition that looks effortless, we are seeing the end of a process that was ruthless about time. The painter's assistants mixed lime, prepared the intonaco — the final smooth layer — and the master painted at speed. There are documented cases of painters who laid in an entire figure in a single session, because they had no choice.\n\nAnd that brings me to the economics. Because fresco is permanent and because it is architectural, a fresco is very hard to sell. You cannot take it to a patron in another city. So fresco became a signal. A family that commissioned a chapel in fresco was announcing that it intended to stay — that its money was in this city, in this building, for generations. A panel painting can travel; a wall cannot. The medium itself was a statement about permanence.\n\nThere is one more consequence I want you to notice. Because the technique is fast and unforgiving, it pushed painters toward large, simple, legible forms. You can see this even in artists who were famous for delicacy in other media. So when a historian says that a wall painting looks monumental, part of that monumentality is not a style at all. It is a material constraint showing through.",
+      "setId": "toefl-listen-art-fresco",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correctAnswer": "False",
+      "explanation": "Прямо сказано: «Once the plaster is dry, the pigment is locked in. You cannot correct a mistake».",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_listening",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-listen-art-fresco-q2",
+      "subject": "english",
+      "topic": "TOEFL Listening",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_listening_multiple_choice",
+      "concept": "Lecture: Fresco and the Economics of Wall Painting",
+      "questionPattern": "multiple_choice",
+      "question": "Why does the professor mention giornata?",
+      "context": "Расшифровка аудио\n\nProfessor: Today I want to talk about fresco, and I want to start with a question that sounds almost too practical for an art history class: why did so many governments and churches in the Italian Renaissance pay enormous sums for a technique that was, from an engineering standpoint, a nightmare?\n\nLet me describe what fresco actually involves. The painter works on wet lime plaster. Pigment is applied to plaster that has not yet carbonated, and as the lime sets, the pigment becomes part of the wall itself. That is the great advantage: the image is not a layer sitting on a surface. It cannot peel the way paint on canvas can, and it does not fade the way organic dyes do. Five hundred years later we can still read these walls.\n\nNow the disadvantage. Once the plaster is dry, the pigment is locked in. You cannot correct a mistake. You cannot scrape off a bad arm and try again tomorrow. So the painter had to plan the entire surface in advance, and had to work only on the area he could finish before the plaster set — a patch called a giornata, literally a day's work. If you look closely at a large fresco, you can find the seams between giornate, because each patch carbonates slightly differently.\n\nThis changes how we should read these images. When we see a composition that looks effortless, we are seeing the end of a process that was ruthless about time. The painter's assistants mixed lime, prepared the intonaco — the final smooth layer — and the master painted at speed. There are documented cases of painters who laid in an entire figure in a single session, because they had no choice.\n\nAnd that brings me to the economics. Because fresco is permanent and because it is architectural, a fresco is very hard to sell. You cannot take it to a patron in another city. So fresco became a signal. A family that commissioned a chapel in fresco was announcing that it intended to stay — that its money was in this city, in this building, for generations. A panel painting can travel; a wall cannot. The medium itself was a statement about permanence.\n\nThere is one more consequence I want you to notice. Because the technique is fast and unforgiving, it pushed painters toward large, simple, legible forms. You can see this even in artists who were famous for delicacy in other media. So when a historian says that a wall painting looks monumental, part of that monumentality is not a style at all. It is a material constraint showing through.",
+      "setId": "toefl-listen-art-fresco",
+      "options": [
+        "To give an example of a pigment used in fresco",
+        "To explain a unit of work caused by the drying of plaster",
+        "To identify a school of Renaissance painters",
+        "To show how much assistants were paid"
+      ],
+      "correctAnswer": "To explain a unit of work caused by the drying of plaster",
+      "explanation": "Giornata — участок, который художник успевал закончить за один день, пока штукатурка не схватилась. Это единица работы, навязанная материалом.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_listening",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-listen-bio-mycorrhiza-q4",
+      "subject": "english",
+      "topic": "TOEFL Listening",
+      "subtopic": "Верно / неверно",
+      "difficulty": "medium",
+      "skill": "toefl_listening_true_false",
+      "concept": "Lecture: Mycorrhizal Networks and the Forest as a Market",
+      "questionPattern": "true_false",
+      "question": "The professor says that tracing whether carbon travelled through fungal threads or came from decomposing soil is methodologically easy.",
+      "context": "Расшифровка аудио\n\nProfessor: Last week we talked about competition between trees. Today I want to complicate that picture, because if you look below the leaf litter, the story changes.\n\nMost forest trees on Earth form a partnership with fungi. The fungus threads — hyphae — grow into and around the roots, and they extend the effective surface area of the root system by an enormous factor. In exchange for sugars the tree makes in photosynthesis, the fungus delivers water and, critically, phosphorus and nitrogen in forms the roots can absorb. This is a mycorrhizal association, and it is not a rare curiosity. It is the default condition for most trees.\n\nThe question that has driven the last twenty years of research is whether these fungal threads connect different trees to each other. They do. A single fungus can colonise the roots of several trees, and different fungi can fuse, so you get a network — often called a common mycorrhizal network. Through that network, carbon can move from one plant to another.\n\nNow, here is where the field becomes careful, and I want you to be careful too. Early press coverage described this as trees feeding their children, and described old trees as mothers. That framing sold books, but the experiments behind it are harder to interpret than the metaphors suggest. In many studies, carbon that appears in a seedling may have come through the network, or it may have come from soil organic matter that the fungus decomposed. Separating the two pathways is technically difficult, and some of the most-cited results have been queried on exactly this point.\n\nWhat is on firmer ground is the idea of exchange as a market. Fungi are not charities. A fungus trades nutrients for carbon, and it will allocate its threads toward the roots that pay best. Where phosphorus is scarce, a tree that supplies more sugar gets more phosphorus. This is not altruism; it is a bargaining relationship, and it is shaped by the fact that both partners can walk away — a tree can reduce its investment in a fungus that delivers little, and a fungus can favour a generous host.\n\nSo the practical lesson is this: the forest is not only a set of competing stems above ground. It is also a set of negotiated supply lines below ground. That does not mean the forest is a cooperative village. It means that our accounting was incomplete. And when we plan a reforestation project, ignoring what happens in the soil is one reason so many plantings fail.",
+      "setId": "toefl-listen-bio-mycorrhiza",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correctAnswer": "False",
+      "explanation": "Сказано обратное: «Separating the two pathways is technically difficult».",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_listening",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-listen-art-fresco-q4",
+      "subject": "english",
+      "topic": "TOEFL Listening",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "medium",
+      "skill": "toefl_listening_multiple_choice",
+      "concept": "Lecture: Fresco and the Economics of Wall Painting",
+      "questionPattern": "multiple_choice",
+      "question": "Why does the professor say that fresco functioned as a signal?",
+      "context": "Расшифровка аудио\n\nProfessor: Today I want to talk about fresco, and I want to start with a question that sounds almost too practical for an art history class: why did so many governments and churches in the Italian Renaissance pay enormous sums for a technique that was, from an engineering standpoint, a nightmare?\n\nLet me describe what fresco actually involves. The painter works on wet lime plaster. Pigment is applied to plaster that has not yet carbonated, and as the lime sets, the pigment becomes part of the wall itself. That is the great advantage: the image is not a layer sitting on a surface. It cannot peel the way paint on canvas can, and it does not fade the way organic dyes do. Five hundred years later we can still read these walls.\n\nNow the disadvantage. Once the plaster is dry, the pigment is locked in. You cannot correct a mistake. You cannot scrape off a bad arm and try again tomorrow. So the painter had to plan the entire surface in advance, and had to work only on the area he could finish before the plaster set — a patch called a giornata, literally a day's work. If you look closely at a large fresco, you can find the seams between giornate, because each patch carbonates slightly differently.\n\nThis changes how we should read these images. When we see a composition that looks effortless, we are seeing the end of a process that was ruthless about time. The painter's assistants mixed lime, prepared the intonaco — the final smooth layer — and the master painted at speed. There are documented cases of painters who laid in an entire figure in a single session, because they had no choice.\n\nAnd that brings me to the economics. Because fresco is permanent and because it is architectural, a fresco is very hard to sell. You cannot take it to a patron in another city. So fresco became a signal. A family that commissioned a chapel in fresco was announcing that it intended to stay — that its money was in this city, in this building, for generations. A panel painting can travel; a wall cannot. The medium itself was a statement about permanence.\n\nThere is one more consequence I want you to notice. Because the technique is fast and unforgiving, it pushed painters toward large, simple, legible forms. You can see this even in artists who were famous for delicacy in other media. So when a historian says that a wall painting looks monumental, part of that monumentality is not a style at all. It is a material constraint showing through.",
+      "setId": "toefl-listen-art-fresco",
+      "options": [
+        "Because the pigments were imported from distant markets",
+        "Because only churches could legally commission it",
+        "Because a wall painting cannot be moved, so it advertised a family's long-term commitment to a place",
+        "Because the technique required the approval of a guild"
+      ],
+      "correctAnswer": "Because a wall painting cannot be moved, so it advertised a family's long-term commitment to a place",
+      "explanation": "Фреска непереносима, поэтому заказчик заявлял: деньги останутся здесь, в этом городе, на поколения.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_listening",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-listen-conv-library-q4",
+      "subject": "english",
+      "topic": "TOEFL Listening",
+      "subtopic": "Верно / неверно",
+      "difficulty": "medium",
+      "skill": "toefl_listening_true_false",
+      "concept": "Conversation: Interlibrary Loan and a Deadline",
+      "questionPattern": "true_false",
+      "question": "The licence allows the student to keep a permanent download of the PDF.",
+      "context": "Расшифровка аудио\n\nStudent: Hi, I'm hoping you can help me. I requested a book through interlibrary loan about three weeks ago and I still haven't received a notification.\n\nLibrarian: Let me look it up. What's the title?\n\nStudent: It's a monograph on nineteenth-century water management. It's not a popular book — I doubt anyone else has ever asked for it.\n\nLibrarian: Ah, here it is. The request went out on the fourth. The lending library confirmed on the seventh, so it should have shipped. Sometimes the item sits in their outgoing mail for a while. But I also see a note here — it says the holding library is doing a shelf audit this month, which can add a week or two.\n\nStudent: That's a problem. My seminar paper is due in twelve days and I need chapter four. Is there any way to speed it up?\n\nLibrarian: Two things. First, I can submit an expedited request, but I should be honest with you: expediting changes the routing, not the lending library's schedule. It helps maybe half the time.\n\nStudent: And the second?\n\nLibrarian: The second is more reliable. The volume is from a university press and it's been digitised in a collection we subscribe to. Let me check whether we have that collection. — Yes. The chapter you need is available as a PDF through our portal. You'll have to read it in the browser or print it; the licence doesn't allow a permanent download.\n\nStudent: That solves it. Should I cancel the interlibrary loan?\n\nLibrarian: I wouldn't. If it arrives, you'll have the physical book, which is easier to annotate, and there's no cost to you. Just don't plan around it.\n\nStudent: Fair enough. And the PDF — can I access it from home?\n\nLibrarian: You'll need to sign in with your campus credentials, so yes, from anywhere. If the portal logs you out, clear your browser cache first; that's the usual culprit.",
+      "setId": "toefl-listen-conv-library",
+      "options": [
+        "True",
+        "False"
+      ],
+      "correctAnswer": "False",
+      "explanation": "Сказано: «the licence doesn't allow a permanent download» — только чтение в браузере или печать.",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_listening",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q1",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "According to paragraph 1, what change in horse remains suggests a shift from hunting to herding?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "Bones became more robust and teeth showed bit wear.",
+        "Bones became smaller and more numerous.",
+        "Horses began to be buried with their owners.",
+        "Horse teeth became longer and more curved."
+      ],
+      "correctAnswer": "Bones became more robust and teeth showed bit wear.",
+      "explanation": "Первый абзац прямо перечисляет «more robust» кости, следы удил на зубах и узкое генетическое разнообразие.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q5",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Верно / неверно",
+      "difficulty": "medium",
+      "skill": "toefl_reading_true_false",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "true_false",
+      "question": "The passage states that horses digest cellulose more efficiently than cattle.",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "True",
+        "False",
+        "Not given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "«Horses cannot digest cellulose as efficiently as cattle or sheep» — утверждение противоположно тексту.",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_reading",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q2",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "Why does the author mention wheeled vehicles in paragraph 2?",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "To show that riding developed before the chariot appeared.",
+        "To argue that wheels were invented in the steppe.",
+        "To explain why riding replaced transport by cart.",
+        "To date the earliest horse burials accurately."
+      ],
+      "correctAnswer": "To show that riding developed before the chariot appeared.",
+      "explanation": "Автор подчёркивает: «Riding … did not wait for the invention of the chariot; it preceded it».",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q4",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Верно / неверно",
+      "difficulty": "easy",
+      "skill": "toefl_reading_true_false",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "true_false",
+      "question": "According to paragraph 3, counterillumination requires constant adjustment to ambient light.",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "True",
+        "False",
+        "Not given"
+      ],
+      "correctAnswer": "True",
+      "explanation": "«The animal must measure ambient light and adjust its output continuously as it moves».",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_reading",
+        "true_false"
+      ]
+    },
+    {
+      "id": "west-toefl-read-horse-q3",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Выбор одного варианта",
+      "difficulty": "easy",
+      "skill": "toefl_reading_multiple_choice",
+      "concept": "The Domestication of the Horse and the Steppe Economy",
+      "questionPattern": "multiple_choice",
+      "question": "The word “peculiar” in paragraph 3 is closest in meaning to:",
+      "context": "The Domestication of the Horse and the Steppe Economy\n\nFor most of human history, the horse was prey rather than partner. Bands of hunter-gatherers in the Eurasian steppe pursued wild horses for meat and hide, and the animals that survived were those most wary of people. Then, roughly five thousand years ago, a population of horses in the western steppe began to change in ways that archaeology can measure: their bones became more robust, their teeth showed wear consistent with the bit, and their genetic diversity narrowed sharply. Something had shifted from hunting to herding, and the consequences would reshape trade, warfare and agriculture across two continents.\n\nThe earliest direct evidence of riding is indirect but persuasive. A horse's skeleton from a site in what is now Kazakhstan shows a pattern of stress on the vertebrae and the lower legs that is difficult to explain except by regular riding. Human burials from the same period contain bridle fittings made of antler and bone, and a few individuals show skeletal changes in the pelvis and thighs associated with a lifetime in the saddle. What is striking is how early these traces appear relative to the appearance of wheeled vehicles. Riding, in other words, did not wait for the invention of the chariot; it preceded it, and it may have made pastoral movement across enormous distances practical centuries before any wheel rolled.\n\nThe economic logic of horse herding is peculiar. Horses cannot digest cellulose as efficiently as cattle or sheep, so they require better pasture and more of it. They also cannot be milked as heavily or as predictably. Yet horses offer something no other domestic animal of the steppe could match: speed. A rider can cover sixty to eighty kilometres in a day and arrive with the capacity to move again the next morning. That capacity turned the steppe from a barrier into a corridor. Herders who could reach distant pastures, markets and allies in days rather than weeks gained an advantage that no amount of additional livestock could offset.\n\nLinguistic evidence adds a further layer. Words reconstructed for the Proto-Indo-European vocabulary include terms for the horse, the bridle, the reins and the wagon, and the reconstructed forms suggest that these technologies were already bundled together when the language began to spread. Some scholars argue that mounted mobility explains the rapid diffusion of Indo-European languages more convincingly than a slow expansion of farmers. Others caution that the chronology is too loose to support a strong claim, and that a shared vocabulary of transport may reflect trade rather than migration.\n\nWhat remains contested is the timing of what might be called true domestication. A population that is managed but still largely wild is not the same as a herd bred for docility and strength. The genetic record suggests that the lineage that ultimately spread across the world originated in the lower Volga region and expanded only in the third millennium BCE, well after the first evidence of riding. In this reading, riding may have been invented and lost more than once, with the decisive and durable domestication arriving late. The horse, on this account, was not tamed in a single act of ingenuity but assembled gradually: first as a source of food, then as a mount, and only finally as the engine of an entire way of life.",
+      "setId": "toefl-read-horse",
+      "options": [
+        "unusual",
+        "efficient",
+        "profitable",
+        "temporary"
+      ],
+      "correctAnswer": "unusual",
+      "explanation": "Далее автор объясняет, что экономика коневодства не похожа на экономику разведения других животных, — то есть она необычна.",
+      "commonMistake": "Выбирать вариант, где слова совпадают с текстом, а смысл — нет: совпадение лексики не равно совпадению утверждения.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 85,
+      "tags": [
+        "toefl_reading",
+        "multiple_choice"
+      ]
+    },
+    {
+      "id": "west-toefl-read-biolum-q9",
+      "subject": "english",
+      "topic": "TOEFL Reading",
+      "subtopic": "Верно / неверно",
+      "difficulty": "hard",
+      "skill": "toefl_reading_true_false",
+      "concept": "Bioluminescence and the Ecology of the Deep Sea",
+      "questionPattern": "true_false",
+      "question": "The passage states that bioluminescence evolved only once in a single lineage.",
+      "context": "Bioluminescence and the Ecology of the Deep Sea\n\nBelow roughly two hundred metres, sunlight fades to nothing. Yet the deep ocean is not dark in the way a cellar is dark. It is full of light that living organisms produce themselves. Estimates based on trawl surveys and submersible observations suggest that the great majority of animals in the open water column can emit light, and that bioluminescence has evolved independently dozens of times across unrelated groups. The chemistry is remarkably consistent: a light-emitting molecule, luciferin, is oxidised by an enzyme, luciferase, releasing energy as photons. What varies is the purpose.\n\nThe most common function is defensive. A shrimp that releases a cloud of glowing fluid can blind a predator long enough to escape, in the same way that ink confuses a fish. Other animals use light as a decoy: some deep-sea squid eject luminous particles while jetting away in the opposite direction. Still others rely on counterillumination. An animal that swims at a depth where faint downwelling light still exists is silhouetted from below against the brighter surface. By producing light on its underside that matches the intensity of the background, it erases its own shadow and becomes nearly invisible to predators hunting upward.\n\nCounterillumination is a demanding trick. The animal must measure ambient light and adjust its output continuously as it moves. Some species have evolved elaborate light organs with filters and reflectors that shape the emission, and at least one squid hosts symbiotic bacteria that supply the glow. Because the match must be close, researchers have used this behaviour as evidence that deep-sea animals can perceive the direction and intensity of light far more precisely than was once assumed.\n\nLight is also used to find food. A predator may dangle a luminous lure in front of a waiting mouth, a strategy familiar from the anglerfish but widespread among dragonfish and viperfish as well. Some species produce a beam of red light, a wavelength that most deep-sea animals cannot see, and use it as a searchlight to illuminate prey without revealing their own position. This is a striking example of a private communication channel: the signal is visible to the sender and to a few species with the necessary receptors, but invisible to most of the community.\n\nFinally, light serves reproduction. In the mesopelagic zone, where individuals are sparse and encounters are rare, flashing patterns can advertise species, sex and readiness to mate. Because different species flash at different rhythms, the display also functions as a barrier against hybridisation. The result is a communication system that operates in a medium where visual signals would otherwise be impossible, and it exists at a scale that human observers rarely appreciate: a single sweep of a submersible's lights can reveal thousands of small flashes that were invisible a moment before.",
+      "setId": "toefl-read-biolum",
+      "options": [
+        "True",
+        "False",
+        "Not given"
+      ],
+      "correctAnswer": "False",
+      "explanation": "«…bioluminescence has evolved independently dozens of times across unrelated groups».",
+      "commonMistake": "Смешивать «не сказано» с «неверно»: если текст не утверждает обратного, вариант не становится ложным.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 70,
+      "tags": [
+        "toefl_reading",
+        "true_false"
+      ]
+    }
+  ]
+}

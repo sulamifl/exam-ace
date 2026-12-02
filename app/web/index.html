@@ -158,6 +158,67 @@
     background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
     border-color: rgba(79, 70, 229, 0.3);
   }
+  /* The plan cards were painted with the dark palette only. In the light theme the
+     active card became a black slab and its explanation text (#C7D2FE on
+     rgba(99,102,241,.12)) fell to ~1.3:1 — the student could not read why the block
+     matters. The rules below restate the same roles for the light theme. */
+  [data-theme="light"] .task-card.task-active {
+    background: linear-gradient(180deg, #EEF2FF 0%, #F5F3FF 100%);
+    border-color: #6366F1;
+  }
+  [data-theme="light"] .task-card.task-done {
+    background: #F8FAFC;
+    border-color: #E2E8F0;
+  }
+  [data-theme="light"] .task-card.task-done .task-title {
+    color: #64748B;
+  }
+  [data-theme="light"] .task-num-badge {
+    color: #4338CA;
+    background: rgba(99, 102, 241, 0.14);
+  }
+  [data-theme="light"] .task-type-chip {
+    background: #F1F5F9;
+    color: #475569;
+    border-color: #CBD5E1;
+  }
+  [data-theme="light"] .task-reason-box {
+    background: #F1F5F9;
+    color: #334155;
+    border-left-color: #CBD5E1;
+  }
+  [data-theme="light"] .task-card.task-active .task-reason-box {
+    background: #FFFFFF;
+    color: #312E81;
+    border-left-color: var(--accent);
+  }
+  [data-theme="light"] .daily-plan-header .motivation-quote {
+    color: #3730A3;
+    background: rgba(99, 102, 241, 0.1);
+  }
+  /* Two buttons share one row, and the global button rule sets width:100%. The ghost
+     button inherited that width, so on a phone it ran past the card (420px against a
+     374px card at a 390px viewport) and was silently cut off by overflow-x:hidden. */
+  .syllabus-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .syllabus-card-actions > button {
+    margin-bottom: 0;
+  }
+  .syllabus-card-actions > button.primary {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .syllabus-card-actions > button.ghost {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 10px 14px;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+  }
   [data-theme="light"] .dash-activity-btn {
     background: #F8FAFC; border-color: #E2E8F0; color: #0F172A;
   }
@@ -256,10 +317,15 @@
     header .days { display: none !important; }
   }
 
+  /* The EduOS shell renders its own session box ("гость · Войти"). This product
+     signs people in through its own account layer, so the shell's box is a dead
+     control that only duplicates ours. Hide it; keep the product switcher. */
+  .euos-shell .euos-user { display: none !important; }
+
   /* Mobile bottom tab navigation */
   .mobile-nav {
     display: none;
-    position: fixed; bottom: 0; left: 0; right: 0; z-index: 35;
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
     background: rgba(11, 16, 32, 0.95);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -273,12 +339,30 @@
     body.has-mobile-nav {
       padding-bottom: 130px;
     }
+    /* The action bar is fixed at the bottom too (z-index 50). Without this it
+       covers the tab bar completely and a guest cannot leave the screen: every
+       tap lands on the footer button. Keep the bar above the tabs, not on them. */
+    body.has-mobile-nav .footer-actions {
+      bottom: calc(58px + env(safe-area-inset-bottom));
+    }
     #mainHeader .nav-links { display: none; }
+    /* On a phone the ecosystem bar plus this product's header give two logos,
+       two sign-in buttons and two nav rows above the fold. The product header
+       and the tab bar already cover navigation, so the shell stays desktop-only. */
+    header.euos-shell { display: none !important; }
   }
   .mobile-nav-btn {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; background: transparent; border: none; padding: 6px 10px; margin: 0;
-    font-size: 11px; font-weight: 500; color: var(--muted); cursor: pointer; width: auto;
+    gap: 3px; background: transparent; border: none; padding: 6px 4px; margin: 0;
+    font-size: 11px; font-weight: 500; color: var(--muted); cursor: pointer;
+    /* Seven tabs must share the phone width. With `width: auto` they summed to
+       416px inside a 390px bar, so "Аккаунт" sat 26px outside the screen and
+       "Вузы" was squeezed to 36px. Equal shares keep every tab on-screen. */
+    flex: 1 1 0; min-width: 0; width: auto; white-space: nowrap;
+  }
+  @media (max-width: 420px) {
+    .mobile-nav { padding-left: 4px; padding-right: 4px; }
+    .mobile-nav-btn { font-size: 10px; padding: 6px 2px; }
   }
   .mobile-nav-btn:hover { background: transparent; color: var(--ink); }
   .mobile-nav-btn.active { color: #818CF8; font-weight: 700; }
@@ -381,6 +465,11 @@
   .block.done { opacity: .55; }
   .block .meta { font-size: 13px; color: var(--muted); }
   .qtext { font-size: 18px; font-weight: 600; margin: 4px 0 14px; color: var(--ink); line-height: 1.45; }
+  /* Западный банк: без пассажа или расшифровки записи вопрос не решается,
+     а движок показывает по одному вопросу на экран. */
+  .context-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 4px 0 14px; }
+  .context-box summary { cursor: pointer; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .context-box .context-text { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; max-height: 340px; overflow-y: auto; }
   .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-top: 14px; margin-bottom: 6px; }
   .timer { font-variant-numeric: tabular-nums; font-weight: 700; color: #818CF8; }
   /* ТЗ §3: the solution reads as numbered moves that build on each other. */
@@ -629,6 +718,12 @@
   .option-btn.wrong .option-badge {
     background: var(--weak); color: #FFFFFF; border-color: var(--weak);
   }
+  /* Once the answer is checked every option is disabled, and the global
+     `button:disabled { opacity: 0.5 }` faded the very colours that carry the verdict:
+     the chosen wrong answer (#F87171 on #FEF2F2) fell to ~2:1 and the student could no
+     longer read which option failed. The verdict keeps full strength, the rest recedes. */
+  .option-btn.correct:disabled, .option-btn.wrong:disabled { opacity: 1; cursor: default; }
+  .option-btn:disabled:not(.correct):not(.wrong) { opacity: 0.6; cursor: default; }
 
   /* Landing Page Specific Styling */
   .landing-nav {
@@ -655,6 +750,44 @@
   .landing-nav .nav-actions { display: flex; align-items: center; gap: 8px; }
   @media (max-width: 768px) {
     .landing-nav .nav-links { display: none; }
+  }
+
+  /* Two tracks: Китай и Запад. Карточки равной ширины и равного веса —
+     направление не может выглядеть как «основное» и «дополнительное». */
+  .track-grid {
+    display: grid; grid-template-columns: 1fr; gap: 16px;
+  }
+  @media (min-width: 720px) {
+    .track-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .track-card {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 20px; border-radius: var(--radius-lg);
+    background: var(--card); border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+  .track-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .track-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .track-card-icon { font-size: 22px; line-height: 1; }
+  .track-card-title { font-size: 17px; font-weight: 800; color: var(--ink); margin: 0; letter-spacing: -0.015em; }
+  .track-card-tagline { font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.5; }
+  .track-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .track-chip {
+    font-size: 11.5px; font-weight: 700; letter-spacing: 0.02em;
+    padding: 4px 9px; border-radius: 999px;
+    background: rgba(99, 102, 241, 0.14); color: #C7D2FE;
+  }
+  [data-theme="light"] .track-chip { background: rgba(99, 102, 241, 0.1); color: #4338CA; }
+  .track-facts { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .track-flow { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .track-gap { font-size: 12.5px; color: var(--warning); }
+  .track-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+  .track-actions .dash-cta-btn {
+    width: auto; flex: 1 1 140px; margin: 0; padding: 10px 14px; font-size: 13.5px;
+  }
+  .track-actions .ghost {
+    width: auto; flex: 1 1 140px; margin: 0; padding: 10px 14px; font-size: 13.5px;
+    border: 1px solid var(--line);
   }
 
   /* Section 4.1 Hero Grid (Wide 2-column composition) */
@@ -839,6 +972,11 @@
   }
   @media (max-width: 768px) {
     .burger-btn { display: inline-flex; }
+    /* Inside the app the bottom tab bar already carries every destination, and the
+       header carries theme and language, so the burger opened a second identical
+       navigation over the first one. On the landing screen the tab bar is hidden and
+       the burger stays the only way in. */
+    body.has-mobile-nav .burger-btn { display: none; }
   }
 
   /* Mobile Drawer Overlay & Panel */
@@ -1051,9 +1189,11 @@
       <a class="nav-item" data-nav="landing" onclick="showLanding()">Home</a>
       <a class="nav-item" data-nav="home" onclick="loadHome()">Today's Plan</a>
       <a class="nav-item" data-nav="practice" onclick="showTopics()">Practice</a>
+      <a class="nav-item" data-nav="lessons" onclick="showLessons()">Lessons</a>
       <a class="nav-item" data-nav="mocks" onclick="showMocks()">Mock Tests</a>
       <a class="nav-item" data-nav="progress" onclick="showProgress()">Progress</a>
       <a class="nav-item" data-nav="roadmap" onclick="showRoadmap()">Roadmap</a>
+      <a class="nav-item" data-nav="admissions" onclick="showAdmissions()">Admissions</a>
       <a class="nav-item" data-nav="account" onclick="showAccount()">Account</a>
     </nav>
   </div>
@@ -1097,7 +1237,11 @@
     <span class="mobile-nav-icon">📊</span>
     <span>Progress</span>
   </button>
-  <button class="mobile-nav-btn" data-nav="account" onclick="showAccount()">
+  <button class="mobile-nav-btn" data-nav="admissions" onclick="showAdmissions()" style="padding:6px 4px;">
+    <span class="mobile-nav-icon">🎓</span>
+    <span>Unis</span>
+  </button>
+  <button class="mobile-nav-btn" data-nav="account" onclick="showAccount()" style="padding:6px 4px;">
     <span class="mobile-nav-icon">👤</span>
     <span>Account</span>
   </button>
@@ -1129,12 +1273,23 @@
 <script>
 const app = document.getElementById('app');
 const actions = document.getElementById('actions');
+// The diagnostic is fixed by the bank: /api/diagnostic returns exactly this many
+// questions. Landing, the gate banner and the mock cards all quote it from here so
+// the product never promises one length and delivers another. Число приходит из
+// /api/state: у треков разные банки (48 CSCA против 36 западных), и зашитая
+// константа врала бы на одном из них.
+function diagnosticQuestions() {
+  const known = state.content && state.content.diagnosticQuestions;
+  return Number.isFinite(known) && known > 0 ? known : 48;
+}
+const DIAGNOSTIC_QUESTIONS = 48;
 const headerMeta = document.getElementById('headerMeta');
 const netBanner = document.getElementById('net-banner');
 const netText = document.getElementById('net-text');
 const netRetry = document.getElementById('net-retry');
 
 const state = {
+  content: null,
   diagnostic: null,
   answers: [],
   cursor: 0,
@@ -1146,12 +1301,20 @@ const state = {
   mockSave: null,
   retry: null,
   topics: [],
+  // Микроуроки трека: грузятся один раз и сбрасываются при смене направления.
+  lessons: null,
   session: null,
   guest: false,
   accountId: null,
   account: null,
   profile: null,
   notice: '',
+  // Выбранное направление подготовки. Хранится рядом с языком и темой: путь
+  // «Китай / Запад» — это выбор человека, а не сессионная случайность.
+  track: 'china',
+  tracks: null,
+  // Роадмап до 2030 года — это 183 недели; рисуем ближайшие, остальные по просьбе.
+  roadmapExpanded: false,
 };
 
 /* ------------------------------------------------------------- i18n system */
@@ -1208,6 +1371,19 @@ async function loadRuData() {
 
 // Initial language preference
 state.lang = localStorage.getItem('csca_lang') || 'ru';
+state.track = localStorage.getItem('csca_track') || 'china';
+// Направление можно передать ссылкой: без этого партнёрская ссылка на западный
+// трек всегда открывала трек Китай, потому что выбор жил только в localStorage.
+try {
+  const wantedTrack = new URLSearchParams(location.search).get('track');
+  if (wantedTrack === 'west' || wantedTrack === 'china') {
+    state.track = wantedTrack;
+    localStorage.setItem('csca_track', wantedTrack);
+  }
+} catch (e) {}
+// Cookie ставится сразу: сервер выбирает банк вопросов по нему, и первый же
+// запрос обязан попасть в трек, который человек видит на экране.
+rememberTrack(state.track);
 state.currentView = 'landing';
 
 const I18N = {
@@ -1514,7 +1690,8 @@ function tPlanBlockReason(kind, defaultReason, block = null) {
   if (kind === 'topic_focus') {
     const topicRu = block && block.topic ? tTopic(block.topic) : 'Функции';
     const minutes = block && block.minutes ? block.minutes : 8;
-    return `Ключевая тема экзамена (~48% заданий). Рекомендуем уделить ей ${minutes} мин перед более легкими темами.`;
+    const share = examSharePhrase((block && block.topic) || 'Functions', true);
+    return `${topicRu} — ${share}. Рекомендуем уделить ей ${minutes} мин перед более легкими темами.`;
   }
   if (kind === 'targeted_practice') {
     return 'Сначала слабые навыки, затем самые весомые темы экзамена и новые задачи, которые вы еще не встречали.';
@@ -1548,7 +1725,14 @@ function tIntensity(intensity, isRu = (state.lang === 'ru')) {
 function tStatusTarget(target, isRu = (state.lang === 'ru')) {
   if (!isRu || !target) return target;
   if (target.includes('Developing')) return target.replace('Reach Developing', 'Достигнуть базового уровня').replace('Developing', 'Базовый уровень');
-  if (target.includes('Strong')) return target.replace('Reach Strong', 'Достигнуть высокого уровня').replace('Maintain Strong', 'Закрепить высокий уровень');
+  if (target.includes('Reach Strong')) return target.replace('Reach Strong', 'Достигнуть высокого уровня');
+  if (target.includes('Maintain Strong')) return target.replace('Maintain Strong', 'Закрепить высокий уровень');
+  if (target.includes('Strong')) return target.replace('Strong', 'высокий уровень');
+  // Строки для статуса "unknown" не переводились и уезжали английским текстом
+  // в 10 из 13 недель роадмапа: цель недели читалась как "Collect a first
+  // reliable signal" посреди русского экрана.
+  if (target.includes('Collect a first reliable signal')) return 'Собрать первый надёжный сигнал';
+  if (target.includes('Keep it strong with light review')) return 'Держать уровень лёгким повторением';
   return target;
 }
 
@@ -1586,8 +1770,8 @@ function tTrendHeadline(trend, isRu = (state.lang === 'ru')) {
   if (!trend.points || !trend.points.length) {
     return 'Ответов пока нет — график динамики начнется с вашего первого задания.';
   }
-  if (trend.points.length < 2) {
-    return `Пока решено только ${trend.points[0].answered} заданий — еще немного практики, и появится график.`;
+  if (trend.points.length < 3) {
+    return `Пока решено только ${trend.points[0].answered} ${ruPlural(trend.points[0].answered, 'задание', 'задания', 'заданий')} — еще немного практики, и появится график.`;
   }
   const span = trend.points.reduce((acc, p) => acc + p.answered, 0);
   const pts = Math.abs(Math.round((trend.delta || 0) * 100));
@@ -1606,7 +1790,171 @@ function tRoadmapRationale(data, isRu = (state.lang === 'ru')) {
   const topRow = (data.topicPlan && data.topicPlan[0]) ? data.topicPlan[0] : null;
   const wTopic = topRow ? tTopic(topRow.topic) : 'Функции';
   const hTopic = tTopic('Functions');
-  return `${data.daysLeft} дн. до экзамена при ${data.dailyMinutes} мин/день. Недели распределяются по весу на экзамене (${hTopic} занимает ~48% экзамена), а затем по удаленности от цели; тема «${wTopic}» требует наибольшего внимания сейчас.`;
+  const hShare = examSharePhrase('Functions', true);
+  return `${data.daysLeft} дн. до экзамена при ${data.dailyMinutes} мин/день. Недели распределяются по весу на экзамене (${hTopic} — ${hShare}), а затем по удаленности от цели; тема «${wTopic}» требует наибольшего внимания сейчас.`;
+}
+
+// Russian needs three forms. "2 заданий", "1 ошибок", "2 ответов" read like machine
+// output, so every count followed by a noun goes through this helper.
+function ruPlural(count, one, few, many) {
+  const n = Math.abs(Number(count) || 0) % 100;
+  const last = n % 10;
+  if (n > 10 && n < 20) return many;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+}
+
+// Half the screen printed the raw ISO string ("2030-01-15") while every other date in
+// the product is localised, so the same exam read as a database field on one card and as
+// "15 янв. 2030 г." on the next. One formatter keeps them consistent.
+function formatExamDate(value) {
+  if (!value) return '';
+  const raw = String(value);
+  const parts = raw.slice(0, 10).split('-');
+  if (parts.length !== 3) return raw;
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (Number.isNaN(d.getTime())) return raw;
+  return d.toLocaleDateString(state.lang === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/* ------------------------------------------------------------- two tracks */
+// Китай и Запад — не пункт меню, а выбранный путь: он меняет экзамены, каталог
+// вузов и точку входа в практику. Механика одна (план, разбор ошибок, пробный,
+// приёмка), поэтому трек описывает не «раздел», а набор данных для неё.
+function trackKey() {
+  return state.track === 'west' ? 'west' : 'china';
+}
+
+function trackData(key) {
+  const wanted = key || trackKey();
+  return (state.tracks || []).filter((item) => item.key === wanted)[0] || null;
+}
+
+function trackName(key) {
+  const data = trackData(key);
+  if (data) return data.name;
+  const wantsWest = (key || trackKey()) === 'west';
+  if (wantsWest) return state.lang === 'ru' ? 'Запад' : 'West';
+  return state.lang === 'ru' ? 'Китай' : 'China';
+}
+
+async function loadTracks() {
+  if (state.tracks && state.tracks.length) return state.tracks;
+  try {
+    const data = await api(`/api/tracks?lang=${state.lang === 'ru' ? 'ru' : 'en'}`);
+    state.tracks = data.tracks || [];
+  } catch (error) {
+    // Трек — навигация, а не данные: без сети экран обязан остаться рабочим,
+    // поэтому пустой список, а не падение лендинга.
+    state.tracks = [];
+  }
+  return state.tracks;
+}
+
+function trackSummaryLine(key) {
+  const isRu = state.lang === 'ru';
+  const data = trackData(key);
+  if (!data) return '';
+  const parts = [(data.exams || []).map((exam) => exam.label).join(' · ')];
+  const questions = (data.practice && data.practice.questions) || 0;
+  if (questions) {
+    parts.push(isRu
+      ? `${questions} ${ruPlural(questions, 'задание', 'задания', 'заданий')} с проверкой`
+      : `${questions} graded tasks`);
+  }
+  const unis = (data.admissions && data.admissions.universities) || 0;
+  if (unis) {
+    parts.push(isRu ? `${unis} ${ruPlural(unis, 'вуз', 'вуза', 'вузов')}` : `${unis} universities`);
+  }
+  return parts.filter(Boolean).join(' · ');
+}
+
+function commitTrack(key) {
+  const next = key === 'west' ? 'west' : 'china';
+  state.track = next;
+  // Уроки у треков разные: кэш чужого направления показывал бы IELTS-студенту
+  // CSCA-математику.
+  state.lessons = null;
+  try { localStorage.setItem('csca_track', next); } catch (e) {}
+  rememberTrack(next);
+  return next;
+}
+
+/* Трек уходит и в cookie, и в каждый API-запрос. Cookie — чтобы сервер выбрал
+   банк вопросов ещё до первого ответа клиента, query — чтобы переключение
+   применялось сразу, даже если cookie заблокированы. */
+function rememberTrack(key) {
+  try { document.cookie = `csca_track=${key === 'west' ? 'west' : 'china'}; path=/; max-age=31536000; samesite=lax`; } catch (e) {}
+}
+
+function setTrack(key) {
+  const next = commitTrack(key);
+  if (state.currentView === 'admissions') return showAdmissions();
+  if (state.currentView === 'home') return loadHome();
+  return showLanding();
+}
+
+function startTrack(key) {
+  const next = commitTrack(key);
+  if (state.account || state.guest) return loadHome();
+  // У Запада теперь свой банк (IELTS / TOEFL / SAT), поэтому старт трека — та же
+  // практика, что и у Китая, только с первой темой этого направления.
+  const first = ((state.content && state.content.topics) || [])[0];
+  if (next === 'west') return startFreePracticeLanding(first || 'IELTS Reading');
+  return startFreePracticeLanding('Sets and Inequalities');
+}
+
+function openTrackAdmissions(key) {
+  commitTrack(key);
+  return showAdmissions();
+}
+
+function trackCardBlock() {
+  const isRu = state.lang === 'ru';
+  const rows = state.tracks || [];
+  if (!rows.length) return '';
+  return html`<div class="track-grid">
+    ${rows.map((item) => {
+      const active = item.key === trackKey();
+      const gaps = item.gaps || [];
+      return html`<div class="track-card${active ? ' active' : ''}">
+        <div class="track-card-head">
+          <span class="track-card-icon">${item.icon || '•'}</span>
+          <h3 class="track-card-title">${escapeAttr(item.name)}</h3>
+          ${active ? `<span class="pill strong" style="font-size:11px; padding:2px 8px;">${isRu ? 'выбран' : 'selected'}</span>` : ''}
+        </div>
+        <p class="track-card-tagline">${escapeAttr(item.tagline || '')}</p>
+        <div class="track-chips">${(item.exams || []).map((exam) => `<span class="track-chip">${escapeAttr(exam.label)}</span>`).join('')}</div>
+        <div class="track-facts">${escapeAttr(trackSummaryLine(item.key))}</div>
+        <ul class="track-flow">${(item.flow || []).slice(0, 3).map((step) => `<li>${escapeAttr(step)}</li>`).join('')}</ul>
+        ${gaps.length ? `<div class="track-gap">${escapeAttr(gaps[0])}</div>` : ''}
+        <div class="track-actions">
+          <button type="button" class="dash-cta-btn" onclick="startTrack('${item.key}')">${isRu ? 'Учиться →' : 'Study →'}</button>
+          <button type="button" class="ghost" onclick="openTrackAdmissions('${item.key}')">${isRu ? 'Вузы' : 'Universities'}</button>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function trackSwitchBlock() {
+  const isRu = state.lang === 'ru';
+  const active = trackKey();
+  const rows = (state.tracks && state.tracks.length)
+    ? state.tracks
+    : [{ key: 'china', name: isRu ? 'Китай' : 'China', icon: '🇨🇳' },
+       { key: 'west', name: isRu ? 'Запад' : 'West', icon: '🌍' }];
+  return html`<div class="card" style="margin-bottom:16px;">
+    <div class="row" style="margin-bottom:8px;">
+      <b>${isRu ? 'Направление подготовки' : 'Preparation track'}</b>
+      <span class="muted" style="font-size:12.5px;">${isRu ? 'каталог и приёмка следуют за выбором' : 'catalogue and admissions follow the choice'}</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      ${rows.map((item) => `<button type="button" class="ghost" style="margin:0; padding:8px 14px; font-size:13.5px; width:auto; flex:1 1 140px; justify-content:center; border:1px solid ${item.key === active ? 'var(--accent)' : 'var(--line)'}; background:${item.key === active ? 'var(--accent-soft)' : 'transparent'}; color:${item.key === active ? 'var(--ink)' : 'var(--muted)'}; font-weight:${item.key === active ? 700 : 600};" onclick="setTrack('${item.key}')">${item.icon || ''} ${escapeAttr(item.name)}</button>`).join('')}
+    </div>
+    <div class="meta muted" style="margin-top:8px;">${escapeAttr(trackSummaryLine(active))}</div>
+  </div>`;
 }
 
 function updateNavLabels() {
@@ -1618,6 +1966,7 @@ function updateNavLabels() {
     mocks: isRu ? 'Пробные тесты' : 'Mock Tests',
     progress: isRu ? 'Прогресс' : 'Progress',
     roadmap: isRu ? 'Роадмап' : 'Roadmap',
+    admissions: isRu ? 'Приём в вузы' : 'Admissions',
     account: isRu ? 'Аккаунт' : 'Account',
   };
   document.querySelectorAll('#mainNav .nav-item').forEach(el => {
@@ -1630,6 +1979,9 @@ function updateNavLabels() {
     practice: isRu ? 'Практика' : 'Practice',
     mocks: isRu ? 'Тесты' : 'Mocks',
     progress: isRu ? 'Прогресс' : 'Progress',
+    // One destination had three names: "Admissions" in the desktop nav,
+    // "Unis" in the tab bar, "Приём в вузы" in the links.
+    admissions: isRu ? 'Вузы' : 'Unis',
     account: isRu ? 'Аккаунт' : 'Account',
   };
   document.querySelectorAll('#mobileNav .mobile-nav-btn').forEach(btn => {
@@ -1642,9 +1994,12 @@ function updateNavLabels() {
 function updateLangButtons() {
   const isRu = state.lang === 'ru';
   document.querySelectorAll('#headerLangText, #landingLangText, .lang-btn-text').forEach(el => {
+    // #FFFFFF on a white button in the light theme hid the active language:
+    // the button read "· RU" because "EN" was white on white. Inherit the
+    // button colour instead of hard-coding it.
     el.innerHTML = isRu
-      ? '<span style="opacity:0.5;">EN</span> · <b style="color:#FFFFFF;">RU</b>'
-      : '<b style="color:#FFFFFF;">EN</b> · <span style="opacity:0.5;">RU</span>';
+      ? '<span style="opacity:0.5;">EN</span> · <b>RU</b>'
+      : '<b>EN</b> · <span style="opacity:0.5;">RU</span>';
   });
   document.querySelectorAll('#headerLangBtn, .lang-toggle-btn').forEach(el => {
     el.title = isRu ? 'Переключить на английский (Switch to English)' : 'Switch to Russian (Переключить на русский)';
@@ -1718,6 +2073,11 @@ function refreshView() {
   else if (state.currentView === 'mockReview') showMockReview(state.lastMockReviewAttempt, state.lastMockReviewOnlyMistakes);
   else if (state.currentView === 'progress') showProgress();
   else if (state.currentView === 'roadmap') showRoadmap();
+  // Эти три экрана объявляли себя в state.currentView, но ветки не было — и
+  // смена языка выбрасывала со страницы приёма, из заявления и с итога мока.
+  else if (state.currentView === 'admissions') showAdmissions();
+  else if (state.currentView === 'mockResult') (state.lastMockResultData ? showMockResult(state.lastMockResultData) : showMocks());
+  else if (state.currentView === 'auth') showAuth(state.lastAuthMode || 'signup');
   else if (state.currentView === 'account') showAccount();
   else if (state.currentView === 'diagnostic') renderDiagnosticQuestion();
   else if (state.currentView === 'results') showResults(state.lastResults);
@@ -1796,8 +2156,11 @@ function updateDrawerContent() {
   if (langText) langText.innerHTML = isRu ? 'EN · <b style="color:#FFF">RU</b>' : '<b style="color:#FFF">EN</b> · RU';
 
   if (userInfo) {
-    const isLogged = Boolean(state.account || state.accountId);
-    const email = state.account ? state.account.email : (state.accountId || '');
+    // Only a real account is an account: `state.accountId` also carries the
+    // anonymous session id, and showing it to a guest prints a hash instead of
+    // a status (and claims they are signed in).
+    const isLogged = Boolean(state.account) && !state.guest;
+    const email = state.account ? state.account.email : '';
     userInfo.innerHTML = html`
       <div style="background:rgba(255,255,255,0.04); border:1px solid var(--line); border-radius:var(--radius); padding:12px; margin-bottom:14px;">
         <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
@@ -1807,7 +2170,7 @@ function updateDrawerContent() {
           </span>
         </div>
         <div style="font-size:13px; font-weight:600; color:var(--ink); word-break:break-all;">
-          ${isLogged ? email : (isRu ? 'Гостевой режим' : 'Guest mode')}
+          ${isLogged ? escapeHtml(email) : (isRu ? 'Гостевой режим — прогресс живёт в этом браузере' : 'Guest mode — progress lives in this browser')}
         </div>
       </div>
     `;
@@ -1815,26 +2178,36 @@ function updateDrawerContent() {
 
   if (list) {
     const current = state.currentView;
+    // Одна карта навигации: сначала ровно те же экраны, что в нижнем таббаре,
+    // ниже — остальные под заголовком «Ещё». Раньше таббар и drawer спорили,
+    // какой список правильный (7 против 10) на одном и том же экране.
+    const tabs = ['landing', 'home', 'practice', 'mocks', 'progress', 'admissions', 'account'];
     const items = [
       { key: 'landing', icon: '🏠', label: isRu ? 'Главная' : 'Home', fn: showLanding },
       { key: 'home', icon: '📅', label: isRu ? 'План на сегодня' : "Today's Plan", fn: loadHome },
       { key: 'practice', icon: '🎯', label: isRu ? 'Практика по темам' : 'Topic Practice', fn: showTopics },
       { key: 'mocks', icon: '📝', label: isRu ? 'Пробные экзамены' : 'Mock Tests', fn: showMocks },
+      { key: 'progress', icon: '📊', label: isRu ? 'Прогресс и аналитика' : 'Progress & Mastery', fn: showProgress },
+      { key: 'admissions', icon: '🎓', label: isRu ? 'Университеты' : 'Universities', fn: showAdmissions },
+      { key: 'account', icon: '👤', label: isRu ? 'Аккаунт' : 'Account', fn: showAccount },
+      { key: 'lessons', icon: '📚', label: isRu ? 'Микроуроки' : 'Micro-lessons', fn: showLessons },
       { key: 'diagnostic', icon: '⚡', label: isRu ? 'Диагностика' : 'Diagnostic', fn: startFreeDiagnosticLanding },
       { key: 'roadmap', icon: '🗺️', label: isRu ? 'Роадмап' : 'Roadmap', fn: showRoadmap },
-      { key: 'progress', icon: '📊', label: isRu ? 'Прогресс и аналитика' : 'Progress & Mastery', fn: showProgress },
-      { key: 'account', icon: '👤', label: isRu ? 'Аккаунт' : 'Account', fn: showAccount },
     ];
-    list.innerHTML = items.map(item => `
+    const row = item => `
       <div class="drawer-item ${current === item.key ? 'active' : ''}" onclick="closeDrawerAndNav(${item.fn.name})">
         <span class="drawer-item-icon">${item.icon}</span>
         <span>${item.label}</span>
-      </div>
-    `).join('');
+      </div>`;
+    const core = tabs.map(key => items.find(item => item.key === key)).filter(Boolean);
+    const extra = items.filter(item => !tabs.includes(item.key));
+    list.innerHTML = core.map(row).join('')
+      + `<div style="margin:12px 4px 6px; font-size:11px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted);">${isRu ? 'Ещё' : 'More'}</div>`
+      + extra.map(row).join('');
   }
 
   if (authContainer) {
-    const isLogged = Boolean(state.account || state.accountId);
+    const isLogged = Boolean(state.account) && !state.guest;
     authContainer.innerHTML = isLogged ? `
       <button type="button" class="ghost" style="width:100%; text-align:center; padding:10px; margin:0; border:1px solid var(--line-light); color:#F87171;" onclick="closeDrawerAndNav(doLogout)">
         ${isRu ? 'Выйти из системы' : 'Log out'}
@@ -1866,13 +2239,22 @@ function handleHeroPreviewPick(button, option) {
     btn.classList.remove('correct', 'wrong');
   });
   const isRu = state.lang === 'ru';
+  // Превью на лендинге тоже должно говорить языком трека: западному студенту
+  // подсовывать разбор CSCA-функции бессмысленно, у него IELTS/TOEFL/SAT.
+  const isWest = trackKey() === 'west';
+  const okText = isWest
+    ? (isRu ? 'Здесь «carried» значит «приняли»: комитет сопротивлялся, но предложение всё же провели.' : 'Here “carried” means “approved”: the committee was reluctant, but the proposal went through.')
+    : (isRu ? 'Подкоренное выражение требует 9 − x² ≥ 0, поэтому −3 ≤ x ≤ 3. Знаменатель запрещает x = −2, поэтому −2 исключается: [−3, −2) ∪ (−2, 3].' : 'The square root needs 9 − x² ≥ 0, so −3 ≤ x ≤ 3. The denominator forbids x = −2, so −2 is removed: [−3, −2) ∪ (−2, 3].');
+  const trapText = isWest
+    ? (isRu ? 'Ловушка: взять буквальное «перевезли». В академическом тексте <i>carry a proposal</i> значит «утвердить». Верно: <b>B (approved)</b>. В Exam Ace после ошибки открывается микроурок и задача-близнец на тот же навык.' : 'The trap is the literal “transported”. In academic prose <i>carry a proposal</i> means “approve”. Correct: <b>B (approved)</b>. Exam Ace unlocks a micro-lesson and a twin question on the same skill.')
+    : (isRu ? 'Типичная ловушка: учесть только 9 − x² ≥ 0 и забыть про знаменатель при x = −2, что обращает знаменатель в ноль. Исключаем его: <b>B ([−3, −2) ∪ (−2, 3])</b>. В Exam Ace после этого открывается 60-секундный микроурок и похожая задача-близнец.' : 'Common trap: using only 9 − x² ≥ 0 and keeping x = −2, which would make the denominator zero. Remove it: <b>B ([−3, −2) ∪ (−2, 3])</b>. In Exam Ace, this unlocks a 60s micro-lesson and a twin question on the same pattern.');
   if (isCorrect) {
     button.classList.add('correct');
     feedback.style.display = 'block';
     feedback.innerHTML = `
       <div style="color:var(--success); font-weight:700; margin-bottom:4px;">${isRu ? '✓ Верно! Вариант B' : '✓ Correct! Option B'}</div>
       <div style="color:var(--muted); font-size:12.5px;">
-        ${isRu ? 'Подкоренное выражение требует 9 − x² ≥ 0, поэтому −3 ≤ x ≤ 3. Знаменатель запрещает x = −2, поэтому −2 исключается: [−3, −2) ∪ (−2, 3].' : 'The square root needs 9 − x² ≥ 0, so −3 ≤ x ≤ 3. The denominator forbids x = −2, so −2 is removed: [−3, −2) ∪ (−2, 3].'}
+        ${okText}
       </div>`;
   } else {
     button.classList.add('wrong');
@@ -1881,7 +2263,7 @@ function handleHeroPreviewPick(button, option) {
     feedback.innerHTML = `
       <div style="color:#F87171; font-weight:700; margin-bottom:4px;">${isRu ? `✕ Неверно (Вариант ${option})` : `✕ Incorrect (Option ${option})`}</div>
       <div style="color:var(--muted); font-size:12.5px;">
-        ${isRu ? 'Типичная ловушка: учесть только 9 − x² ≥ 0 и забыть про знаменатель при x = −2, что обращает знаменатель в ноль. Исключаем его: <b>B ([−3, −2) ∪ (−2, 3])</b>. В Exam Ace после этого открывается 60-секундный микроурок и похожая задача-близнец.' : 'Common trap: using only 9 − x² ≥ 0 and keeping x = −2, which would make the denominator zero. Remove it: <b>B ([−3, −2) ∪ (−2, 3])</b>. In Exam Ace, this unlocks a 60s micro-lesson and a twin question on the same pattern.'}
+        ${trapText}
       </div>`;
   }
 }
@@ -1905,10 +2287,21 @@ netRetry.onclick = () => {
   retry();
 };
 
+function withTrack(path) {
+  if (typeof path !== 'string' || path.indexOf('/api/') !== 0) return path;
+  try {
+    const url = new URL(path, location.origin);
+    if (!url.searchParams.has('track')) url.searchParams.set('track', trackKey());
+    return `${url.pathname}${url.search}`;
+  } catch (e) {
+    return path;
+  }
+}
+
 async function api(path, options = {}) {
   let response;
   try {
-    response = await fetch(path, {
+    response = await fetch(withTrack(path), {
       headers: { 'Content-Type': 'application/json' },
       ...options,
     });
@@ -1944,6 +2337,102 @@ window.addEventListener('online', () => {
 });
 
 const pct = (value) => `${Math.round((value || 0) * 100)}%`;
+
+/* Exam weight of a module, taken from the official paper blueprint the engine uses
+   (content/exam-blueprint.json → /api/state → content.examShares). Nothing here is
+   typed by hand: the landing card, the plan reason and the roadmap must not disagree,
+   and a number that cannot be sourced is not shown at all. */
+function examShareLabel(topic) {
+  const shares = (state.content && state.content.examShares) || {};
+  const value = shares[topic];
+  if (!Number.isFinite(value)) return '—';
+  return `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
+}
+
+function examSharePhrase(topic, isRu = (state.lang === 'ru')) {
+  const blueprint = (state.content && state.content.examBlueprint) || null;
+  const modules = (blueprint && blueprint.modules) || {};
+  const count = modules[topic];
+  const total = blueprint && blueprint.totalQuestions;
+  const label = examShareLabel(topic);
+  if (!Number.isFinite(count) || !Number.isFinite(total) || !total) return label;
+  return isRu
+    ? `${count} из ${total} заданий экзамена (${label})`
+    : `${count} of ${total} exam questions (${label})`;
+}
+
+/* Темы западного трека — это экзамен плюс секция. Подписи живут в коде (это
+   имена экзаменов, а не данные банка), а список, веса и число вопросов приходят
+   из /api/state, поэтому карточка не может разойтись с банком. */
+const WEST_TOPIC_META = {
+  'IELTS Reading': {
+    ru: 'IELTS Reading', en: 'IELTS Reading',
+    descRu: 'Пассажи с заголовками к абзацам и True / False / Not Given.',
+    descEn: 'Passages with matching headings and True / False / Not Given.',
+  },
+  'IELTS Listening': {
+    ru: 'IELTS Listening', en: 'IELTS Listening',
+    descRu: 'Запись звучит один раз: бронирование, экскурсия, семинар.',
+    descEn: 'The recording plays once: a booking, a tour, a tutorial.',
+  },
+  'TOEFL Reading': {
+    ru: 'TOEFL Reading', en: 'TOEFL Reading',
+    descRu: 'Академические тексты: цель фрагмента и вывод автора.',
+    descEn: 'Academic passages: purpose of a phrase and the author’s point.',
+  },
+  'TOEFL Listening': {
+    ru: 'TOEFL Listening', en: 'TOEFL Listening',
+    descRu: 'Лекции и разговоры: что изменилось и к чему пришёл лектор.',
+    descEn: 'Lectures and conversations: what changed and where the speaker landed.',
+  },
+  'SAT Reading & Writing': {
+    ru: 'SAT: чтение и письмо', en: 'SAT Reading & Writing',
+    descRu: 'Короткие тексты: главная мысль, свидетельство, правка.',
+    descEn: 'Short passages: main idea, evidence, revision.',
+  },
+  'SAT Math': {
+    ru: 'SAT Math', en: 'SAT Math',
+    descRu: 'Алгебра и продвинутая математика: системы, функции, проценты.',
+    descEn: 'Algebra and advanced maths: systems, functions, percentages.',
+  },
+};
+
+function westTopicGrid() {
+  const isRu = state.lang === 'ru';
+  const topics = ((state.content && state.content.topics) || []).filter((name) => WEST_TOPIC_META[name]);
+  if (!topics.length) return '';
+  const blueprint = (state.content && state.content.examBlueprint) || {};
+  const counts = blueprint.modules || {};
+  const total = blueprint.totalQuestions;
+  const cards = topics.map((name) => {
+    const meta = WEST_TOPIC_META[name];
+    const count = counts[name];
+    // «N из M» здесь про наш банк, а не про официальную бумагу: у Запада в
+    // blueprint лежат секции IELTS / TOEFL / SAT, собранные из наборов с ключами.
+    const bank = Number.isFinite(count) && Number.isFinite(total) && total
+      ? (isRu ? `${count} из ${total} заданий банка` : `${count} of ${total} questions in the bank`)
+      : examShareLabel(name);
+    return `
+        <div class="syllabus-card">
+          <div>
+            <div class="syllabus-card-header">
+              <h3 class="syllabus-card-title">${isRu ? meta.ru : meta.en}</h3>
+              <span class="pill" style="font-size:11px;">${examShareLabel(name)}</span>
+            </div>
+            <p class="syllabus-card-desc">${isRu ? meta.descRu : meta.descEn}</p>
+          </div>
+          <div>
+            <div class="syllabus-card-meta">
+              <span>${bank}</span>
+            </div>
+            <div class="syllabus-card-actions">
+              <button class="primary" onclick="startFreePracticeLanding('${escapeAttr(name)}')">${isRu ? 'Тренировать тему →' : 'Practice topic →'}</button>
+            </div>
+          </div>
+        </div>`;
+  }).join('');
+  return `<div class="syllabus-grid">${cards}</div>`;
+}
 const html = (strings, ...values) => strings.map((s, i) => s + (values[i] ?? '')).join('');
 const statusPill = (status, label) => `<span class="pill ${status}">${label}</span>`;
 
@@ -1951,10 +2440,21 @@ const statusPill = (status, label) => `<span class="pill ${status}">${label}</sp
    Account screen stay right whatever screen asked for the data. */
 function remember(data) {
   if (!data) return;
+  if (data.content) state.content = data.content;
   if ('guest' in data) state.guest = Boolean(data.guest);
   if ('accountId' in data) state.accountId = data.accountId ?? null;
   if ('account' in data) state.account = data.account;
-  if ('profile' in data) state.profile = data.profile || null;
+  if ('profile' in data) {
+    state.profile = data.profile || null;
+    // Профиля нет — дедлайна тоже: иначе новый гость видел бы срок прошлой
+    // сессии, а экран гейта печатал бы чужие дни как свои.
+    if (!state.profile) state.daysLeft = null;
+  }
+  // Дни до экзамена — отдельное поле состояния, а не часть профиля. Раньше
+  // экран гейта читал `state.profile.daysLeft`, не находил его и всегда писал
+  // «89 дн. до экзамена» при любом реальном дедлайне.
+  if ('daysLeft' in data) state.daysLeft = data.daysLeft ?? null;
+  if (data.track) state.track = data.track;
 }
 
 function setActions(buttons) {
@@ -1999,6 +2499,21 @@ window.addEventListener('resize', syncFooterSpace);
 /* The first screen for a visitor without a session: the promise, then a choice
    between the free diagnostic and an account (PRD §6, §7). */
 /* Helper handlers for friction-free guest access */
+async function openExamPacks() {
+  // Полные наборы с ключами (включая письмо, устную часть и numeric-ответы,
+  // которых в движке нет) живут на отдельной странице. Это дополнение к
+  // практика-дриллу, а не замена: у Запада теперь свой банк вопросов.
+  window.open('/api/exams/page', 'examPacks', 'noopener');
+  return showLanding();
+}
+
+/* Первая тема трека — из /api/state, а не из списка CSCA: у Запада нет
+   «Sets and Inequalities», и кнопка героя уводила бы в пустой дрилл. */
+function firstTopicOfTrack(fallback = 'Mathematics') {
+  const topics = (state.content && state.content.topics) || [];
+  return topics[0] || fallback;
+}
+
 async function startFreePracticeLanding(topic = 'Mathematics', size = 10) {
   try {
     await api('/api/session/guest', { method: 'POST' });
@@ -2019,11 +2534,12 @@ async function startFreeDiagnosticLanding() {
   }
 }
 
-function showLanding() {
+async function showLanding() {
   state.currentView = 'landing';
   setActiveNav('landing');
   headerMeta.textContent = '';
   const isRu = state.lang === 'ru';
+  await loadTracks();
   
   app.innerHTML = html`
     <!-- LANDING HEADER / NAVIGATION -->
@@ -2060,13 +2576,13 @@ function showLanding() {
     <!-- 4.1 HERO SECTION WITH BALANCED 2-COLUMN WIDE LAYOUT -->
     <div class="landing-hero-grid">
       <div class="landing-hero-left">
-        <div class="landing-hero-badge">${isRu ? '⚡ Подготовка к CSCA' : '⚡ CSCA Preparation'}</div>
-        <h1>${isRu ? 'Знайте точно, что учить каждый день для экзамена CSCA.' : 'Never wonder what to study next for your CSCA exam.'}</h1>
-        <p>${isRu ? 'Персональный ежедневный план, тренировки по всем темам и понятный разбор каждой ошибки.' : 'A personal daily study plan, practice across every exam topic, and clear explanations for every mistake.'}</p>
+        <div class="landing-hero-badge">${isRu ? '⚡ Два направления: Китай и Запад' : '⚡ Two tracks: China and the West'}</div>
+        <h1>${isRu ? 'Готовьтесь к своему экзамену: CSCA и HSK или IELTS, TOEFL и SAT.' : 'Prepare for your exam: CSCA and HSK, or IELTS, TOEFL, and SAT.'}</h1>
+        <p>${isRu ? 'Один план, одна практика и один каталог вузов — для китайского и западного направления. Ошибка разбирается одинаково подробно в обоих.' : 'One plan, one practice loop and one university catalogue for both the China track and the West track. A mistake is explained the same way in either.'}</p>
         
         <div class="landing-hero-ctas">
-          <button class="dash-cta-btn" onclick="startFreePracticeLanding('Sets and Inequalities')">
-            ${isRu ? 'Начать практику бесплатно →' : 'Start free practice →'}
+          <button class="dash-cta-btn" onclick="startFreePracticeLanding(firstTopicOfTrack('Sets and Inequalities'))">
+            ${isRu ? (trackKey() === 'west' ? 'Открыть IELTS / TOEFL / SAT →' : 'Начать практику бесплатно →') : (trackKey() === 'west' ? 'Open IELTS / TOEFL / SAT →' : 'Start free practice →')}
           </button>
           <button class="ghost" style="border: 1px solid var(--line-light); text-align:center; font-weight:600; justify-content:center;" onclick="startFreeDiagnosticLanding()">
             ${isRu ? 'Пройти бесплатную диагностику' : 'Take free diagnostic test'}
@@ -2076,7 +2592,9 @@ function showLanding() {
         <div class="landing-hero-trust">
           <span>${isRu ? '✓ 100% бесплатно' : '✓ 100% free'}</span>
           <span>${isRu ? '✓ Без регистрации' : '✓ Instant guest access'}</span>
-          <span>${isRu ? '✓ Все 4 модуля экзамена' : '✓ Full syllabus coverage'}</span>
+          <span>${isRu
+            ? (trackKey() === 'west' ? '✓ IELTS, TOEFL iBT и Digital SAT' : '✓ Все 4 модуля экзамена')
+            : (trackKey() === 'west' ? '✓ IELTS, TOEFL iBT and Digital SAT' : '✓ Full syllabus coverage')}</span>
         </div>
       </div>
 
@@ -2087,29 +2605,33 @@ function showLanding() {
             <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--success);"></span>
             <span style="font-size:12px; font-weight:700; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.04em;">${isRu ? 'Пример задания' : 'Sample Question'}</span>
           </div>
-          <span class="pill" style="font-size:11px; padding:2px 8px;">Functions</span>
+          <span class="pill" style="font-size:11px; padding:2px 8px;">${trackKey() === 'west' ? 'Reading' : 'Functions'}</span>
         </div>
         
         <div style="font-size:12px; color:var(--muted); margin-top:4px;">
-          ${isRu ? 'Модуль: Functions · Domain and range' : 'Module: Functions · Domain and range'}
+          ${isRu
+            ? (trackKey() === 'west' ? 'Модуль: IELTS Reading · значение слова в контексте' : 'Модуль: Functions · Domain and range')
+            : (trackKey() === 'west' ? 'Module: IELTS Reading · vocabulary in context' : 'Module: Functions · Domain and range')}
         </div>
         
         <p class="hero-preview-q">
-          The domain of the function f(x) = √(9 − x²) / (x + 2) is ( ).
+          ${trackKey() === 'west'
+            ? 'Despite the committee’s initial reluctance, the proposal was eventually carried. As used here, “carried” most nearly means:'
+            : 'The domain of the function f(x) = √(9 − x²) / (x + 2) is ( ).'}
         </p>
 
         <div class="hero-preview-options" id="heroPreviewOptions">
           <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'A')">
-            <span class="option-badge">A</span> <span>[−3, 3]</span>
+            <span class="option-badge">A</span> <span>${trackKey() === 'west' ? 'transported' : '[−3, 3]'}</span>
           </button>
           <button class="hero-preview-opt" data-correct="true" onclick="handleHeroPreviewPick(this, 'B')">
-            <span class="option-badge">B</span> <span>[−3, −2) ∪ (−2, 3]</span>
+            <span class="option-badge">B</span> <span>${trackKey() === 'west' ? 'approved' : '[−3, −2) ∪ (−2, 3]'}</span>
           </button>
           <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'C')">
-            <span class="option-badge">C</span> <span>(−3, 3)</span>
+            <span class="option-badge">C</span> <span>${trackKey() === 'west' ? 'continued' : '(−3, 3)'}</span>
           </button>
           <button class="hero-preview-opt" onclick="handleHeroPreviewPick(this, 'D')">
-            <span class="option-badge">D</span> <span>[−3, −2] ∪ [−2, 3]</span>
+            <span class="option-badge">D</span> <span>${trackKey() === 'west' ? 'delayed' : '[−3, −2] ∪ [−2, 3]'}</span>
           </button>
         </div>
 
@@ -2117,11 +2639,23 @@ function showLanding() {
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:10px; border-top:1px solid var(--line);">
           <span style="font-size:11.5px; color:var(--muted);">${isRu ? 'Нажмите на вариант, чтобы увидеть разбор' : 'Tap an answer to see instant analysis'}</span>
-          <button class="ghost" style="width:auto; margin:0; padding:4px 10px; font-size:12px; color:#818CF8;" onclick="startFreePracticeLanding('Functions')">
-            ${isRu ? 'Открыть тест →' : 'Open drill →'}
+          <button class="ghost" style="width:auto; margin:0; padding:4px 10px; font-size:12px; color:#818CF8;" onclick="startFreePracticeLanding(firstTopicOfTrack('Functions'))">
+            ${isRu ? (trackKey() === 'west' ? 'Тренировать IELTS Reading →' : 'Открыть тест →') : (trackKey() === 'west' ? 'Practice IELTS Reading →' : 'Open drill →')}
           </button>
         </div>
       </div>
+    </div>
+
+    <!-- 4.1b TWO TRACKS: equal cards. Направление не может быть подстраницей. -->
+    <div id="sec-tracks" style="margin-bottom:48px;">
+      <div class="section-header">
+        <div class="row" style="margin-bottom:6px;">
+          <span class="pill free">${isRu ? 'ДВА НАПРАВЛЕНИЯ' : 'TWO TRACKS'}</span>
+        </div>
+        <h2 class="section-title">${isRu ? 'Китай или Запад: путь разный, механика одна' : 'China or the West: a different path, the same method'}</h2>
+        <p class="section-subtitle">${isRu ? 'Оба трека ведут от диагностики до заявления: практика с разбором каждой ошибки, пробный экзамен, каталог вузов и приёмка. Выбор запоминается.' : 'Both tracks run from a diagnostic to an application: practice with a review of every mistake, a timed mock, the university catalogue, and admissions. Your choice is remembered.'}</p>
+      </div>
+      ${trackCardBlock()}
     </div>
 
     <!-- 4.2 PRACTICE PREVIEW & INDEPENDENT TOPIC PRACTICE -->
@@ -2130,10 +2664,18 @@ function showLanding() {
         <div class="row" style="margin-bottom:6px;">
           <span class="pill free">${isRu ? 'СВОБОДНАЯ ПРАКТИКА' : 'TOPIC PRACTICE'}</span>
         </div>
-        <h2 class="section-title">${isRu ? 'Практика по темам' : 'Practice every CSCA topic'}</h2>
-        <p class="section-subtitle">${isRu ? 'Тренируйте отдельные модули экзамена в удобном для вас темпе.' : 'Target specific syllabus modules at your own pace.'}</p>
+        <h2 class="section-title">${isRu ? (trackKey() === 'west' ? 'Практика по секциям экзаменов' : 'Практика по темам') : (trackKey() === 'west' ? 'Practice by exam section' : 'Practice every CSCA topic')}</h2>
+        <p class="section-subtitle">${isRu ? (trackKey() === 'west' ? 'Каждая карточка — секция IELTS, TOEFL или SAT: вопрос идёт вместе с пассажем или расшифровкой записи, разбор и микроурок прилагаются.' : 'Тренируйте отдельные модули экзамена в удобном для вас темпе.') : (trackKey() === 'west' ? 'Every card is an IELTS, TOEFL or SAT section: each question carries its passage or audio script, with a review and a micro-lesson.' : 'Target specific syllabus modules at your own pace.')}</p>
       </div>
 
+      ${trackKey() === 'west' ? `
+      ${westTopicGrid()}
+      <div style="margin-top:20px; text-align:center;">
+        <button class="ghost" style="width:auto; margin:0 auto; font-size:13.5px; border:1px solid var(--line-light); padding:10px 20px;" onclick="openExamPacks()">
+          ${isRu ? 'Открыть полные наборы IELTS / TOEFL / SAT →' : 'Open the full IELTS / TOEFL / SAT sets →'}
+        </button>
+      </div>
+      ` : `
       <div class="syllabus-grid">
         <div class="syllabus-card">
           <div>
@@ -2145,7 +2687,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>${isRu ? 'Вес на экзамене: ~12.5%' : 'Exam share: ~12.5%'}</span>
+              <span>${isRu ? `На экзамене: ${examSharePhrase('Sets and Inequalities', true)}` : `On the exam: ${examSharePhrase('Sets and Inequalities', false)}`}</span>
             </div>
             <div class="syllabus-card-actions">
               <button class="primary" onclick="startFreePracticeLanding('Sets and Inequalities')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
@@ -2163,7 +2705,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>${isRu ? 'Вес на экзамене: ~48%' : 'Exam share: ~48%'}</span>
+              <span>${isRu ? `На экзамене: ${examSharePhrase('Functions', true)}` : `On the exam: ${examSharePhrase('Functions', false)}`}</span>
             </div>
             <div class="syllabus-card-actions">
               <button class="primary" onclick="startFreePracticeLanding('Functions')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
@@ -2181,7 +2723,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>${isRu ? 'Вес на экзамене: ~35.5%' : 'Exam share: ~35.5%'}</span>
+              <span>${isRu ? `На экзамене: ${examSharePhrase('Geometry and Algebra', true)}` : `On the exam: ${examSharePhrase('Geometry and Algebra', false)}`}</span>
             </div>
             <div class="syllabus-card-actions">
               <button class="primary" onclick="startFreePracticeLanding('Geometry and Algebra')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
@@ -2199,7 +2741,7 @@ function showLanding() {
           </div>
           <div>
             <div class="syllabus-card-meta">
-              <span>${isRu ? 'Вес на экзамене: ~4%' : 'Exam share: ~4%'}</span>
+              <span>${isRu ? `На экзамене: ${examSharePhrase('Probability and Statistics', true)}` : `On the exam: ${examSharePhrase('Probability and Statistics', false)}`}</span>
             </div>
             <div class="syllabus-card-actions">
               <button class="primary" onclick="startFreePracticeLanding('Probability and Statistics')">${isRu ? 'Тренировать тему →' : 'Practice Topic →'}</button>
@@ -2213,6 +2755,7 @@ function showLanding() {
           ${isRu ? 'Смешанная тренировка из 10 вопросов по всем темам →' : 'Mixed 10-question practice drill across all topics →'}
         </button>
       </div>
+      `}
     </div>
 
     <!-- HOW IT WORKS & DIAGNOSTIC -->
@@ -2257,7 +2800,7 @@ function showLanding() {
             <span class="step-num">05</span>
             <div class="step-content">
               <div class="step-title">${isRu ? 'Пробные экзамены' : 'Mock Exams'}</div>
-              <div class="step-desc">${isRu ? 'Тесты на время в реальном формате CSCA.' : 'Timed mock papers under real exam pressure.'}</div>
+              <div class="step-desc">${isRu ? 'Тесты на время в реальном формате экзамена.' : 'Timed mock papers under real exam pressure.'}</div>
             </div>
           </div>
         </div>
@@ -2266,8 +2809,8 @@ function showLanding() {
       <!-- DIAGNOSTIC EVALUATION PREVIEW -->
       <div class="card" id="sec-diagnostic" style="margin-bottom:0; background: linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.06) 100%); border-color: rgba(99, 102, 241, 0.35);">
         <div class="row" style="margin-bottom:8px;">
-          <span class="pill free">${isRu ? '28 ВОПРОСОВ' : '28 QUESTIONS'}</span>
-          <span class="muted" style="font-size:12px;">${isRu ? 'Диагностика' : 'Diagnostic'}</span>
+          <span class="pill free">${diagnosticQuestions()} ${isRu ? 'ВОПРОСОВ' : 'QUESTIONS'}</span>
+          <span class="muted" style="font-size:12px;">${isRu ? `Диагностика · ${escapeAttr(trackName(trackKey()))}` : `Diagnostic · ${escapeAttr(trackName(trackKey()))}`}</span>
         </div>
         <h2 class="section-title">${isRu ? 'Узнайте свой стартовый балл' : 'Measure your starting score'}</h2>
         <p class="section-subtitle" style="margin-bottom:16px;">${isRu ? 'Короткий тест определит сильные стороны и пробелы для настройки плана.' : 'Take a short diagnostic to pinpoint your strengths and target gap.'}</p>
@@ -2324,8 +2867,8 @@ function showLanding() {
 
     <!-- FINAL CALL TO ACTION -->
     <div class="card" style="text-align:center; padding:44px 24px; background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.1) 100%); border-color: rgba(99, 102, 241, 0.35);">
-      <h2 style="font-size:26px; font-weight:800; color:var(--ink); margin:0 0 8px; letter-spacing:-0.025em;">${isRu ? 'Начните подготовку к CSCA уже сегодня' : 'Start preparing for your CSCA exam today'}</h2>
-      <p class="muted" style="margin:0 auto 24px; max-width:500px; font-size:15px;">${isRu ? 'Попробуйте практику по темам или пройдите диагностику прямо сейчас — бесплатно и без регистрации.' : 'Try topic practice or take the diagnostic test right now — free and without registration.'}</p>
+      <h2 style="font-size:26px; font-weight:800; color:var(--ink); margin:0 0 8px; letter-spacing:-0.025em;">${isRu ? 'Начните подготовку уже сегодня' : 'Start preparing today'}</h2>
+      <p class="muted" style="margin:0 auto 24px; max-width:500px; font-size:15px;">${isRu ? `Практика по темам, диагностика и каталог вузов — для направления «${trackName(trackKey())}». Бесплатно и без регистрации.` : `Topic practice, diagnostic and the university catalogue for the “${trackName(trackKey())}” track. Free and without registration.`}</p>
 
       <div style="display:flex; flex-direction:column; gap:12px; max-width:420px; margin:0 auto;">
         <button class="dash-cta-btn" onclick="startFreePracticeLanding('Mathematics')">
@@ -2362,6 +2905,9 @@ function showOnboarding(error, prefill) {
   const saved = state.profile || {};
   const draft = prefill || saved;
   const dateValue = draft.examDate || suggested.toISOString().slice(0, 10);
+  // `min` в самом поле: сервер отвечает 400 на прошлую дату, но узнать об этом
+  // после заполнения формы — плохой способ.
+  const todayValue = today.toISOString().slice(0, 10);
   const targetValue = (draft.targetScore !== undefined && draft.targetScore !== null && draft.targetScore !== '')
     ? draft.targetScore : 75;
   app.innerHTML = html`
@@ -2374,8 +2920,9 @@ function showOnboarding(error, prefill) {
         <option value="mathematics">${isRu ? 'Математика CSCA' : 'CSCA Mathematics'}</option>
       </select>
       <div class="label" style="margin-top:12px;">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
-      <input id="f-date" type="date" value="${dateValue}"
+      <input id="f-date" type="date" value="${dateValue}" min="${todayValue}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+      <p class="muted" style="margin:6px 0 0; font-size:12px;">${isRu ? 'Дата в прошлом не подходит: план считается от сегодняшнего дня.' : 'A past date cannot work: the plan counts from today.'}</p>
       <div class="label" style="margin-top:12px;">${isRu ? 'Целевой балл (из 100)' : 'Target score (out of 100)'}</div>
       <input id="f-target" type="number" min="1" max="100" value="${targetValue}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
@@ -2470,7 +3017,7 @@ function showAuth(mode = 'signup', error = '') {
         : (isRu ? 'Один аккаунт для телефона и компьютера.' : 'One account across your phone and computer.')}</p>
       ${signup ? `<p class="muted" style="margin-top:8px; font-size:12px; color:var(--text-subtle, #f59e0b); display:flex; align-items:center; gap:6px;">
         <span>ℹ️</span>
-        <span>${isRu ? 'Код подтверждения отправляется на почту. Письмо часто попадает в «Спам» — обязательно проверяйте эту папку.' : 'Verification code is sent to your email. Messages often land in Spam — please check that folder.'}</span>
+        <span>${isRu ? 'После создания аккаунта мы пришлём код на этот адрес — его нужно будет ввести на следующем шаге.' : 'After you create the account we will send a code to this address — you will enter it on the next step.'}</span>
       </p>` : ''}
     </div>`;
   setActions([
@@ -2562,14 +3109,22 @@ function showVerify(email, info = {}, error = '') {
   const devCode = info.devCode || '';
   const failed = info.sent === false;    // a configured transport reported an error
   const sandbox = !!devCode && !failed;  // the code is on screen only because mail is not configured
-  const sentOk = !failed && !sandbox;    // the code really went out by email
+  // Only an explicit success counts as sent. A missing flag (a failed verify, a resend
+  // for an unknown address) used to fall through to "we sent the code", which is the
+  // very claim that made a silent sandbox look like a broken mailbox.
+  const sentOk = info.sent === true;
   // Never claim the email was sent when it wasn't: the sign-up mail is the whole
   // reason users are here, so the copy has to reflect what actually happened.
+  // Адрес пришёл из поля ввода: в разметку он попадает только экранированным,
+  // иначе кавычка в адресе ломала атрибут, а тег — всю страницу подтверждения.
+  const safeEmail = escapeHtml(email);
   const intro = sentOk
-    ? (isRu ? `Мы отправили код подтверждения на ${email}.` : `We sent a verification code to ${email}.`)
+    ? (isRu ? `Мы отправили код подтверждения на ${safeEmail}.` : `We sent a verification code to ${safeEmail}.`)
     : sandbox
-      ? (isRu ? `Письма сейчас не отправляются (SMTP не настроен), но аккаунт ${email} создан — введите код ниже.` : `Emails aren’t being sent right now (SMTP is not configured), but the ${email} account is ready — enter the code below.`)
-      : (isRu ? `Мы не смогли отправить письмо на ${email}.` : `We could not send an email to ${email}.`);
+      ? (isRu ? `Письма сейчас не отправляются (SMTP не настроен), но аккаунт ${safeEmail} создан — введите код ниже.` : `Emails aren’t being sent right now (SMTP is not configured), but the ${safeEmail} account is ready — enter the code below.`)
+      : failed
+        ? (isRu ? `Мы не смогли отправить письмо на ${safeEmail}.` : `We could not send an email to ${safeEmail}.`)
+        : (isRu ? `Статус отправки письма на ${safeEmail} неизвестен — письма может не быть. Введите код, если он у вас есть, или запросите его снова.` : `We cannot confirm that an email reached ${safeEmail} — it may never have been sent. Enter the code if you have one, or request it again.`);
   app.innerHTML = html`
     <div class="card">
       <h2>${isRu ? 'Подтвердите email' : 'Confirm your email'}</h2>
@@ -2577,12 +3132,12 @@ function showVerify(email, info = {}, error = '') {
       <p class="muted" style="margin:10px 0; font-size:13px; padding:8px 12px; background:rgba(245,158,11,0.08); border-left:3px solid #f59e0b; border-radius:4px;">
         ⚠️ ${isRu ? 'Письмо с кодом часто попадает в папку «Спам» (или «Нежелательная почта»). Обязательно проверьте её, если письмо не появилось во входящих.' : 'Confirmation emails often land in the Spam/Junk folder. Please make sure to check there if it doesn’t arrive in your inbox.'}
       </p>
-      ${error ? `<p class="muted note-error">${error}</p>` : ''}
-      ${failed ? `<p class="muted note-error">${isRu ? 'Письмо не удалось отправить автоматически. Проверьте адрес или запросите код снова.' : 'We could not deliver the email automatically. Check the address or resend the code.'}${info.error ? `<br><small style="opacity:0.85;display:inline-block;margin-top:4px;">${info.error}</small>` : ''}</p>` : ''}
+      ${error ? `<p class="muted note-error">${escapeHtml(error)}</p>` : ''}
+      ${failed ? `<p class="muted note-error">${isRu ? 'Письмо не удалось отправить автоматически. Проверьте адрес или запросите код снова.' : 'We could not deliver the email automatically. Check the address or resend the code.'}${info.error ? `<br><small style="opacity:0.85;display:inline-block;margin-top:4px;">${escapeHtml(info.error)}</small>` : ''}</p>` : ''}
       ${devCode ? `<p class="muted note-ok">${failed ? (isRu ? 'Временный код для завершения регистрации:' : 'Temporary code to complete registration:') : (isRu ? 'Тестовый режим (почта не настроена). Ваш код:' : 'Sandbox mode (mail is not configured). Your code:')} <b>${devCode}</b></p>` : ''}
       <div class="label">${isRu ? 'Код из письма' : 'Code from the email'}</div>
       <input id="v-code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"
-        onkeydown="if(event.key==='Enter') submitVerify('${email}')"
+        onkeydown="if(event.key==='Enter') submitVerify('${escapeAttr(email)}')"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
     </div>`;
   setActions([
@@ -2648,7 +3203,7 @@ async function showAccount() {
 
   app.innerHTML = html`
     <div class="card">
-      <div class="row"><h2>${account ? account.email : (isRu ? 'Гость' : 'Guest')}</h2></div>
+      <div class="row"><h2>${account ? escapeHtml(account.email) : (isRu ? 'Гость' : 'Guest')}</h2></div>
       <p class="muted">${account
         ? (isRu ? `Вход выполнен${since ? ` с ${since}` : ''}. Ваш прогресс, история тестов и план сохранены в этом аккаунте.` : `Signed in${since ? ` since ${since}` : ''}. Your mastery, mock history and daily plan are saved to this account.`)
         : (isRu ? 'Аккаунт еще не создан. Все функции работают, но данные хранятся только в этом браузере — очистка кэша сбросит план.' : 'No account yet. Everything you do works, but it lives in this browser only — a cleared cache is a lost plan.')}</p>
@@ -2657,12 +3212,12 @@ async function showAccount() {
 
     <div class="card">
       <h2>${isRu ? 'Ваша статистика' : 'Your numbers'}</h2>
-      <p class="muted">${data.progress.answered} ${isRu ? 'вопросов отвечено' : 'questions answered'} · ${data.progress.correct} ${isRu ? 'верно' : 'correct'} ·
+      <p class="muted">${data.progress.answered} ${isRu ? ruPlural(data.progress.answered, 'вопрос', 'вопроса', 'вопросов') + ' отвечено' : 'questions answered'} · ${data.progress.correct} ${isRu ? 'верно' : 'correct'} ·
         ${isRu ? 'точность' : 'accuracy'} ${pct(data.progress.accuracy)}</p>
       <p class="muted">${isRu ? 'Пробные тесты:' : 'Mock papers:'} ${data.mocks.attempts
         ? `${data.mocks.attempts} ${isRu ? 'пройдено' : 'taken'} · ${isRu ? 'лучший' : 'best'} ${data.mocks.bestScore}%`
-        : (isRu ? 'пока нет' : 'none yet')} · ${data.mocks.available} ${isRu ? 'тестов доступно' : 'papers available'}</p>
-      ${data.profile ? `<p class="muted">${isRu ? 'Цель' : 'Target'} ${data.profile.targetScore}/100 · ${isRu ? 'экзамен' : 'exam'} ${data.profile.examDate}</p>` : ''}
+        : (isRu ? 'пока нет' : 'none yet')} · ${data.mocks.available} ${isRu ? ruPlural(data.mocks.available, 'тест', 'теста', 'тестов') + ' доступно' : 'papers available'}</p>
+      ${data.profile ? `<p class="muted">${isRu ? 'Цель' : 'Target'} ${data.profile.targetScore}/100 · ${isRu ? 'экзамен' : 'exam'} ${formatExamDate(data.profile.examDate)}</p>` : ''}
     </div>
 
     ${account
@@ -2705,6 +3260,7 @@ function renderDiagnosticQuestion() {
         <span class="muted">${isRu ? `Вопрос ${state.cursor + 1} из ${questions.length}` : `Question ${state.cursor + 1} of ${questions.length}`}</span>
       </div>
       <div class="bar"><i style="width:${progress}%"></i></div>
+      ${contextBlock(rawQ)}
       <p class="qtext">${question.question}</p>
       <div id="options" class="option-card-list">
         ${optionButtons(rawQ.options, { displayOptions: question.options })}
@@ -2837,12 +3393,13 @@ function shareDiagnosticResult(score, maxScore, method, btnId) {
 function shareMockResult(score, maxScore, method, btnId) {
   const isRu = state.lang === 'ru';
   const url = getAppShareUrl();
+  const examBrand = trackKey() === 'west' ? 'IELTS / TOEFL / SAT' : 'CSCA';
   const text = isRu
-    ? `Я набрал ${score}/${maxScore} на пробном экзамене CSCA в Exam Ace. Проверь свой уровень бесплатно →`
-    : `I scored ${score}/${maxScore} on the CSCA mock exam at Exam Ace. Test your level for free →`;
+    ? `Я набрал ${score}/${maxScore} на пробном экзамене ${examBrand} в Exam Ace. Проверь свой уровень бесплатно →`
+    : `I scored ${score}/${maxScore} on the ${examBrand} mock exam at Exam Ace. Test your level for free →`;
 
   if (method === 'native') {
-    triggerNativeShare('Exam Ace CSCA Mock', text, url, btnId);
+    triggerNativeShare(`Exam Ace ${examBrand} Mock`, text, url, btnId);
   } else if (method === 'tg') {
     shareViaTelegram(text, url);
   } else if (method === 'wa') {
@@ -2855,12 +3412,15 @@ function shareMockResult(score, maxScore, method, btnId) {
 function shareDeadlineInvite(daysLeft, method, btnId) {
   const isRu = state.lang === 'ru';
   const url = getAppShareUrl();
+  // Название экзамена — из активного трека: приглашение западного студента
+  // не должно звать одноклассника на CSCA.
+  const brand = trackKey() === 'west' ? 'IELTS / SAT' : 'CSCA';
   const text = isRu
-    ? `До экзамена CSCA осталось всего ${daysLeft} дней! Я уже готовлюсь в Exam Ace. Давай готовиться вместе и проверим кто лучше готов →`
-    : `Only ${daysLeft} days left until the CSCA exam! I'm preparing at Exam Ace. Let's study together and test our level →`;
+    ? `До экзамена ${brand} осталось всего ${daysLeft} дней! Я уже готовлюсь в Exam Ace. Давай готовиться вместе и проверим кто лучше готов →`
+    : `Only ${daysLeft} days left until the ${brand} exam! I'm preparing at Exam Ace. Let's study together and test our level →`;
 
   if (method === 'native') {
-    triggerNativeShare('Exam Ace CSCA', text, url, btnId);
+    triggerNativeShare(`Exam Ace ${brand}`, text, url, btnId);
   } else if (method === 'tg') {
     shareViaTelegram(text, url);
   } else if (method === 'wa') {
@@ -2927,7 +3487,7 @@ function showResults(data) {
       ${result.weakTopics.map((topic) => html`
         <div class="block">
           <div class="row"><b>${isRu ? tTopic(topic.topic) : topic.topic}</b>${statusPill(topic.status, isRu ? tStatus(topic.status) : topic.statusLabel)}</div>
-          <div class="meta muted">${pct(topic.score)} ${isRu ? 'точность' : 'weighted accuracy'} · ${topic.attempts} ${isRu ? 'вопросов в диагностике' : 'questions in the diagnostic'}</div>
+          <div class="meta muted">${pct(topic.score)} ${isRu ? 'точность' : 'weighted accuracy'} · ${topic.attempts} ${isRu ? ruPlural(topic.attempts, 'вопрос', 'вопроса', 'вопросов') + ' в диагностике' : 'questions in the diagnostic'}</div>
         </div>`).join('')}
     </div>
     ${data.plan ? html`
@@ -3019,18 +3579,74 @@ function showDiagnosticReview(data) {
   setActions([{ label: isRu ? 'Назад к результатам' : 'Back to Results', variant: 'primary', onClick: () => showResults(data) }]);
 }
 
-function showPlanGate(gate) {
+/* Urgency is only urgency when the exam is actually near: "дедлайн близко" over
+   a 1140-day countdown reads as a broken product, not as motivation. And a
+   percentage nobody measured ("boosts scores by 60%") is not copy — it is a
+   claim the product cannot back, so it is not made. */
+const URGENT_DAYS = 30;
+function deadlineCopy(daysLeft, isRu) {
+  const days = Math.max(0, Number(daysLeft) || 0);
+  const urgent = days > 0 && days <= URGENT_DAYS;
+  return {
+    urgent,
+    tag: urgent
+      ? (isRu ? '🔥 Дедлайн близко' : '🔥 Deadline near')
+      : (isRu ? '📅 Обратный отсчёт' : '📅 Countdown'),
+    // The chip repeated the number printed right above it ("Осталось 1140 дн." over
+    // "До экзамена 1140 дн."). The number now lives in the title only.
+    left: urgent ? (isRu ? 'Срочно' : 'Urgent') : (isRu ? 'До экзамена' : 'Time left'),
+    title: urgent
+      ? (isRu ? `До экзамена ${days} дн. — держите темп!` : `Only ${days} days left — keep the pace!`)
+      : (isRu ? `До экзамена ${days} дн. — время пройти план спокойно.` : `${days} days until the exam — time to follow the plan calmly.`),
+    desc: isRu
+      ? 'Готовиться вдвоём проще: отправьте ссылку однокласснику — он пройдёт диагностику бесплатно и без регистрации.'
+      : 'Studying together is easier: send the link to a classmate — they can take the diagnostic free, without signing up.'
+  };
+}
+
+async function showPlanGate(gate) {
   state.currentView = 'planGate';
   state.lastGate = gate;
+  // Гость попадает сюда сразу после регистрации или входа: направление можно
+  // сменить уже здесь, а не только на лендинге.
+  await loadTracks();
+  // Сюда приходят не только с дашборда (там /api/state уже загружен), но и из
+  // обработчика 403/409 и по кнопке «назад» — без запроса о сроках экран показывал
+  // бы выдуманные цифры вместо дедлайна студента.
+  if (state.daysLeft == null) {
+    try {
+      remember(await api('/api/state'));
+    } catch (error) {
+      /* просроченная цифра хуже её отсутствия: без дней останутся шаги */
+    }
+  }
   const isRu = state.lang === 'ru';
   const registration = gate === 'registration';
   setActiveNav('home');
   headerMeta.textContent = isRu ? 'Дашборд' : 'Dashboard';
 
-  const userEmail = state.account ? state.account.email : (state.accountId || (registration ? (isRu ? 'Гостевой режим' : 'Guest mode') : (isRu ? 'Ученик CSCA' : 'CSCA Student')));
-  const daysLeftNum = state.profile && state.profile.daysLeft != null ? state.profile.daysLeft : 89;
+  // A guest has no email; the session id is an internal hash and must never be the
+  // heading of their dashboard. Бренд берётся из активного трека: западный студент
+  // не «ученик CSCA».
+  const guestName = registration
+    ? (isRu ? 'Гостевой режим' : 'Guest mode')
+    : trackKey() === 'west'
+      ? (isRu ? 'Ученик Запада' : 'West Student')
+      : (isRu ? 'Ученик CSCA' : 'CSCA Student');
+  const userEmail = state.account && state.account.email ? state.account.email : guestName;
+  // Дни и цель — только из /api/state: подставленные «89 дн.» и «75/100»
+  // показывали студенту цифры, которых он не выбирал. Цель в обоих треках —
+  // проценты верных ответов, поэтому подпись «/100» заменена на «%».
+  const profile = state.profile || {};
+  const hasDays = state.daysLeft != null;
+  const daysLeftNum = hasDays ? Number(state.daysLeft) : 0;
   const daysText = `${daysLeftNum} ${isRu ? 'дн. до экзамена' : 'd to exam'}`;
-  const targetText = state.profile && state.profile.targetScore != null ? `${state.profile.targetScore}/100` : '75/100';
+  const targetText = profile.targetScore != null ? `${profile.targetScore}%` : '';
+  const statusPills = [
+    hasDays ? `<span class="pill free">${daysText}</span>` : '',
+    targetText ? `<span class="pill strong">${isRu ? 'Цель:' : 'Target:'} ${targetText}</span>` : '',
+  ].join('');
+  const fomo = hasDays ? deadlineCopy(daysLeftNum, isRu) : null;
 
   app.innerHTML = html`
     <!-- DASHBOARD GREETING & STATUS -->
@@ -3041,31 +3657,32 @@ function showPlanGate(gate) {
             ${isRu ? 'Личный кабинет подготовки' : 'Student Preparation Dashboard'}
           </div>
           <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0;">
-            ${userEmail}
+            ${escapeHtml(userEmail)}
           </h1>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
-          <span class="pill free">${daysText}</span>
-          <span class="pill strong">${isRu ? 'Цель:' : 'Target:'} ${targetText}</span>
+          ${statusPills}
         </div>
       </div>
     </div>
 
-    <!-- FOMO DEADLINE & STUDY BUDDY INVITE CARD -->
+    ${trackSwitchBlock()}
+
+    <!-- FOMO DEADLINE & STUDY BUDDY INVITE CARD: только при известном дедлайне,
+         иначе карточка обещала бы срок, которого мы не знаем. -->
+    ${fomo ? `
     <div class="fomo-invite-card">
       <div class="fomo-header">
         <div style="display:flex; align-items:center; gap:8px;">
-          <span class="fomo-tag">🔥 ${isRu ? 'Дедлайн близко' : 'Deadline Urgency'}</span>
-          <span style="font-size:12px; font-weight:700; color:#FCD34D;">${isRu ? `Осталось ${daysLeftNum} дн.` : `${daysLeftNum} days left`}</span>
+          <span class="fomo-tag">${fomo.tag}</span>
+          <span style="font-size:12px; font-weight:700; color:#FCD34D;">${fomo.left}</span>
         </div>
       </div>
       <h3 class="fomo-title">
-        ${isRu ? `До экзамена осталось ${daysLeftNum} дней — готовьтесь вместе с другом!` : `Only ${daysLeftNum} days left until exam — study with a friend!`}
+        ${fomo.title}
       </h3>
       <p class="fomo-desc">
-        ${isRu
-          ? 'По статистике, совместная подготовка повышает дисциплину и шансы на высокий балл на 60%. Скиньте ссылку однокласснику, чтобы готовиться вместе и соревноваться в результатах!'
-          : 'Studying with a peer boosts discipline and scores by 60%. Send the link to a classmate to prepare together and test your level for free!'}
+        ${fomo.desc}
       </p>
       <div class="share-actions-row">
         <button type="button" class="share-btn native" id="fomoShareNativeBtn" onclick="shareDeadlineInvite(${daysLeftNum}, 'native', 'fomoShareNativeBtn')">
@@ -3081,7 +3698,7 @@ function showPlanGate(gate) {
           <span>📋</span> ${isRu ? 'Скопировать приглашение' : 'Copy invite'}
         </button>
       </div>
-    </div>
+    </div>` : ''}
 
     <!-- NON-FORCING RECOMMENDATION BANNER (DIAGNOSTIC FIRST STEP SUGGESTION) -->
     <div class="card" style="border-color: rgba(99, 102, 241, 0.4); background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(139, 92, 246, 0.08) 100%); margin-bottom: 20px;">
@@ -3091,16 +3708,18 @@ function showPlanGate(gate) {
         </span>
       </div>
       <h2 style="font-size:20px; font-weight:800; margin:0 0 8px; color:var(--ink);">
-        ${isRu ? 'Пройдите быстрый диагностический тест (15–20 мин)' : 'Take the Quick Diagnostic Test (15–20 min)'}
+        ${isRu
+          ? `Пройдите диагностический тест: ${diagnosticQuestions()} вопросов, около часа`
+          : `Take the diagnostic test: ${diagnosticQuestions()} questions, about an hour`}
       </h2>
       <p class="muted" style="margin:0 0 16px; line-height:1.55; color:#CBD5E1;">
         ${isRu
-          ? '12 заданий по всем темам силлабуса определят ваши сильные стороны и пробелы для точной настройки роадмапа и плана. Проходить диагностику прямо сейчас необязательно: вы можете сразу тренировать отдельные темы или сдать полноценный пробный экзамен.'
-          : '12 questions covering all syllabus areas identify your strengths and gaps to calibrate your roadmap and daily plan. You are not forced to take it right now: you can freely explore topic drills or take a full mock exam.'}
+          ? `${diagnosticQuestions()} заданий по всем темам этого направления определят ваши сильные стороны и пробелы для точной настройки роадмапа и плана. Проходить диагностику прямо сейчас необязательно: вы можете сразу тренировать отдельные темы или сдать полноценный пробный экзамен.`
+          : `${diagnosticQuestions()} questions covering every topic of this track identify your strengths and gaps to calibrate your roadmap and daily plan. You are not forced to take it right now: you can freely explore topic drills or take a full mock exam.`}
       </p>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button class="primary" style="width:auto; margin:0; padding:10px 18px; font-weight:700;" onclick="startDiagnostic()">
-          ${isRu ? 'Пройти диагностику (15 мин) →' : 'Start Diagnostic (15 min) →'}
+          ${isRu ? `Пройти диагностику (${diagnosticQuestions()}) →` : `Start the diagnostic (${diagnosticQuestions()}) →`}
         </button>
         <button class="ghost" style="width:auto; margin:0; border:1px solid var(--line-light);" onclick="showTopics()">
           ${isRu ? 'Выбрать тему практики' : 'Practice by Topic'}
@@ -3143,12 +3762,12 @@ function showPlanGate(gate) {
         <div class="dash-activity-top">
           <div class="dash-activity-header">
             <h3 class="dash-activity-title"><span>🎯</span> ${isRu ? 'Практика по темам' : 'Topic Practice'}</h3>
-            <span class="pill" style="font-size:11px;">${isRu ? '6 тем силлабуса' : '6 Modules'}</span>
+            <span class="pill" style="font-size:11px;">${isRu ? '4 модуля силлабуса' : '4 Syllabus Modules'}</span>
           </div>
           <p class="dash-activity-desc">
             ${isRu
-              ? 'Самостоятельная тренировка: функции (~48% экзамена), алгебра, геометрия, тригонометрия, векторы и статистика с подсказками.'
-              : 'Independent practice: functions (~48% of exam), algebra, geometry, trigonometry, vectors and statistics with instant hints.'}
+              ? `Самостоятельная тренировка по четырём модулям силлабуса: функции (${examSharePhrase('Functions', true)}, включая тригонометрию и последовательности), множества и неравенства, геометрия и алгебра, вероятность и статистика — с подсказками.`
+              : `Independent practice across the four syllabus modules: Functions (${examSharePhrase('Functions', false)}, trigonometry and sequences included), Sets and Inequalities, Geometry and Algebra, Probability and Statistics — with instant hints.`}
           </p>
         </div>
         <button type="button" class="dash-activity-btn" onclick="showTopics()">
@@ -3165,8 +3784,8 @@ function showPlanGate(gate) {
           </div>
           <p class="dash-activity-desc">
             ${isRu
-              ? 'Полноценные тесты (48 заданий, 120 мин) в условиях реального экзамена CSCA с секундомером, черновиками и подробным разбором.'
-              : 'Full practice papers (48 questions, 120 min) under real exam timing with autosave drafts and detailed explanations.'}
+              ? 'Полноценные тесты (48 заданий, 60 мин) в условиях реального экзамена CSCA с секундомером, черновиками и подробным разбором.'
+              : 'Full practice papers (48 questions, 60 min) under real exam timing with autosave drafts and detailed explanations.'}
           </p>
         </div>
         <button type="button" class="dash-activity-btn" onclick="showMocks()">
@@ -3212,6 +3831,25 @@ function showPlanGate(gate) {
         </div>
       </div>
     ` : ''}
+
+    <!-- АККАУНТ БЕЗ ОТВЕТОВ: план строить не из чего — предлагаем первый шаг -->
+    ${!registration ? html`
+      <div class="card" style="border-color:var(--line); margin-top:16px;">
+        <h3 style="font-size:16px; font-weight:700; margin:0 0 6px; color:var(--ink);">
+          ${isRu ? 'План появится после первого шага' : 'Your plan starts with one step'}
+        </h3>
+        <p class="muted" style="margin:0 0 12px; font-size:13.5px;">
+          ${isRu
+            ? 'В аккаунте пока нет ни одного ответа, поэтому персональный план и роадмап строить не из чего. Пройдите диагностику или любую тренировку — план соберётся из ваших слабых мест. Всё это бесплатно.'
+            : 'This account has no answers yet, so there is nothing to build a personal plan from. Take the diagnostic or any drill and the plan appears, built from your weak spots. All of it is free.'}
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="primary" style="width:auto; margin:0; padding:8px 16px; font-size:13.5px;" onclick="startDiagnostic()">${isRu ? 'Пройти диагностику →' : 'Take the diagnostic →'}</button>
+          <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showTopics()">${isRu ? 'Тренироваться сразу' : 'Start a drill'}</button>
+          <button class="ghost" style="width:auto; margin:0; padding:8px 14px; font-size:13.5px;" onclick="showMocks()">${isRu ? 'Пробный экзамен' : 'Take a mock paper'}</button>
+        </div>
+      </div>
+    ` : ''}
   `;
 
   setActions([]);
@@ -3252,6 +3890,9 @@ function taskTypeLabel(kind, isRu = false) {
 async function loadHome() {
   state.currentView = 'home';
   state.retry = loadHome;
+  // Направление живёт рядом с языком и темой: дашборд обязан знать, к какому
+  // треку относятся его цифры, даже если лендинг не открывали.
+  await loadTracks();
   const data = await api('/api/state');
   remember(data);
   if (data.stage === 'landing') return showLanding();
@@ -3264,9 +3905,13 @@ async function loadHome() {
 
   const plan = data.plan;
   const mastery = data.mastery;
+  const homeFomo = deadlineCopy(data.daysLeft, isRu);
   const topics = Object.values(mastery.topics || {});
   const weakest = topics.filter((topic) => topic.attempts).sort((a, b) => a.score - b.score)[0];
-  headerMeta.textContent = `${data.daysLeft} ${isRu ? 'дней до экзамена' : 'days to exam'}`;
+  // The same countdown was printed four times on one screen: in the header, in the
+  // hero pill, in the info card and in the FOMO headline. The header keeps it empty;
+  // the hero owns it.
+  headerMeta.textContent = '';
 
   const draft = data.mockDraft;
 
@@ -3322,7 +3967,7 @@ async function loadHome() {
       <div class="title-row">
         <div>
           <h1>${isRu ? 'План на сегодня' : "Today's Plan"}</h1>
-          <div class="sub-context">${planDateFormatted} · ${plan.totalMinutes} ${isRu ? 'мин' : 'min'} · ${totalTasks} ${isRu ? 'задач' : 'tasks'}</div>
+          <div class="sub-context">${planDateFormatted} · ${plan.totalMinutes} ${isRu ? 'мин' : 'min'} · ${totalTasks} ${isRu ? ruPlural(totalTasks, 'задача', 'задачи', 'задач') : 'tasks'}</div>
         </div>
         <span class="pill free">${data.daysLeft}${isRu ? ' дн. до экзамена' : 'd to exam'}</span>
       </div>
@@ -3346,7 +3991,7 @@ async function loadHome() {
           <div style="font-size: 28px; margin-bottom: 6px; color: #34D399;">✓</div>
           <h2 style="color: #34D399; font-size: 20px; font-weight: 800; margin: 0 0 4px;">${isRu ? 'План на сегодня выполнен!' : "Today's plan complete!"}</h2>
           <p class="muted" style="color: #A7F3D0; margin: 0 0 16px; font-size: 14px;">
-            ${plan.totalMinutes} ${isRu ? 'минут занятий' : 'minutes studied'} · ${completedTasks} ${isRu ? 'задач выполнено сегодня' : 'tasks completed today'}
+            ${plan.totalMinutes} ${isRu ? 'минут занятий' : 'minutes studied'} · ${completedTasks} ${isRu ? ruPlural(completedTasks, 'задача', 'задачи', 'задач') + ' выполнено сегодня' : 'tasks completed today'}
           </p>
           <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
             <button class="primary" style="width: auto; margin: 0;" onclick="showProgress()">${isRu ? 'Посмотреть прогресс' : 'Review progress'}</button>
@@ -3391,6 +4036,8 @@ async function loadHome() {
       }).join('')}
     </div>
 
+    ${trackSwitchBlock()}
+
     <!-- PRIMARY ADAPTIVE CTA -->
     <div style="margin-bottom: 20px;">
       <button class="dash-cta-btn" id="main-plan-cta">
@@ -3403,7 +4050,7 @@ async function loadHome() {
       <div class="dash-stat-card">
         <div class="stat-label">${isRu ? 'До экзамена' : 'Exam Countdown'}</div>
         <div class="stat-value">${data.daysLeft}<span style="font-size:15px; font-weight:600; color:var(--muted);"> ${isRu ? 'дней' : 'days'}</span></div>
-        <div class="stat-subtext">${data.profile ? `${isRu ? 'Экзамен:' : 'Target:'} ${data.profile.examDate}` : (isRu ? 'Экзамен назначен' : 'Exam set')}</div>
+        <div class="stat-subtext">${data.profile ? `${isRu ? 'Экзамен:' : 'Target:'} ${formatExamDate(data.profile.examDate)}` : (isRu ? 'Экзамен назначен' : 'Exam set')}</div>
       </div>
       <div class="dash-stat-card">
         <div class="stat-label">${isRu ? 'Текущий результат / Цель' : 'Current vs Target'}</div>
@@ -3416,17 +4063,15 @@ async function loadHome() {
     <div class="fomo-invite-card" style="margin-top: 14px;">
       <div class="fomo-header">
         <div style="display:flex; align-items:center; gap:8px;">
-          <span class="fomo-tag">🔥 ${isRu ? 'Дедлайн близко' : 'Deadline Urgency'}</span>
-          <span style="font-size:12px; font-weight:700; color:#FCD34D;">${isRu ? `Осталось ${data.daysLeft} дн.` : `${data.daysLeft} days left`}</span>
+          <span class="fomo-tag">${homeFomo.tag}</span>
+          <span style="font-size:12px; font-weight:700; color:#FCD34D;">${homeFomo.left}</span>
         </div>
       </div>
       <h3 class="fomo-title">
-        ${isRu ? `До экзамена осталось ${data.daysLeft} дней — готовьтесь вместе с другом!` : `Only ${data.daysLeft} days left until exam — study with a friend!`}
+        ${homeFomo.title}
       </h3>
       <p class="fomo-desc">
-        ${isRu
-          ? 'По статистике, совместная подготовка повышает дисциплину и шансы на высокий балл на 60%. Скиньте ссылку однокласснику, чтобы готовиться вместе и соревноваться в результатах!'
-          : 'Studying with a peer boosts discipline and scores by 60%. Send the link to a classmate to prepare together and test your level for free!'}
+        ${homeFomo.desc}
       </p>
       <div class="share-actions-row">
         <button type="button" class="share-btn native" id="homeFomoShareNativeBtn" onclick="shareDeadlineInvite(${data.daysLeft}, 'native', 'homeFomoShareNativeBtn')">
@@ -3453,7 +4098,7 @@ async function loadHome() {
         </div>
         <h3 style="font-size:16px; font-weight:700; margin:6px 0 4px; color:#F9FAFB;">${isRu ? tTopic(weakest.key) : weakest.key}</h3>
         <p class="muted" style="color:#FCD34D; margin:0 0 12px; font-size:13px;">
-          ${isRu ? 'Освоение:' : 'Mastery score:'} <b>${pct(weakest.score)}</b> · ${weakest.attempts || 0} ${isRu ? 'заданий' : 'questions'}
+          ${isRu ? 'Освоение:' : 'Mastery score:'} <b>${pct(weakest.score)}</b> · ${weakest.attempts || 0} ${isRu ? ruPlural(weakest.attempts || 0, 'задание', 'задания', 'заданий') : 'questions'}
         </p>
         <button class="ghost" style="background:#131927; border:1px solid rgba(245, 158, 11, 0.4); color:#FBBF24; margin:0; font-weight:600;" onclick="showTopicSetup('${weakest.key}')">
           ${isRu ? `Тренировать ${tTopic(weakest.key)} →` : `Drill ${weakest.key} →`}
@@ -3463,7 +4108,7 @@ async function loadHome() {
     <!-- PREPARATION SUMMARY & QUICK LINKS -->
     <div class="card">
       <h2>${isRu ? 'Сводка подготовки' : 'Preparation summary'}</h2>
-      <p class="muted">${data.progress.answered} ${isRu ? 'ответов' : 'questions answered'} · ${data.progress.correct} ${isRu ? 'верно' : 'correct'} ·
+      <p class="muted">${data.progress.answered} ${isRu ? ruPlural(data.progress.answered, 'ответ', 'ответа', 'ответов') : 'questions answered'} · ${data.progress.correct} ${isRu ? 'верно' : 'correct'} ·
         <b>${pct(data.progress.accuracy)} ${isRu ? 'общая точность' : 'overall accuracy'}</b></p>
       <p class="muted">${isRu ? 'Пробные тесты:' : 'Mock papers:'} ${data.mocks.available} ${isRu ? 'доступно' : 'available'}${
         data.mocks.attempts ? ` · ${isRu ? 'лучший балл' : 'best score'} ${data.mocks.bestScore}%` : ''}</p>
@@ -3493,11 +4138,33 @@ async function completeBlock(kind) {
   loadHome();
 }
 
+/* Сколько дней пропущено — это вопрос внутри страницы, а не системный
+   диалог ввода: он блокирует мобильный экран и не подчиняется теме. */
 async function missedDay() {
   const isRu = state.lang === 'ru';
-  const promptText = isRu ? 'Сколько дней вы пропустили?' : 'How many days did you miss?';
-  const days = Number(window.prompt(promptText, '1') || 0);
-  if (days > 0) await api('/api/plan/missed-day', { method: 'POST', body: JSON.stringify({ days }) });
+  state.currentView = 'missedDay';
+  setActiveNav('home');
+  headerMeta.textContent = '';
+  app.innerHTML = html`
+    <div class="card">
+      <h2>${isRu ? 'Сколько дней вы пропустили?' : 'How many days did you miss?'}</h2>
+      <p class="muted">${isRu
+        ? 'План пересчитается от сегодняшнего дня: пропущенные блоки вернутся в первую неделю, а не пропадут.'
+        : 'The plan is recalculated from today: the missed blocks move into the first week instead of disappearing.'}</p>
+      <div class="chips">
+        ${[1, 2, 3, 5].map((days) => `
+          <button class="chip" data-missed-days="${days}">${days} ${isRu ? ruPlural(days, 'день', 'дня', 'дней') : (days === 1 ? 'day' : 'days')}</button>
+        `).join('')}
+      </div>
+    </div>`;
+  document.querySelectorAll('[data-missed-days]').forEach((chip) => {
+    chip.onclick = () => applyMissedDays(Number(chip.dataset.missedDays));
+  });
+  setActions([{ label: isRu ? 'К плану' : 'Back to plan', onClick: loadHome }]);
+}
+
+async function applyMissedDays(days) {
+  await api('/api/plan/missed-day', { method: 'POST', body: JSON.stringify({ days }) });
   loadHome();
 }
 
@@ -3536,7 +4203,9 @@ function renderQuestion(question, context = {}) {
       </div>
       ${progress ? `<div class="bar" style="margin:0 0 16px;"><i style="width:${Math.round(((progress.index + 1) / progress.total) * 100)}%"></i></div>` : ''}
       ${context.reason ? `<p class="muted" style="margin-bottom:12px;">${context.reason}</p>` : ''}
-      
+
+      ${contextBlock(rawQ)}
+
       <p class="qtext">${q.question}</p>
 
       <div id="options" class="option-card-list">
@@ -3570,6 +4239,28 @@ function escapeAttr(str) {
     .replace(/'/g, '&#39;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+/* Всё, что пришло извне — почта, `detail` сервера, текст ошибки — идёт в
+   разметку через эту функцию. Шаблон `html` не экранирует намеренно: половина
+   вызовов подставляет в него уже готовые HTML-фрагменты, и общий escape
+   превратил бы интерфейс в текст. */
+const escapeHtml = escapeAttr;
+
+/* Пассаж или расшифровка записи набора. В западном банке вопрос без общего текста
+   не имеет смысла, поэтому текст едет вместе с вопросом (Question.context). */
+function contextBlock(question, { open = true } = {}) {
+  const raw = question && question.context;
+  if (!raw || !String(raw).trim()) return '';
+  const isRu = state.lang === 'ru';
+  const parts = String(raw).trim().split(/\n\s*\n/);
+  const head = (parts[0] || '').trim();
+  const body = parts.slice(1).join('\n\n').trim();
+  const isAudio = /^(Расшифровка|Audio|Transcript)/i.test(head);
+  const title = isAudio
+    ? (isRu ? 'Расшифровка записи' : 'Audio script')
+    : (head || (isRu ? 'Текст' : 'Passage'));
+  return `<details class="context-box"${open ? ' open' : ''}><summary>${escapeAttr(title)}</summary><div class="context-text">${escapeAttr(body || head)}</div></details>`;
 }
 
 function optionButtons(options, { states = null, selected = null, displayOptions = null } = {}) {
@@ -3741,12 +4432,9 @@ function showFeedback(outcome, question) {
   setActions(buttons);
 }
 
-function showLesson(outcome, question) {
-  state.currentView = 'lesson';
-  state.lastOutcome = outcome;
-  state.lastQuestion = question;
+/* Одна карточка урока на все входы: и после ошибки, и из библиотеки. */
+function renderLessonCard(rawLesson, { primary = null, secondary = null } = {}) {
   const isRu = state.lang === 'ru';
-  const rawLesson = outcome.microLesson;
   const lesson = tLesson(rawLesson);
   app.innerHTML = html`
     <div class="card">
@@ -3762,24 +4450,86 @@ function showLesson(outcome, question) {
       <div class="label">${isRu ? 'Типичная ловушка' : 'Common trap'}</div><p>${lesson.trap}</p>
       <div class="label">${isRu ? 'Запомните' : 'Remember this'}</div><p>${lesson.rememberThis}</p>
     </div>`;
+  setActions([primary, secondary].filter(Boolean));
+}
 
-  const buttons = [];
+function showLesson(outcome, question) {
+  state.currentView = 'lesson';
+  state.lastOutcome = outcome;
+  state.lastQuestion = question;
+  const isRu = state.lang === 'ru';
+  const rawLesson = outcome.microLesson;
   if (outcome.twinQuestion) {
-    buttons.push({
-      label: isRu ? 'Решить задачу-близнеца →' : 'Try a similar question →',
-      variant: 'primary',
-      onClick: () => {
-        state.mode = 'twin';
-        renderQuestion(outcome.twinQuestion, {
-          title: isRu ? 'Задача-близнец' : 'Similar question',
-          reason: isRu ? `Тот же навык: ${tSkill(rawLesson.skill)}. Закрепите концепцию еще раз.` : `Same skill: ${rawLesson.skill.replace(/_/g, ' ')}. Practice this concept again.`,
-        });
+    return renderLessonCard(rawLesson, {
+      primary: {
+        label: isRu ? 'Решить задачу-близнеца →' : 'Try a similar question →',
+        variant: 'primary',
+        onClick: () => {
+          state.mode = 'twin';
+          renderQuestion(outcome.twinQuestion, {
+            title: isRu ? 'Задача-близнец' : 'Similar question',
+            reason: isRu ? `Тот же навык: ${tSkill(rawLesson.skill)}. Закрепите концепцию еще раз.` : `Same skill: ${rawLesson.skill.replace(/_/g, ' ')}. Practice this concept again.`,
+          });
+        },
       },
     });
-  } else {
-    buttons.push({ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep });
   }
-  setActions(buttons);
+  return renderLessonCard(rawLesson, {
+    primary: { label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep },
+  });
+}
+
+/* Библиотека микроуроков: урок — не награда за ошибку, а обычный материал. */
+async function showLessons() {
+  state.currentView = 'lessons';
+  setActiveNav('practice');
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = isRu ? 'Микроуроки' : 'Micro-lessons';
+  if (!state.lessons) {
+    const data = await api('/api/lessons');
+    state.lessons = data.lessons || [];
+  }
+  const byTopic = {};
+  state.lessons.forEach((lesson) => {
+    const key = lesson.topic || (isRu ? 'Общее' : 'General');
+    if (!byTopic[key]) byTopic[key] = [];
+    byTopic[key].push(lesson);
+  });
+  app.innerHTML = html`
+    <div class="app-inner">
+      <div style="margin-bottom:16px;">
+        <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; margin:0 0 4px;">${isRu ? 'Микроуроки' : 'Micro-lessons'}</h1>
+        <p class="muted" style="margin:0;">${isRu
+          ? `${state.lessons.length} коротких уроков по темам вашего направления: одна идея, разобранный пример и ловушка экзамена.`
+          : `${state.lessons.length} short lessons across your track: one idea, a worked example and the exam trap.`}</p>
+      </div>
+      ${Object.keys(byTopic).map((topic) => html`
+        <div class="card" style="margin-bottom:14px;">
+          <h2 style="font-size:17px; margin:0 0 10px;">${tTopic(topic)}</h2>
+          ${byTopic[topic].map((lesson) => html`
+            <button class="ghost" style="width:100%; text-align:left; margin:0 0 8px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius-sm);" onclick="showLessonEntry('${lesson.id}')">
+              <b style="font-size:14.5px;">${tLesson(lesson).title}</b>
+              <div class="muted" style="font-size:12.5px;">${tSkill(lesson.skill)} · ${lesson.durationSeconds} ${isRu ? 'сек' : 'sec'}</div>
+            </button>`).join('')}
+        </div>`).join('')}
+    </div>`;
+  setActions([{ label: isRu ? 'К практике' : 'Back to practice', onClick: showTopics }]);
+}
+
+function showLessonEntry(lessonId) {
+  const lesson = (state.lessons || []).find((item) => item.id === lessonId);
+  if (!lesson) return showLessons();
+  state.currentView = 'lesson';
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = isRu ? 'Микроурок' : 'Micro-lesson';
+  return renderLessonCard(lesson, {
+    primary: {
+      label: isRu ? 'Тренировать этот навык →' : 'Drill this skill →',
+      variant: 'primary',
+      onClick: () => startDrill(lesson.topic, drillSizes[0], 'any', lesson.skill),
+    },
+    secondary: { label: isRu ? '← Все уроки' : '← All lessons', onClick: showLessons },
+  });
 }
 
 function showTwinResult(outcome) {
@@ -3791,14 +4541,29 @@ function showTwinResult(outcome) {
   const cardClass = result.correct ? 'feedback-card-correct' : 'feedback-card-warning';
   const skillName = isRu ? tSkill(delta.key) : delta.key.replace(/_/g, ' ');
   const statusLabel = isRu ? tStatus(delta.after.status) : delta.after.statusLabel;
+  // One correct twin closes the mistake; it does not master the skill (that needs
+  // 80%+ across several attempts). Claiming "тема усвоена" next to "33% · Слабый"
+  // made the screen contradict itself.
+  const mastered = Boolean(result.correct) && delta.after && delta.after.status === 'strong';
+  const heading = mastered
+    ? (isRu ? '✓ Тема усвоена!' : '✓ Concept fixed!')
+    : result.correct
+      ? (isRu ? '✓ Ошибка закрыта' : '✓ Mistake closed')
+      : (isRu ? 'Требует внимания' : 'Still shaky');
 
   app.innerHTML = html`
     <div class="app-inner">
       <div class="card ${cardClass}">
         <h2 style="color: ${result.correct ? 'var(--success)' : 'var(--warning)'}; margin:0 0 4px;">
-          ${result.correct ? (isRu ? '✓ Тема усвоена!' : '✓ Concept fixed!') : (isRu ? 'Требует внимания' : 'Still shaky')}
+          ${heading}
         </h2>
-        <p style="color: var(--ink); margin:0 0 12px;">${isRu ? (result.correct ? 'Вы успешно решили задачу-близнеца и закрыли ошибку!' : 'Решение пока дается неуверенно. Мы вернем эту тему в план повторения.') : result.message}</p>
+        <p style="color: var(--ink); margin:0 0 12px;">${isRu
+          ? (mastered
+            ? 'Задача-близнец решена на уверенном уровне — навык освоен.'
+            : result.correct
+              ? 'Задача-близнец решена: эту ошибку вы больше не повторите. Для освоения навыка нужно 80%+ верных ответов — продолжайте тренировку.'
+              : 'Решение пока дается неуверенно. Мы вернем эту тему в план повторения.')
+          : result.message}</p>
         <div class="label">${isRu ? `Обновленное освоение: ${skillName}` : `Updated Mastery: ${delta.key.replace(/_/g, ' ')}`}</div>
         <p class="muted">${pct(delta.before.score)} → <b>${pct(delta.after.score)}</b> · ${statusLabel}</p>
         ${solutionBlock(outcome.feedback, isRu ? 'Решение' : 'Reasoning')}
@@ -3828,12 +4593,24 @@ function nextStepLabel() {
 const DRILL_SIZES_FALLBACK = [10, 15, 20, 25];
 let drillSizes = [...DRILL_SIZES_FALLBACK];
 let sessionMin = 10;
-const DRILL_LEVELS = [
-  { key: 'any', label: 'Any' },
-  { key: 'easy', label: 'Easy' },
-  { key: 'medium', label: 'Medium' },
-  { key: 'hard', label: 'Hard' },
-];
+
+/* Урок по теме — это OpenMAIC, который уже есть в проекте (app/openmaic.py).
+   Функция только открывает собранную комнату: плеер живёт на своём адресе,
+   поэтому вкладка открывается до запроса (иначе браузер сочтет её попапом). */
+async function openTopicLesson(topic) {
+  const opened = window.open('', '_blank');
+  try {
+    const lesson = await api('/api/openmaic/lesson', {
+      method: 'POST',
+      body: JSON.stringify({ topic }),
+    });
+    if (opened) opened.location.href = lesson.url;
+    else window.location.href = lesson.url;
+  } catch (error) {
+    if (opened) opened.close();
+    showBanner(error.message, state.retry || showTopics);
+  }
+}
 
 async function showTopics() {
   state.currentView = 'topics';
@@ -3843,6 +4620,7 @@ async function showTopics() {
   state.topics = practiceData.topics || [];
   state.topicSkills = practiceData.topicSkills || {};
   state.examShares = practiceData.examShares || {};
+  state.topicCounts = practiceData.topicCounts || {};
   if (Array.isArray(practiceData.drillSizes) && practiceData.drillSizes.length) {
     drillSizes = practiceData.drillSizes;
   }
@@ -3981,19 +4759,22 @@ async function showTopics() {
                   <div class="syllabus-card-meta">
                     <span>${scorePct}% ${isRu ? 'освоение' : 'mastery score'}</span>
                     <span>${stats.attempts} ${isRu ? 'ответов' : 'answered'} (${stats.correct} ${isRu ? 'верно' : 'correct'})</span>
-                    <span>${isRu ? 'Вес на экзамене: ~' : 'Exam share: ~'}${shares[name] ?? 0}%</span>
+                    <span>${isRu ? 'На экзамене: ' : 'On the exam: '}${examShareLabel(name)}</span>
                   </div>
                 ` : html`
                   <div class="syllabus-card-meta">
                     <span>${skills.length ? (isRu ? `${skills.length} навыков в модуле` : `${skills.length} skills in module`) : (isRu ? 'Полный банк задач' : 'Full question bank')}</span>
-                    <span>${isRu ? 'Вес на экзамене: ~' : 'Exam share: ~'}${shares[name] ?? 0}%</span>
+                    <span>${isRu ? 'На экзамене: ' : 'On the exam: '}${examShareLabel(name)}</span>
                   </div>
                 `}
               </div>
 
-              <div class="syllabus-card-actions" style="margin-top:10px;">
-                <button class="primary" style="flex:1;" onclick="showTopicSetup('${name}')">
+              <div class="syllabus-card-actions">
+                <button class="primary" onclick="showTopicSetup('${name}')">
                   ${isRu ? 'Тренировать тему →' : 'Practice Topic →'}
+                </button>
+                <button class="ghost" onclick="openTopicLesson('${name}')">
+                  ${isRu ? 'Урок' : 'Lesson'}
                 </button>
               </div>
             </div>`;
@@ -4001,13 +4782,26 @@ async function showTopics() {
       </div>
     </div>`;
 
-  setActions([{ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome }]);
+  setActions([
+    { label: isRu ? 'Все микроуроки' : 'All micro-lessons', onClick: showLessons },
+    { label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome },
+  ]);
 }
 
 function showTopicSetup(topic, size = sessionMin, difficulty = 'any', skill = '') {
   state.currentView = 'topicSetup';
   state.selectedTopic = topic;
   setActiveNav('practice');
+  // Размеры дрилла приходят из движка общими для банка, но тема может быть
+  // меньше: в SAT Math 14 вопросов, и кнопки «20» и «25» обещали сессию,
+  // которой не существует. Показываем только те размеры, что тема выдержит.
+  const available = Number((state.topicCounts && state.topicCounts[topic]) || 0);
+  const sizeOptions = available
+    ? (drillSizes.filter((val) => val <= available).length
+      ? drillSizes.filter((val) => val <= available)
+      : [available])
+    : drillSizes;
+  if (!sizeOptions.includes(size)) size = sizeOptions[sizeOptions.length - 1];
   const estMinutes = Math.round(size * 1.2);
   const skills = (state.topicSkills && state.topicSkills[topic]) || [];
   const isRu = state.lang === 'ru';
@@ -4038,24 +4832,20 @@ function showTopicSetup(topic, size = sessionMin, difficulty = 'any', skill = ''
         <!-- QUESTION COUNT -->
         <div class="label">${isRu ? 'Количество вопросов' : 'Question Count'}</div>
         <div class="chips" id="drill-size" style="margin-bottom:16px;">
-          ${drillSizes.map((val) => `
+          ${sizeOptions.map((val) => `
             <button class="chip ${val === size ? 'on' : ''}" data-size="${val}">
               ${val} ${isRu ? 'вопросов' : 'questions'} (~${Math.round(val * 1.2)} ${isRu ? 'мин' : 'min'})
             </button>
           `).join('')}
         </div>
+        ${available ? html`
+          <div class="meta muted" style="margin:-8px 0 16px;">
+            ${isRu ? `В теме «${topicTitle}» ${available} ${ruPlural(available, 'вопрос', 'вопроса', 'вопросов')} — это весь банк темы.` : `${available} questions in ${topic} — that is the whole topic bank.`}
+          </div>` : ''}
 
-        <!-- DIFFICULTY LEVEL -->
-        <div class="label">${isRu ? 'Сложность' : 'Difficulty'}</div>
-        <div class="chips" id="drill-level" style="margin-bottom:20px;">
-          ${DRILL_LEVELS.map((lvl) => {
-            const lvlLabel = isRu ? (lvl.key === 'any' ? 'Любая' : lvl.key === 'easy' ? 'Легкая' : lvl.key === 'medium' ? 'Средняя' : 'Высокая') : lvl.label;
-            return `
-            <button class="chip ${lvl.key === difficulty ? 'on' : ''}" data-level="${lvl.key}">
-              ${lvlLabel}
-            </button>`;
-          }).join('')}
-        </div>
+        <!-- Сложность не выбирается: подбор сам ставит ту задачу, которая
+             двигает mastery (practice.py: «appropriate difficulty +15»). Ручной
+             выбор давал студенту возможность обойти слабое место. -->
 
         <div style="background:var(--surface-raised); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -4080,10 +4870,6 @@ function showTopicSetup(topic, size = sessionMin, difficulty = 'any', skill = ''
   document.querySelectorAll('#drill-size .chip').forEach((chip) => {
     chip.onclick = () => showTopicSetup(topic, Number(chip.dataset.size), difficulty, skill);
   });
-  document.querySelectorAll('#drill-level .chip').forEach((chip) => {
-    chip.onclick = () => showTopicSetup(topic, size, chip.dataset.level, skill);
-  });
-
   setActions([
     {
       label: isRu ? `Начать практику · ${size} вопросов →` : `Start practice · ${size} questions →`,
@@ -4254,14 +5040,20 @@ async function showMocks() {
       <h2>${isRu ? 'Пробные экзамены' : 'Mock tests'}</h2>
       <p class="muted">${isRu ? 'Полная симуляция экзамена: таймер, без подсказок, расчет баллов и подробный разбор.' : 'Full exam simulation: a timer, no hints, a score and a full review afterwards.'}
         ${data.mocks.attempts ? (isRu ? `Лучший результат: ${data.mocks.bestScore}%.` : `Best score so far: ${data.mocks.bestScore}%.`) : (isRu ? 'Ошибки из пробного экзамена сразу попадают в ваш ежедневный план.' : 'Your mistakes from a mock go straight into the next daily plan.')}</p>
-      <p class="muted">${data.papers.length} ${isRu ? 'тестов доступно — вся библиотека открыта.' : 'papers available — the whole library is open.'}</p>
-      ${data.papers.map((paper) => html`
+      <p class="muted">${data.papers.length} ${isRu ? ruPlural(data.papers.length, 'тест доступен', 'теста доступно', 'тестов доступно') + ' — вся библиотека открыта.' : 'papers available — the whole library is open.'}</p>
+      ${trackKey() === 'west' ? html`
+        <div class="block" style="border:1px solid var(--line); border-radius:12px; padding:12px;">
+          <div class="row"><b>${isRu ? 'Сырой балл пересчитывается в балл экзамена' : 'The raw score converts into the exam score'}</b></div>
+          <div class="meta muted">${isRu ? 'После пробника видно не только проценты: IELTS Reading даёт band по таблице Cambridge, TOEFL — балл секции 0–30, SAT — пару секций 200–800 и сумму.' : 'After a mock you see more than percentages: IELTS Reading gives a Cambridge band, TOEFL a 0–30 section score, SAT two 200–800 sections and their sum.'}</div>
+          <button type="button" class="ghost" style="margin-top:8px; border:1px solid var(--line); width:100%; text-align:center;" onclick="openExamPacks()">${isRu ? 'Открыть полные наборы IELTS / TOEFL / SAT →' : 'Open the full IELTS / TOEFL / SAT sets →'}</button>
+        </div>` : ''}
+      ${data.papers.map((paper, index) => html`
         <div class="block">
           <div class="row">
             <b>${paper.title}</b>
             <span class="muted">${paper.questionCount} ${isRu ? 'вопр.' : 'q'} · ${paper.durationMinutes} ${isRu ? 'мин' : 'min'}</span>
           </div>
-          <div class="meta muted">${paper.description}</div>
+          ${index === 0 ? `<div class="meta muted">${paper.description}</div>` : ''}
           <div class="meta muted">${paper.attempts
             ? (isRu ? `Пройден ${paper.attempts} раз · лучший ${paper.bestScore}/${paper.totalScore} · последний ${paper.lastScore}/${paper.totalScore}` : `Taken ${paper.attempts}× · best ${paper.bestScore}/${paper.totalScore} · last ${paper.lastScore}/${paper.totalScore}`)
             : (isRu ? 'Еще не пройден' : 'Not taken yet')}</div>
@@ -4269,7 +5061,7 @@ async function showMocks() {
             ${paper.draft.answered} ${isRu ? 'из' : 'of'} ${paper.draft.total} ${isRu ? 'отвечено' : 'answered'} ·
             ${paper.draft.expired ? (isRu ? 'время истекло' : 'time ran out') : (isRu ? `осталось ${clockLabel(paper.draft.secondsLeft)}` : `${clockLabel(paper.draft.secondsLeft)} left`)}</div>` : ''}
           <button type="button" class="start-mock-btn" onclick="startMock('${paper.id}')">
-            ${paper.draft ? (isRu ? 'Продолжить экзамен' : 'Resume mock') : paper.attempts ? (isRu ? 'Пересдать экзамен' : 'Retake mock') : (isRu ? 'Начать экзамен' : 'Start mock test')} · ${paper.durationMinutes} ${isRu ? 'мин' : 'min'}
+            ${paper.draft ? (isRu ? 'Продолжить экзамен' : 'Resume mock') : paper.attempts ? (isRu ? 'Пересдать экзамен' : 'Retake mock') : (isRu ? 'Начать экзамен' : 'Start mock test')}
           </button>${paper.draft ? `
             <div style="display:flex; gap:8px; margin-top:8px;">
               <button type="button" class="ghost" style="border:1px solid var(--line); flex:1; margin:0; padding:9px 12px; font-size:13px;" onclick="discardMockDraft('${paper.id}', showMocks)">${isRu ? 'Удалить черновик' : 'Discard draft'}</button>
@@ -4363,9 +5155,28 @@ function scheduleMockDraftSave(delay = 700) {
   }, delay);
 }
 
+/* A draft must never outlive its own submission: a save already in flight when the
+   student hits "submit" used to land after the submit and resurrect the paper, so the
+   library kept saying "не завершён" for a mock that was already graded. Submitting now
+   wins the race: new saves are refused, queued saves are drained, and any save that
+   still slips through is discarded right after the grade comes back. */
 async function saveMockDraft() {
   const mock = state.mock;
-  if (!mock) return null;
+  if (!mock || state.mockSubmitting) return null;
+  const task = (state.mockSavePromise || Promise.resolve())
+    .catch(() => { /* an earlier failure is retried by this save */ })
+    .then(() => persistMockDraft(mock));
+  state.mockSavePromise = task;
+  try {
+    return await task;
+  } finally {
+    if (state.mockSavePromise === task) state.mockSavePromise = null;
+  }
+}
+
+async function persistMockDraft(mock) {
+  // The student may have submitted while this save was queued.
+  if (state.mockSubmitting || state.mock !== mock) return null;
   flushCurrentQuestion();
   const answers = mock.questions.map((question) => ({
     questionId: question.id,
@@ -4420,6 +5231,7 @@ function renderMockQuestion() {
         <span class="timer" id="clock">${clockLabel(mock.left)}</span>
       </div>
       <div class="bar"><i style="width:${((mock.cursor + 1) / mock.questions.length) * 100}%"></i></div>
+      ${contextBlock(rawQ, { open: false })}
       <p class="qtext">${question.question}</p>
       <div id="options" class="option-card-list">
         ${optionButtons(rawQ.options, { selected: chosen, displayOptions: question.options })}
@@ -4498,6 +5310,11 @@ async function submitMock(auto) {
     clearTimeout(state.mockSave);
     state.mockSave = null;
   }
+  // From here on no draft write may reach the server: the submit must be the last word.
+  state.mockSubmitting = true;
+  if (state.mockSavePromise) {
+    try { await state.mockSavePromise; } catch (e) { /* a failed draft must not block the submit */ }
+  }
   flushCurrentQuestion();
   const elapsed = Math.max(1, Math.round((Date.now() - mock.startedAt) / 1000));
   const answers = mock.questions.map((question) => ({
@@ -4507,11 +5324,24 @@ async function submitMock(auto) {
   }));
   app.innerHTML = `<p class="muted">${isRu ? 'Оценка результатов экзамена…' : 'Scoring your mock…'}</p>`;
   setActions([]);
-  const data = await api(`/api/mocks/${mock.paper.id}/submit`, {
-    method: 'POST',
-    body: JSON.stringify({ answers, elapsed }),
-  });
+  let data;
+  try {
+    data = await api(`/api/mocks/${mock.paper.id}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ answers, elapsed }),
+    });
+  } catch (error) {
+    state.mockSubmitting = false;  // the paper is still open, let the student try again
+    throw error;
+  }
   state.mock = null;
+  // Belt and braces: if a draft write still raced the submit, drop the leftover so the
+  // library and the home card cannot claim an already graded paper is unfinished.
+  await api('/api/mocks/draft/discard', {
+    method: 'POST',
+    body: JSON.stringify({ paperId: mock.paper.id }),
+  }).catch(() => {});
+  state.mockSubmitting = false;
   await showMockResult(data);
 }
 
@@ -4547,6 +5377,7 @@ function renderMockResultView(data, reviewData, filter = 'all') {
   const correctCount = result.correct;
   const totalCount = result.total;
   const shareUrl = getAppShareUrl();
+  const examBrand = trackKey() === 'west' ? 'IELTS / TOEFL / SAT' : 'CSCA';
 
   let filtered = questions;
   if (filter === 'mistakes') filtered = mistakes;
@@ -4561,26 +5392,33 @@ function renderMockResultView(data, reviewData, filter = 'all') {
       <p class="muted">${result.correct} ${isRu ? 'из' : 'of'} ${result.total} ${isRu ? 'верно' : 'correct'} (${pct(result.percentage)}) ·
         ${Math.round(result.elapsed / 60)} ${isRu ? 'из' : 'of'} ${result.durationMinutes} ${isRu ? 'мин использовано' : 'min used'}${result.timedOut ? (isRu ? ' · время истекло' : ' · time ran out') : ''}</p>
       ${target ? `<p class="muted">${target.onTarget
-        ? (isRu ? `В графике — ваша цель: ${target.target}.` : `On target — your target is ${target.target}.`)
-        : (isRu ? `На ${gap} баллов ниже цели (${target.target}).` : `${gap} point${gap === 1 ? '' : 's'} below your target of ${target.target}.`)}</p>` : ''}
+        ? (isRu ? `Цель достигнута: ${target.scorePercent}% верных при цели ${target.target}%.` : `On target — ${target.scorePercent}% correct against a ${target.target}% goal.`)
+        : (isRu ? `На ${gap} п.п. ниже цели: ${target.scorePercent}% верных против цели ${target.target}%.` : `${gap} percentage point${gap === 1 ? '' : 's'} below your target: ${target.scorePercent}% correct vs a ${target.target}% goal.`)}</p>` : ''}
       ${result.improvement === undefined ? '' : `<p class="muted">${result.improvement > 0
         ? (isRu ? `На ${result.improvement} баллов выше лучшего результата (${result.previousBest}).` : `Up ${result.improvement} point${result.improvement === 1 ? '' : 's'} from your best mock (${result.previousBest}).`)
         : result.improvement === 0
           ? (isRu ? `На уровне лучшего результата (${result.previousBest}).` : `Same as your best mock (${result.previousBest}).`)
           : (isRu ? `На ${Math.abs(result.improvement)} ниже лучшего результата (${result.previousBest}).` : `${Math.abs(result.improvement)} below your best mock (${result.previousBest}).`)}</p>`}
       ${result.unanswered ? `<p class="muted">${result.unanswered} ${isRu ? 'без ответа — они засчитаны как ошибки.' : 'unanswered — those are counted as mistakes.'}</p>` : ''}
+      ${result.examScale ? `<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);">
+        <div class="label">${isRu ? 'Балл по шкале экзамена' : 'Exam-scale score'}</div>
+        <div class="big">${result.examScale.label}</div>
+        <p class="muted">${result.examScale.note || (isRu
+          ? `Пересчёт из ${result.correct} из ${result.total} верных по официальной шкале, а не по внутренним баллам.`
+          : `Converted from ${result.correct} of ${result.total} correct on the exam scale, not on our internal points.`)}</p>
+      </div>` : ''}
     </div>
 
     <!-- SHARE MOCK RESULT CARD -->
     <div class="share-card">
       <div class="share-header">
         <h3 class="share-title"><span>🚀</span> ${isRu ? 'Поделиться результатом' : 'Share your score'}</h3>
-        <span class="pill strong" style="font-size:11px;">CSCA Mock</span>
+        <span class="pill strong" style="font-size:11px;">${examBrand} Mock</span>
       </div>
       <div class="share-preview-box">
         "${isRu
-          ? `Я набрал ${result.score}/${result.maxScore} на пробном экзамене CSCA в Exam Ace. Проверь свой уровень бесплатно →`
-          : `I scored ${result.score}/${result.maxScore} on the CSCA mock exam at Exam Ace. Test your level for free →`} ${shareUrl}"
+          ? `Я набрал ${result.score}/${result.maxScore} на пробном экзамене ${examBrand} в Exam Ace. Проверь свой уровень бесплатно →`
+          : `I scored ${result.score}/${result.maxScore} on the ${examBrand} mock exam at Exam Ace. Test your level for free →`} ${shareUrl}"
       </div>
       <div class="share-actions-row">
         <button type="button" class="share-btn native" id="mockShareNativeBtn" onclick="shareMockResult(${result.score}, ${result.maxScore}, 'native', 'mockShareNativeBtn')">
@@ -4638,6 +5476,7 @@ function renderMockResultView(data, reviewData, filter = 'all') {
               <span class="pill ${isCorrect ? 'strong' : 'weak'}">${isCorrect ? (isRu ? '✓ Верно' : '✓ Correct') : (isRu ? '✕ Ошибка' : '✕ Mistake')}</span>
             </div>
             <div class="meta muted" style="margin-bottom: 8px;">${isRu ? tDifficulty(entry.difficulty) : entry.difficulty} · ${entry.elapsed}${isRu ? ' сек' : 's'}</div>
+            ${contextBlock(entry, { open: false })}
             <p class="qtext" style="font-size: 16px; margin: 8px 0 12px;">${qRu.question}</p>
             <div class="option-card-list">
               ${optionButtons(entry.options, { states: { correct: entry.correctAnswer, chosen: entry.chosen }, displayOptions: qRu.options })}
@@ -4692,6 +5531,7 @@ async function showMockReview(attemptId, onlyMistakes = false) {
     <div class="card">
       <h2>${isRu ? 'Разбор' : 'Review'} · ${data.title}</h2>
       <p class="muted">${data.correct} ${isRu ? 'из' : 'of'} ${data.total} ${isRu ? 'верно' : 'correct'} · ${pct(data.correct / data.total)}</p>
+      ${data.examScale ? `<p class="muted" style="font-weight:700; color:var(--accent);">${isRu ? 'Шкала экзамена' : 'Exam scale'}: ${data.examScale.label}</p>` : ''}
       ${data.perTopic.map((topic) => html`
         <div class="meta muted">${isRu ? tTopic(topic.topic) : topic.topic}: ${topic.correct} / ${topic.total} · ${isRu ? tStatus(topic.status) : topic.statusLabel}</div>`).join('')}
       <div class="chips" style="margin-top: 14px;">
@@ -4717,6 +5557,7 @@ async function showMockReview(attemptId, onlyMistakes = false) {
           <span class="pill ${isCorrect ? 'strong' : 'weak'}">${isCorrect ? (isRu ? '✓ Верно' : '✓ Correct') : (isRu ? '✕ Ошибка' : '✕ Mistake')}</span>
         </div>
         <div class="meta muted" style="margin-bottom: 6px;">${isRu ? tDifficulty(entry.difficulty) : entry.difficulty} · ${entry.elapsed}${isRu ? ' сек' : 's'}</div>
+        ${contextBlock(entry, { open: false })}
         <p class="qtext">${qRu.question}</p>
         <div class="option-card-list">
           ${optionButtons(entry.options, { states: { correct: entry.correctAnswer, chosen: entry.chosen }, displayOptions: qRu.options })}
@@ -4736,6 +5577,10 @@ async function showMockReview(attemptId, onlyMistakes = false) {
             <span class="muted">${tPatternReason(entry.mistakeType, null, entry, isRu)}</span></p>
           ${entry.mistakeType.designedTrap ? `<div class="label">${isRu ? 'Типичная ловушка' : 'Common trap'}</div><p>${isRu && qRu.commonMistake ? qRu.commonMistake : entry.mistakeType.designedTrap}</p>` : ''}
           <div class="label">${isRu ? 'Как избежать ошибки' : 'How to avoid it'}</div><p>${entry.feedback.howToAvoid}</p>` : ''}
+        ${isCorrect ? '' : html`
+          <button type="button" class="ghost" style="margin-top:10px; border:1px solid var(--line); padding:9px 12px; font-size:13px;" onclick="openTopicLesson('${entry.topic}')">
+            ${isRu ? `Урок по теме «${tTopic(entry.topic)}»` : `Lesson on ${entry.topic}`}
+          </button>`}
       </div>`;
     }).join('')}`;
   setActions([
@@ -4761,6 +5606,267 @@ const trendBadge = (trend, isRu = false) => {
 
 const scorePercent = (item) => (item && item.maxScore ? Math.round((item.score / item.maxScore) * 100) : 0);
 
+/* ---- Приём в вузы: кампания → программа → заявление → документы → решение ----
+   Экран ничего не придумывает: кампании, программы, заявления и решение
+   приходят из /api/admissions/* (app/admissions.py), требования HSK и CSCA —
+   из каталога 317 вузов (app/universities.py). Русских названий в каталоге
+   нет (name_ru совпадает с name_en у всех 317), поэтому вуз показан так, как
+   записан: официальное английское и китайское название. */
+const admState = {
+  campaignId: '',
+  query: '',
+  region: '',
+  hskOnly: false,
+  required: ['passport', 'diploma', 'transcript'],
+  applicant: null,
+  applications: [],
+  error: '',
+};
+const ADM_STATUS_RU = { draft: 'черновик', submitted: 'подано', decided: 'решение', withdrawn: 'отозвано' };
+const ADM_STATUS_EN = { draft: 'draft', submitted: 'submitted', decided: 'decided', withdrawn: 'withdrawn' };
+const ADM_DOC_RU = { passport: 'паспорт', diploma: 'аттестат/диплом', transcript: 'выписка оценок' };
+const ADM_DOC_EN = { passport: 'passport', diploma: 'diploma', transcript: 'transcript' };
+
+function admEmail() {
+  const account = state.account || {};
+  return String(account.email || '').trim();
+}
+function admDocLabel(kind, isRu) {
+  return (isRu ? ADM_DOC_RU : ADM_DOC_EN)[kind] || kind;
+}
+function admStatusLabel(status, isRu) {
+  return (isRu ? ADM_STATUS_RU : ADM_STATUS_EN)[status] || status;
+}
+
+/* Заявления ищем только чтением: `GET /applicants?email=` не заводит
+   абитуриента, поэтому просмотр экрана не оставляет записей в файле. */
+async function admLoadMine() {
+  const email = admEmail();
+  if (!email) {
+    admState.applicant = null;
+    admState.applications = [];
+    return;
+  }
+  const found = await api(`/api/admissions/applicants?email=${encodeURIComponent(email)}`);
+  admState.applicant = found.applicant || null;
+  admState.applications = found.applications || [];
+}
+
+async function admAct(action) {
+  admState.error = '';
+  try {
+    await action();
+  } catch (error) {
+    admState.error = error.message;
+  }
+  await showAdmissions();
+}
+
+function admApply(programId) {
+  return admAct(async () => {
+    const email = admEmail();
+    if (!email) throw new Error('Войдите в аккаунт: заявление привязывается к вашей почте.');
+    const applicant = await api('/api/admissions/applicants', {
+      method: 'POST',
+      body: JSON.stringify({ email, name: String((state.account && state.account.name) || '') }),
+    });
+    await api('/api/admissions/applications', {
+      method: 'POST',
+      body: JSON.stringify({ applicant_id: applicant.id, program_id: programId }),
+    });
+  });
+}
+function admAddDoc(applicationId, kind) {
+  return admAct(() => api(`/api/admissions/applications/${applicationId}/documents`, {
+    method: 'POST',
+    body: JSON.stringify({ kind, name: `${kind}.pdf` }),
+  }));
+}
+function admSubmit(applicationId) {
+  return admAct(() => api(`/api/admissions/applications/${applicationId}/submit`, { method: 'POST' }));
+}
+function admWithdraw(applicationId) {
+  return admAct(() => api(`/api/admissions/applications/${applicationId}/withdraw`, {
+    method: 'POST',
+    body: JSON.stringify({ note: '' }),
+  }));
+}
+function admFilter(patch) {
+  Object.assign(admState, patch);
+  return showAdmissions();
+}
+
+function admSwitchTrack(key) {
+  // Регионы Китая и Запада не пересекаются: старый фильтр после смены трека
+  // дал бы пустой список без объяснения.
+  admState.region = '';
+  return setTrack(key);
+}
+
+function admApplicationBlock(item, programs, isRu) {
+  const program = programs.find((entry) => entry.id === item.program_id) || {};
+  const have = (item.documents || []).map((doc) => String(doc.kind || ''));
+  const missing = admState.required.filter((kind) => !have.includes(kind));
+  const decision = item.decision || null;
+  return `<div class="block">
+      <div class="row">
+        <b>${escapeAttr(program.title || item.program_id)}</b>
+        ${statusPill(item.status, admStatusLabel(item.status, isRu))}
+      </div>
+      <div class="meta muted">${escapeAttr(program.university || '')}${program.city ? ' · ' + escapeAttr(program.city) : ''}</div>
+      <div class="meta muted">${isRu ? 'Документы' : 'Documents'}: ${admState.required
+        .map((kind) => (have.includes(kind) ? '✓ ' : '— ') + admDocLabel(kind, isRu)).join(' · ')}</div>
+      ${decision ? `<div class="meta"><b>${isRu ? 'Решение' : 'Decision'}: ${escapeAttr(decision.decision || '')}</b>${decision.reason ? ' — ' + escapeAttr(decision.reason) : ''}</div>` : ''}
+      ${item.status === 'draft' ? `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          ${missing.map((kind) => `<button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:8px 12px; font-size:13px;" onclick="admAddDoc('${item.id}','${kind}')">${isRu ? 'Добавить: ' : 'Add: '}${admDocLabel(kind, isRu)}</button>`).join('')}
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" class="start-mock-btn" style="margin:0;" ${missing.length ? 'disabled' : ''} onclick="admSubmit('${item.id}')">${isRu ? 'Подать заявление' : 'Submit application'}</button>
+          <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admWithdraw('${item.id}')">${isRu ? 'Отозвать' : 'Withdraw'}</button>
+        </div>
+        ${missing.length ? `<div class="meta muted">${isRu ? 'До подачи не хватает: ' : 'Still missing: '}${missing.map((kind) => admDocLabel(kind, isRu)).join(', ')}</div>` : ''}` : ''}
+    </div>`;
+}
+
+async function showAdmissions() {
+  state.currentView = 'admissions';
+  setActiveNav('admissions');
+  state.retry = showAdmissions;
+  const isRu = state.lang === 'ru';
+  headerMeta.textContent = '';
+  await loadTracks();
+  let campaigns = [];
+  let programs = [];
+  let catalog = null;
+  try {
+    const config = await api('/api/admissions/config');
+    if (Array.isArray(config.required_documents) && config.required_documents.length) {
+      admState.required = config.required_documents;
+    }
+    campaigns = (await api('/api/admissions/campaigns')).campaigns || [];
+    if (!admState.campaignId && campaigns.length) {
+      const open = campaigns.find((item) => item.open) || campaigns[0];
+      admState.campaignId = open.id;
+    }
+    if (admState.campaignId) {
+      programs = (await api(`/api/admissions/programs?campaign_id=${encodeURIComponent(admState.campaignId)}`)).programs || [];
+    }
+    // Приёмка идёт по выбранному направлению: иначе «Китай» и «Запад» — слова,
+    // а каталог под ними один и тот же.
+    const params = new URLSearchParams({ limit: '40', track: trackKey() });
+    if (admState.query) params.set('q', admState.query);
+    if (admState.region) params.set('region', admState.region);
+    if (admState.hskOnly) params.set('hsk', 'true');
+    catalog = await api(`/api/admissions/universities?${params.toString()}`);
+    await admLoadMine();
+  } catch (error) {
+    admState.error = admState.error || error.message;
+  }
+  const campaign = campaigns.find((item) => item.id === admState.campaignId);
+  const facets = (catalog && catalog.facets) || { total: 0, regions: {} };
+  const regions = facets.regions || {};
+  const totalUnis = facets.total || 0;
+  // Требования Китая (HSK, CSCA) на западном треке — шум: там отбор по языку.
+  const onWest = trackKey() === 'west';
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row">
+        <h2>${isRu ? 'Приём в вузы' : 'University admission'}</h2>
+        <a href="/api/grill/page" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">🍖 ${isRu ? 'Grill Me: подобрать вуз' : 'Grill Me: narrow it down'}</a>
+        <a href="/api/exams/page" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">📝 ${isRu ? 'Экзамены: IELTS / TOEFL / SAT' : 'Exams: IELTS / TOEFL / SAT'}</a>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px;">
+        ${((state.tracks && state.tracks.length) ? state.tracks : [{ key: 'china', name: isRu ? 'Китай' : 'China', icon: '🇨🇳' }, { key: 'west', name: isRu ? 'Запад' : 'West', icon: '🌍' }])
+          .map((item) => `<button type="button" class="ghost" style="margin:0; padding:8px 14px; font-size:13px; border:1px solid ${item.key === trackKey() ? 'var(--accent)' : 'var(--line)'}; background:${item.key === trackKey() ? 'var(--accent-soft)' : 'transparent'}; color:${item.key === trackKey() ? 'var(--ink)' : 'var(--muted)'}; font-weight:${item.key === trackKey() ? 700 : 600};" onclick="admSwitchTrack('${item.key}')">${item.icon || ''} ${escapeAttr(item.name)}</button>`).join('')}
+      </div>
+      <p class="muted">${isRu
+        ? `Направление «${trackName(trackKey())}»: ${totalUnis} ${ruPlural(totalUnis, 'вуз', 'вуза', 'вузов')} в каталоге. Страна — поле программы, поэтому фильтр работает для любой страны из реестра, а требования HSK и CSCA относятся только к Китаю. Заявление идёт по шагам: кампания → программа → документы → подача → решение.`
+        : `Track “${trackName(trackKey())}”: ${totalUnis} universities in the catalogue. Country is a programme field, so the filter works for every country in the registry; HSK and CSCA requirements apply to China only. An application moves through four steps: campaign → programme → documents → submission → decision.`}</p>
+      ${admState.error ? `<p class="meta note-error">${escapeAttr(admState.error)}</p>` : ''}
+      ${admEmail() ? '' : `<p class="meta note-error">${isRu
+        ? 'Вы не вошли: заявление не к чему привязать. Экран работает, но подать заявление можно только из аккаунта.'
+        : 'You are not signed in, so an application has no owner. Browsing works, applying does not.'}</p>`}
+      <div class="row">
+        <b>${isRu ? 'Кампания' : 'Campaign'}</b>
+        <span class="muted">${campaign ? (campaign.open ? (isRu ? 'приём открыт' : 'open') : (isRu ? 'приём закрыт' : 'closed')) : ''}</span>
+      </div>
+      ${campaigns.length
+        ? `<div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 4px;">
+            ${campaigns.map((item) => `<button type="button" class="pill ${item.id === admState.campaignId ? 'strong' : ''}" style="cursor:pointer; border:1px solid var(--line); background:transparent; padding:6px 10px;" onclick="admFilter({campaignId:'${item.id}'})">${escapeAttr(item.name)}${item.year ? ' · ' + item.year : ''}</button>`).join('')}
+          </div>`
+        : `<p class="muted">${isRu ? 'Кампаний пока нет: приём ещё не открыт.' : 'No campaigns yet: nothing is open for admission.'}</p>`}
+      ${campaign && campaign.closes ? `<div class="meta muted">${isRu ? 'Дедлайн' : 'Deadline'}: ${escapeAttr(campaign.closes)}</div>` : ''}
+      ${programs.length
+        ? programs.map((program) => `<div class="block">
+            <div class="row"><b>${escapeAttr(program.title)}</b><span class="muted">${escapeAttr(program.university || '')}</span></div>
+            <div class="meta muted">${[program.city, program.language, program.seats ? `${program.seats} ${isRu ? 'мест' : 'seats'}` : (isRu ? 'места не указаны' : 'seats not published')].filter(Boolean).map((value) => escapeAttr(String(value))).join(' · ')}</div>
+            ${(program.requirements || []).length ? `<div class="meta muted">HSK/CSCA: ${(program.requirements || []).map((value) => escapeAttr(String(value))).join(', ')}</div>` : ''}
+            <button type="button" class="ghost" style="border:1px solid var(--line); margin-top:8px; padding:9px 12px; font-size:13px;" onclick="admApply('${program.id}')">${isRu ? 'Подать заявление' : 'Apply for this programme'}</button>
+          </div>`).join('')
+        : (campaigns.length
+          ? `<p class="muted">${isRu ? 'В этой кампании ещё нет программ.' : 'No programmes in this campaign yet.'}</p>`
+          : `<p class="muted">${isRu ? 'Программы появятся, когда вуз откроет кампанию приёма — тогда здесь будет кнопка «Подать заявление».' : 'Programmes appear once a university opens an admission campaign; applying becomes possible here.'}</p>`)}
+      <h3 style="margin-top:18px;">${isRu ? 'Мои заявления' : 'My applications'}</h3>
+      ${!admEmail()
+        ? `<p class="muted">${isRu ? 'Войдите в аккаунт — и здесь появятся ваши заявления.' : 'Sign in and your applications appear here.'}</p>`
+        : admState.applications.length
+          ? admState.applications.map((item) => admApplicationBlock(item, programs, isRu)).join('')
+          : `<p class="muted">${isRu ? 'Заявлений пока нет: выберите программу выше.' : 'No applications yet: pick a programme above.'}</p>`}
+    </div>
+    <div class="card">
+      <h2>${isRu ? 'Вузы' : 'Universities'}</h2>
+      <p class="muted">${isRu
+        ? (onWest
+          ? 'Официальные названия — английские, как в заявке. Требование по языку (IELTS / TOEFL) указано в карточке вуза.'
+          : 'Официальные названия вузов — на английском и китайском, так они звучат в заявке.')
+        : (onWest
+          ? 'Names are the official English ones used on the application; the language requirement (IELTS / TOEFL) sits on the university card.'
+          : 'University names are given in their official English and Chinese form, as they appear on the application.')}</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <input id="admQuery" type="search" value="${escapeAttr(admState.query)}" placeholder="${isRu ? 'Название или город' : 'Name or city'}"
+          style="flex:1; min-width:170px; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--ink);"
+          onkeydown="if (event.key === 'Enter') { admFilter({ query: this.value }); }" />
+        <select onchange="admFilter({ region: this.value })" style="padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--ink);">
+          <option value="">${isRu ? 'Все регионы' : 'All regions'}</option>
+          ${Object.keys(regions).map((name) => `<option value="${escapeAttr(name)}"${name === admState.region ? ' selected' : ''}>${escapeAttr(name)} (${regions[name]})</option>`).join('')}
+        </select>
+        ${onWest ? '' : `<button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admFilter({ hskOnly: ${admState.hskOnly ? 'false' : 'true'} })">
+          ${admState.hskOnly ? (isRu ? 'HSK обязателен ✓' : 'HSK required ✓') : (isRu ? 'Только с HSK' : 'HSK required only')}
+        </button>`}
+        <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admFilter({ query: document.getElementById('admQuery').value })">
+          ${isRu ? 'Найти' : 'Search'}
+        </button>
+      </div>
+      ${catalog
+        ? `<p class="muted">${isRu ? `Найдено ${catalog.total} из ${totalUnis}` : `${catalog.total} of ${totalUnis} found`}</p>
+          ${catalog.universities.map((uni) => `<div class="block">
+            <div class="row"><b>${escapeAttr(uni.name_en)}</b><span class="muted">${escapeAttr(uni.name_cn || '')}</span></div>
+            <div class="meta muted">${[uni.location_city, uni.location_region, uni.cost_per_year].filter(Boolean).map((value) => escapeAttr(String(value))).join(' · ')}</div>
+            ${onWest
+              ? `<div class="meta muted">${escapeAttr(uni.special_requirement || (isRu ? 'языковые требования — в программе' : 'language requirement — see the programme'))}</div>`
+              : `<div class="meta muted">${uni.hsk_required ? (isRu ? 'HSK обязателен' : 'HSK required') : (isRu ? 'можно без HSK' : 'no HSK needed')} · ${(uni.csca_requirements || []).length ? (uni.csca_requirements || []).map((value) => escapeAttr(String(value))).join(', ') : (isRu ? 'предметных требований CSCA нет' : 'no CSCA subject requirement')}</div>`}
+            ${uni.programs_count ? `<div class="meta muted">${isRu ? 'программ' : 'programmes'}: ${uni.programs_count}</div>` : ''}
+          </div>`).join('')}`
+        : ''}
+    </div>`;
+
+  // Without this the footer kept whatever the previous screen left there — the
+  // university list showed "Drill Functions / Take a mock test" from the dashboard.
+  setActions([
+    { label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome },
+    { label: isRu ? '🍖 Grill Me: сузить выбор' : '🍖 Grill Me: narrow it down', onClick: () => { window.location.href = '/api/grill/page'; } },
+  ]);
+}
+
+/* PDF по журналу полных наборов. Раньше он существовал только как ссылка на
+   странице IELTS / TOEFL / SAT, и «два прогресса» в одном продукте выглядели
+   как два несвязанных экрана. */
+function openProgressReport() {
+  const subject = (state.account && state.account.email) || 'anon';
+  window.open(`/api/progress/report?subject=${encodeURIComponent(subject)}`, '_blank', 'noopener');
+}
+
 async function showProgress() {
   state.currentView = 'progress';
   setActiveNav('progress');
@@ -4774,6 +5880,22 @@ async function showProgress() {
   const last = history[history.length - 1];
   const weak = (data.weakTopics || [])[0] || (data.topics || [])[0];
   const peak = 52;
+  // A skill nobody answered is not a 0% weakness — it is simply unattempted, and
+  // "0% · Слабый" next to it is a wrong claim about the student.
+  // A skill nobody answered is not a 0% weakness — it is simply unattempted. And a
+  // skill at 100% is not weak either: it used to be listed under "Weakest skills".
+  const weakSkills = (data.weakSkills || []).filter((item) => (item.attempts || 0) > 0 && item.status !== 'strong');
+  // "Recent mistakes" used to be one card per wrong answer, dozens in a row.
+  // Group by skill so the screen answers "what is failing" instead of "what happened".
+  const mistakeGroups = [];
+  (data.recentMistakes || []).forEach((item) => {
+    let group = mistakeGroups.filter((entry) => entry.key === item.skill)[0];
+    if (!group) { group = { key: item.skill, items: [] }; mistakeGroups.push(group); }
+    group.items.push(item);
+  });
+  mistakeGroups.sort((a, b) => b.items.length - a.items.length);
+  const MISTAKE_GROUPS = 6;
+  const MISTAKES_IN_GROUP = 3;
 
   app.innerHTML = html`
     <div class="card">
@@ -4785,9 +5907,9 @@ async function showProgress() {
           <div class="big">${data.daysLeft != null ? `${data.daysLeft}${isRu ? ' дн.' : 'd'}` : '—'}</div>
         </div>
       </div>
-      <p class="muted">${data.correct} / ${data.answered} ${isRu ? 'верно' : 'correct'} · ${data.mistakes} ${isRu ? 'ошибок' : 'mistakes'} ·
-        ${isRu ? 'цель' : 'target'} ${data.targetScore ?? '—'}${data.examDate ? ` · ${data.examDate}` : ''}</p>
-      ${trend.points.length ? html`
+      <p class="muted">${data.correct} / ${data.answered} ${isRu ? 'верно' : 'correct'} · ${data.mistakes} ${isRu ? ruPlural(data.mistakes, 'ошибка', 'ошибки', 'ошибок') : 'mistakes'} ·
+        ${isRu ? 'цель' : 'target'} ${data.targetScore ?? '—'}${data.examDate ? ` · ${formatExamDate(data.examDate)}` : ''}</p>
+      ${trend.points.length >= 3 ? html`
         <div class="spark">
           ${trend.points.map((point, index) => `<i class="${index === trend.points.length - 1 ? 'now' : ''}"
             style="height:${Math.max(6, Math.round(point.accuracy * peak))}px"></i>`).join('')}
@@ -4795,6 +5917,16 @@ async function showProgress() {
         <div class="spark-axis">${trend.points.map((point) => `<span>${point.label}</span>`).join('')}</div>` : ''}
       <p class="muted">${tTrendHeadline(trend, isRu)}</p>
     </div>
+
+    ${state.account && state.account.email ? html`
+    <div class="card">
+      <h2>${isRu ? 'Отчёт по полным наборам' : 'Full-set report'}</h2>
+      <p class="muted">${isRu
+        ? 'Попытки на странице IELTS / TOEFL / SAT (полные секции с письмом и устной частью) живут в отдельном журнале. Здесь — PDF по ним: баллы, история, достижения.'
+        : 'Attempts on the IELTS / TOEFL / SAT page (full sections, writing and speaking included) live in their own journal. Here is the PDF: scores, history, achievements.'}</p>
+      <button type="button" class="ghost" style="width:100%; text-align:center; border:1px solid var(--line);"
+        onclick="openProgressReport()">${isRu ? 'Скачать PDF-отчёт →' : 'Download the PDF report →'}</button>
+    </div>` : ''}
 
     <div class="card">
       <h2>${isRu ? 'Баллы за пробные экзамены' : 'Mock scores'}</h2>
@@ -4821,16 +5953,16 @@ async function showProgress() {
         <div class="block">
           <div class="row"><b>${isRu ? tTopic(item.key) : item.key}</b>
             <span class="muted">${pct(item.score)} ${statusPill(item.status, isRu ? tStatus(item.status) : item.label)}</span></div>
-          <div class="meta muted">${item.attempts} ${isRu ? 'ответов' : 'answered'} · ${item.repeatedMistakes || 0} ${isRu ? 'повторных ошибок' : 'repeated misses'}</div>
+          <div class="meta muted">${item.attempts} ${isRu ? ruPlural(item.attempts, 'ответ', 'ответа', 'ответов') : 'answered'} · ${item.repeatedMistakes || 0} ${isRu ? ruPlural(item.repeatedMistakes || 0, 'повторная ошибка', 'повторные ошибки', 'повторных ошибок') : 'repeated misses'}</div>
           <button class="chip" style="margin-top:8px" data-topic="${item.key}">${isRu ? `Тренировать ${tTopic(item.key)}` : 'Drill this topic'}</button>
         </div>`).join('') : `<p class="muted">${isRu ? 'Слабых тем не обнаружено — придерживайтесь ежедневного плана и проходите пробные экзамены.' : 'Nothing looks weak right now — keep to the plan and the mock tests.'}</p>`}
-      ${(data.weakSkills || []).length ? html`
+      ${weakSkills.length ? html`
         <div class="label">${isRu ? 'Слабые навыки' : 'Weakest skills'}</div>
         <table>
-          ${data.weakSkills.map((item) => html`
+          ${weakSkills.map((item) => html`
             <tr><td>${isRu ? tSkill(item.key) : item.key.replace(/_/g, ' ')}</td>
               <td>${pct(item.score)} ${statusPill(item.status, isRu ? tStatus(item.status) : item.statusLabel)}</td></tr>`).join('')}
-        </table>` : ''}
+        </table>` : `<p class="muted">${isRu ? 'Навыки ещё не проверены: пройдите диагностику или несколько заданий, и здесь появится, что подтянуть.' : 'No skill has been tested yet: take the diagnostic or a few questions, and the weak spots will show up here.'}</p>`}
       ${(data.repeatedConcepts || []).length ? html`
         <div class="label">${isRu ? 'Повторяющиеся ошибки' : 'Repeated mistakes'}</div>
         <ul>${data.repeatedConcepts.map((concept) => `<li>${concept}</li>`).join('')}</ul>` : ''}
@@ -4854,13 +5986,21 @@ async function showProgress() {
 
     <div class="card">
       <h2>${isRu ? 'Недавние ошибки' : 'Recent mistakes'}</h2>
-      ${(data.recentMistakes || []).length ? data.recentMistakes.map((item) => html`
-        <div class="block">
-          <div class="row"><b>${isRu ? tSkill(item.skill) : item.skill.replace(/_/g, ' ')}</b>
-            <span class="muted">${new Date((item.at || 0) * 1000).toLocaleDateString(isRu ? 'ru-RU' : 'en-US')}</span></div>
-          <div class="meta muted">${clip(item.question, 110)}</div>
-          <div class="meta muted">${isRu ? `Ваш ответ: ${item.chosen ?? 'нет'} · верно: ${item.correctAnswer ?? '—'}` : `You chose ${item.chosen ?? 'nothing'} · correct: ${item.correctAnswer ?? '—'}`}</div>
-        </div>`).join('') : `<p class="muted">${isRu ? 'Ошибок пока не зафиксировано.' : 'No mistakes recorded yet.'}</p>`}
+      ${mistakeGroups.length ? html`
+        ${mistakeGroups.slice(0, MISTAKE_GROUPS).map((group) => html`
+          <div class="block">
+            <div class="row"><b>${isRu ? tSkill(group.key) : group.key.replace(/_/g, ' ')}</b>
+              <span class="muted">${group.items.length} ${isRu ? ruPlural(group.items.length, 'ошибка', 'ошибки', 'ошибок') : 'mistakes'}</span></div>
+            ${group.items.slice(0, MISTAKES_IN_GROUP).map((item) => html`
+              <div class="meta muted">${new Date((item.at || 0) * 1000).toLocaleDateString(isRu ? 'ru-RU' : 'en-US')} · ${clip(item.question, 90)}</div>
+              <div class="meta muted">${isRu ? `Ваш ответ: ${item.chosen ?? 'нет'} · верно: ${item.correctAnswer ?? '—'}` : `You chose ${item.chosen ?? 'nothing'} · correct: ${item.correctAnswer ?? '—'}`}</div>`).join('')}
+            ${group.items.length > MISTAKES_IN_GROUP
+              ? html`<div class="meta muted">${isRu ? `и ещё ${group.items.length - MISTAKES_IN_GROUP}` : `and ${group.items.length - MISTAKES_IN_GROUP} more`}</div>`
+              : ''}
+          </div>`).join('')}
+        ${mistakeGroups.length > MISTAKE_GROUPS
+          ? html`<p class="muted">${isRu ? `Показаны ${MISTAKE_GROUPS} навыков из ${mistakeGroups.length} — начинайте с верхних.` : `Showing ${MISTAKE_GROUPS} of ${mistakeGroups.length} skills — start from the top.`}</p>`
+          : ''}` : `<p class="muted">${isRu ? 'Ошибок пока не зафиксировано.' : 'No mistakes recorded yet.'}</p>`}
     </div>`;
 
   app.querySelectorAll('[data-topic]').forEach((button) => {
@@ -4878,6 +6018,9 @@ async function showProgress() {
 }
 
 async function showRoadmap() {
+  // Без этой строки роадмап не перерисовывался после смены языка: refreshView
+  // читал прошлый экран, и пользователя выбрасывало из роадмапа.
+  state.currentView = 'roadmap';
   setActiveNav('roadmap');
   const isRu = state.lang === 'ru';
   headerMeta.textContent = isRu ? 'Роадмап' : 'Roadmap';
@@ -4891,13 +6034,20 @@ async function showRoadmap() {
     throw error;
   }
 
+  // Список недель — рабочий инструмент на ближайшие месяцы, а не простыня на
+  // 183 экрана: показываем восемь недель, остальные раскрываются кнопкой.
+  const ROADMAP_PREVIEW_WEEKS = 8;
+  const allWeeks = data.weeks || [];
+  const visibleWeeks = state.roadmapExpanded ? allWeeks : allWeeks.slice(0, ROADMAP_PREVIEW_WEEKS);
+  const hiddenWeeks = Math.max(0, allWeeks.length - visibleWeeks.length);
+
   app.innerHTML = html`
     <!-- ROADMAP HERO HEADER -->
     <div style="margin-bottom: 16px;">
       <div class="row" style="align-items:flex-start;">
         <div>
           <h1 style="font-size:24px; font-weight:800; letter-spacing:-0.03em; color:var(--ink); margin:0 0 4px;">${isRu ? 'Персональный роадмап' : 'Personalized Roadmap'}</h1>
-          <p class="muted" style="margin:0;">${isRu ? `Динамический маршрут подготовки к целевому баллу к дате ${data.examDate || 'экзамена'}.` : `Dynamic preparation path to your target score by ${data.examDate || 'exam day'}.`}</p>
+          <p class="muted" style="margin:0;">${isRu ? `Динамический маршрут подготовки к целевому баллу к дате ${data.examDate ? formatExamDate(data.examDate).replace(/\.$/, '') : 'экзамена'}.` : `Dynamic preparation path to your target score by ${data.examDate ? formatExamDate(data.examDate).replace(/\.$/, '') : 'exam day'}.`}</p>
         </div>
         <span class="pill free">${data.daysLeft}${isRu ? ' дн. до экзамена' : 'd to exam'}</span>
       </div>
@@ -4939,7 +6089,7 @@ async function showRoadmap() {
                   ? `${row.weeks} из ${(data.weeks || []).length} недель (${Number(row.studyHours)} ч при ${data.dailyMinutes} мин/день)`
                   : 'только повторение в рамках других недель';
                 const accPhrase = row.answered
-                  ? `, точность ${Math.round(row.accuracy)}% за ${row.answered} ответов`
+                  ? `, точность ${Math.round(row.accuracy)}% за ${row.answered} ${ruPlural(row.answered, 'ответ', 'ответа', 'ответов')}`
                   : ', пока нет ответов';
                 return `~${Math.round(row.examShare)}% экзамена${accPhrase} (${tStatus(row.status)}) → ${timePhrase}.`;
               })()}</div>
@@ -4953,8 +6103,11 @@ async function showRoadmap() {
 
     <!-- WEEKLY TIMELINE SCHEDULE -->
     <div class="card">
-      <h2 style="font-size:18px; font-weight:700; margin:0 0 14px;">${isRu ? 'Понедельный график' : 'Weekly Schedule'}</h2>
-      ${(data.weeks || []).map((week, index) => {
+      <div class="row" style="margin-bottom: 14px;">
+        <h2 style="font-size:18px; font-weight:700; margin:0;">${isRu ? 'Понедельный график' : 'Weekly Schedule'}</h2>
+        <span class="muted" style="font-size:12.5px;">${isRu ? `${allWeeks.length} недель до экзамена` : `${allWeeks.length} weeks to exam day`}</span>
+      </div>
+      ${visibleWeeks.map((week, index) => {
         const isCurrent = index === 0;
         const focusTopic = isRu ? tTopic(week.focus) : week.focus;
         const supportTopics = (week.support || []).map(s => isRu ? tTopic(s) : s);
@@ -4986,9 +6139,21 @@ async function showRoadmap() {
             </div>
           </div>`;
       }).join('')}
+      ${hiddenWeeks ? html`
+        <button class="ghost" style="width:100%; margin-top:14px;" onclick="toggleRoadmapWeeks()">
+          ${isRu ? `Показать все ${allWeeks.length} недель →` : `Show all ${allWeeks.length} weeks →`}
+        </button>` : (state.roadmapExpanded && allWeeks.length > ROADMAP_PREVIEW_WEEKS ? html`
+        <button class="ghost" style="width:100%; margin-top:14px;" onclick="toggleRoadmapWeeks()">
+          ${isRu ? 'Свернуть до ближайших недель' : 'Collapse to the next weeks'}
+        </button>` : '')}
     </div>`;
 
   setActions([{ label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome }]);
+}
+
+function toggleRoadmapWeeks() {
+  state.roadmapExpanded = !state.roadmapExpanded;
+  return showRoadmap();
 }
 
 /* ------------------------------------------------------------- boot */
@@ -5019,6 +6184,8 @@ async function showRoadmap() {
       showMocks();
     } else if (hash === '#progress') {
       showProgress();
+    } else if (hash === '#lessons') {
+      showLessons();
     } else if (hash === '#roadmap') {
       showRoadmap();
     } else if (hash === '#account') {
@@ -5033,7 +6200,9 @@ async function showRoadmap() {
     }
   } catch (error) {
     const isRu = (state && state.lang === 'ru');
-    app.innerHTML = `<div class="card"><h2>${isRu ? 'Что-то пошло не так' : 'Something went wrong'}</h2><p class="muted">${error.message}</p></div>`;
+    // `detail` сервера эхом повторяет пользовательский ввод («Unknown mock test:
+    // <id>»), поэтому в разметку он идёт экранированным.
+    app.innerHTML = `<div class="card"><h2>${isRu ? 'Что-то пошло не так' : 'Something went wrong'}</h2><p class="muted">${escapeHtml(error.message)}</p></div>`;
   }
 })();
 
