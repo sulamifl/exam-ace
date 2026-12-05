@@ -12,13 +12,22 @@
 
 Провайдеры (выбор — `OPENMAIC_IMAGE_PROVIDER`):
 
+* `comfyui`   — локальный ComfyUI: `POST /prompt` → опрос `/history/{id}` →
+  `/view`; ключа нет, деньги не тратятся;
 * `minimax`   — `POST /v1/image_generation` → `data.image_urls[0]` → файл;
 * `replicate` — `POST /v1/models/{model}/predictions` → опрос `urls.get` →
   `output` → файл.
 
-Оба адаптера живут за одним контрактом `Transport`, поэтому тест проходит
+Адаптеры живут за одним контрактом `Transport`, поэтому тест проходит
 цепочку без сети, ключей и денег. Отсутствие провайдера — это `no-provider`, а
-не «модель по умолчанию»: картинки стоят денег так же, как клипы.
+не «модель по умолчанию»: картинки стоят денег так же, как клипы. Исключение —
+`comfyui`: он не деньги тратит, а требует запущенный сервер и workflow.
+
+Протокол `comfyui` — тот же, что у полного OpenMAIC
+(`lib/media/adapters/comfyui-image-adapter.ts`): workflow берётся в
+API-формате, узлы находятся по `_meta.title` («Input Prompt», «Width»,
+«Height», «KSampler»), поэтому уже настроенный там файл работает здесь без
+правок.
 
 Чего здесь нет: постеров для видео. Постер — это та же картинка, но её
 привязка (поле `poster` у видео-элемента) остаётся делом вызывающего кода.
@@ -30,6 +39,7 @@ import logging
 import os
 import time
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
+from urllib.parse import urlencode
 
 from app import openmaic_classroom as oc
 
@@ -42,14 +52,31 @@ DEFAULT_BASE_URL = "https://api.minimax.chat"
 DEFAULT_MODEL = "image-01"
 DEFAULT_REPLICATE_BASE = "https://api.replicate.com"
 DEFAULT_REPLICATE_MODEL = "black-forest-labs/flux-schnell"
+#: ComfyUI живёт рядом: ключа нет, деньги не тратятся, нужен запущенный сервер
+#: и workflow в API-формате. Адрес и файл — `COMFYUI_BASE_URL`/`COMFYUI_WORKFLOW`.
+DEFAULT_COMFYUI_BASE = "http://127.0.0.1:8188"
+#: Потолок большей стороны кадра. Локальный CPU-движок рисует 1024×576 минутами,
+#: 512×288 — терпимо, поэтому значение меняется без правки кода: `COMFYUI_MAX_SIDE`.
+COMFYUI_MAX_SIDE = 1024
+#: Узлы workflow ищутся по `_meta.title` — так же, как в полном OpenMAIC:
+#: человек выставляет заголовок в ComfyUI через right-click → Title.
+COMFYUI_PROMPT_TITLES = ("Input Prompt", "String (Multiline - Prompt)")
+COMFYUI_WIDTH_TITLE = "Width"
+COMFYUI_HEIGHT_TITLE = "Height"
+COMFYUI_LATENT_TITLE = "Empty Flux 2 Latent"
+COMFYUI_SAMPLER_TITLE = "KSampler"
 DEFAULT_TIMEOUT = 60.0
 DEFAULT_POLL_INTERVAL = 3.0
 DEFAULT_MAX_POLLS = 60
+#: У ComfyUI свой бюджет ожидания: облако отвечает секундами, локальная машина
+#: без GPU — десятками минут (600 × 3 с = 30 мин). Меняется: `COMFYUI_MAX_POLLS`.
+DEFAULT_COMFYUI_MAX_POLLS = 600
 MIN_IMAGE_BYTES = 1_000
 
+PROVIDER_COMFYUI = "comfyui"
 PROVIDER_MINIMAX = "minimax"
 PROVIDER_REPLICATE = "replicate"
-PROVIDERS = (PROVIDER_MINIMAX, PROVIDER_REPLICATE)
+PROVIDERS = (PROVIDER_COMFYUI, PROVIDER_MINIMAX, PROVIDER_REPLICATE)
 
 REASON_NO_PROVIDER = "no-provider"
 REASON_NOT_CONFIGURED = "not-configured"
@@ -80,10 +107,16 @@ def get_settings() -> Dict[str, Any]:
     provider = (os.getenv("OPENMAIC_IMAGE_PROVIDER") or "").strip().lower()
     minimax_key = (os.getenv("MINIMAX_API_KEY") or "").strip()
     replicate_key = (os.getenv("REPLICATE_API_TOKEN") or "").strip()
-    api_key = minimax_key if provider == PROVIDER_MINIMAX else replicate_key
+    if provider == PROVIDER_MINIMAX:
+        api_key = minimax_key
+    elif provider == PROVIDER_REPLICATE:
+        api_key = replicate_key
+    else:
+        api_key = ""
     return {
         "provider": provider,
-        "enabled": provider in PROVIDERS and bool(api_key),
+        # comfyui — единственный провайдер, которому ключ не нужен: он локальный
+        "enabled": provider in PROVIDERS and (provider == PROVIDER_COMFYUI or bool(api_key)),
         "known_provider": provider in PROVIDERS,
         "api_key": api_key,
         "minimax_api_key": minimax_key,
@@ -95,6 +128,13 @@ def get_settings() -> Dict[str, Any]:
                                or DEFAULT_REPLICATE_BASE).strip().rstrip("/"),
         "replicate_model": (os.getenv("OPENMAIC_REPLICATE_IMAGE_MODEL")
                             or DEFAULT_REPLICATE_MODEL).strip(),
+        "comfyui_base_url": (os.getenv("COMFYUI_BASE_URL")
+                             or DEFAULT_COMFYUI_BASE).strip().rstrip("/"),
+        "comfyui_workflow": (os.getenv("COMFYUI_WORKFLOW") or "").strip(),
+        # Локальная машина: размер кадра и терпение — её собственные, не облачные
+        "comfyui_max_side": int(_float_env("COMFYUI_MAX_SIDE", float(COMFYUI_MAX_SIDE))),
+        "comfyui_max_polls": int(_float_env("COMFYUI_MAX_POLLS",
+                                            float(DEFAULT_COMFYUI_MAX_POLLS))),
         "timeout": _float_env("OPENMAIC_IMAGE_TIMEOUT", DEFAULT_TIMEOUT),
         "poll_interval": _float_env("OPENMAIC_IMAGE_POLL_INTERVAL", DEFAULT_POLL_INTERVAL),
         "max_polls": int(_float_env("OPENMAIC_IMAGE_MAX_POLLS", DEFAULT_MAX_POLLS)),
@@ -136,9 +176,20 @@ def _urllib_transport(method: str, url: str, headers: Mapping[str, str],
         raise _TransportError(str(error)) from error
 
 
+#: Cloudflare у провайдеров (Replicate) отбивает `Python-urllib/3.x` страницей
+#: 403 — «blocked access based on your browser's signature». Тот же запрос с
+#: браузерной подписью отвечает по делу (200/429). Поэтому представляемся сами.
+USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 eduos-openmaic/1.0"
+)
+
+
 def _headers(api_key: str, *, with_body: bool,
              extra: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
-    headers = {"Accept": "application/json", "Authorization": f"Bearer {api_key}"}
+    headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     if with_body:
         headers["Content-Type"] = "application/json"
     if extra:
@@ -159,22 +210,36 @@ def _json(raw: Any) -> Optional[dict]:
     return raw if isinstance(raw, dict) else None
 
 
+#: Сколько раз повторять запрос, если TLS-рукопожатие не состоялось. Провайдер
+#: (Replicate за Cloudflare) рвёт рукопожатие на секунды — это не приговор
+#: генерации, и без повтора дверь зря называет `transport-error`.
+TRANSPORT_ATTEMPTS = 3
+
+
 def _call(method: str, url: str, *, settings: Mapping[str, Any],
           payload: Optional[Mapping[str, Any]] = None,
           transport: Optional[Transport] = None,
           extra_headers: Optional[Mapping[str, str]] = None) -> dict:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
     call = transport or _urllib_transport
-    try:
-        status, raw = call(
-            method, url,
-            _headers(str(settings["api_key"]), with_body=body is not None, extra=extra_headers),
-            body, float(settings["timeout"]),
-        )
-    except _TransportError as error:
-        return {"ok": False, "reason": REASON_TRANSPORT, "detail": str(error)}
-    except Exception as error:  # noqa: BLE001
-        return {"ok": False, "reason": REASON_TRANSPORT, "detail": str(error)}
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            status, raw = call(
+                method, url,
+                _headers(str(settings.get("api_key") or ""),
+                         with_body=body is not None, extra=extra_headers),
+                body, float(settings["timeout"]),
+            )
+            break
+        except _TransportError as error:
+            if attempt >= TRANSPORT_ATTEMPTS:
+                return {"ok": False, "reason": REASON_TRANSPORT,
+                        "detail": f"сеть (попыток {attempt}): {error}"}
+            __import__("time").sleep(1.5 * attempt)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "reason": REASON_TRANSPORT, "detail": str(error)}
     if status >= 400:
         data = _json(raw)
         detail = ""
@@ -187,6 +252,24 @@ def _call(method: str, url: str, *, settings: Mapping[str, Any],
     if data is None:
         return {"ok": False, "reason": REASON_BAD_RESPONSE, "detail": "ответ не JSON"}
     return {"ok": True, "data": data, "status": status}
+
+
+def _base_resp_error(data: Mapping[str, Any]) -> Optional[str]:
+    """Причина отказа MiniMax, спрятанная в `base_resp` при HTTP 200.
+
+    MiniMax отвечает `200 OK` и кладёт настоящую причину в `base_resp`:
+    `1008 insufficient balance`, `1004` — ключ не тот. Без этой проверки дверь
+    говорила «ответ без image_urls», и человек искал ошибку в своём коде вместо
+    «пополните счёт».
+    """
+    base = data.get("base_resp")
+    if not isinstance(base, Mapping):
+        return None
+    code = base.get("status_code")
+    if code in (None, "", 0, "0"):
+        return None
+    message = str(base.get("status_msg") or "").strip()
+    return f"minimax {code}: {message or 'без пояснения'}"
 
 
 def _pick(data: Mapping[str, Any], *paths: str) -> Any:
@@ -305,6 +388,9 @@ def _generate_minimax(prompt: str, out_path: str, *, aspect_ratio: str,
     if not created["ok"]:
         return created
     data = created["data"]
+    refusal = _base_resp_error(data)
+    if refusal:
+        return {"ok": False, "reason": REASON_HTTP, "detail": refusal}
     url = str(_pick(data, "data.image_urls.0", "image_urls.0", "data.url", "url") or "").strip()
     encoded = str(_pick(data, "data.image_base64.0", "image_base64.0") or "").strip()
     if not url and not encoded:
@@ -359,6 +445,222 @@ def _generate_replicate(prompt: str, out_path: str, *, aspect_ratio: str,
     return {"ok": True, "task_id": str(prediction_id), **download}
 
 
+def _workflow_candidates(explicit: str) -> list:
+    """Где искать workflow: env → рядом с cwd → `public/`. Первый найденный.
+
+    Порядок повторяет OpenMAIC: сначала явный файл, потом `comfyui-workflow.json`,
+    потом любой `comfyui-*.json` — набор файлов задаёт человек, и никакого
+    конкретного имени гарантировать нельзя.
+    """
+    import glob
+
+    candidates = [explicit] if explicit else []
+    for root in (os.getcwd(), os.path.join(os.getcwd(), "public")):
+        candidates.append(os.path.join(root, "comfyui-workflow.json"))
+        candidates.extend(sorted(glob.glob(os.path.join(root, "comfyui-*.json"))))
+    return [path for path in candidates if os.path.isfile(path)]
+
+
+def _load_workflow(settings: Mapping[str, Any]) -> dict:
+    """Прочитать workflow. Пустой ответ — причина отказа, а не исключение."""
+    candidates = _workflow_candidates(str(settings.get("comfyui_workflow") or ""))
+    if not candidates:
+        return {"reason": REASON_NOT_CONFIGURED,
+                "detail": ("нет workflow ComfyUI: положите comfyui-*.json рядом "
+                           "с приложением или задайте COMFYUI_WORKFLOW")}
+    path = candidates[0]
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError) as error:
+        return {"reason": REASON_NOT_CONFIGURED, "detail": f"{path}: {error}"}
+    if not isinstance(data, dict) or not data:
+        return {"reason": REASON_NOT_CONFIGURED,
+                "detail": f"{path}: workflow пустой или не объект"}
+    return {"path": path, "workflow": data}
+
+
+def _node_by_title(workflow: Mapping[str, Any], title: str) -> Any:
+    """Узел по `_meta.title` без учёта регистра — как в OpenMAIC."""
+    wanted = title.strip().lower()
+    for node in workflow.values():
+        meta = node.get("_meta") if isinstance(node, dict) else None
+        if isinstance(meta, dict) and str(meta.get("title") or "").strip().lower() == wanted:
+            return node
+    return None
+
+
+def _node_inputs(node: Any) -> Any:
+    inputs = node.get("inputs") if isinstance(node, dict) else None
+    return inputs if isinstance(inputs, dict) else None
+
+
+def _dimensions(aspect_ratio: str,
+                max_side: Optional[int] = None) -> Optional[Tuple[int, int]]:
+    """`16:9` → (1024, 576). Непонятная пропорция — пусто, работают умолчания."""
+    ratio = (aspect_ratio or "").strip()
+    if ":" not in ratio:
+        return None
+    left, _, right = ratio.partition(":")
+    try:
+        wide, tall = float(left), float(right)
+    except ValueError:
+        return None
+    if wide <= 0 or tall <= 0:
+        return None
+    side = int(max_side or COMFYUI_MAX_SIDE)
+    return side, max(64, int(round(side * tall / wide)))
+
+
+def _patch_workflow(workflow: Mapping[str, Any], prompt: str,
+                    aspect_ratio: str, max_side: Optional[int] = None) -> dict:
+    """Запрос, размеры и seed → в узлы workflow. Причина отказа — словами."""
+    prompt_node = None
+    for title in COMFYUI_PROMPT_TITLES:
+        prompt_node = prompt_node or _node_by_title(workflow, title)
+    if prompt_node is None:
+        return {"reason": REASON_BAD_RESPONSE,
+                "detail": ("в workflow нет узла «Input Prompt»: добавьте его "
+                           "(right-click → Title) или переэкспортируйте workflow "
+                           "в API-формате")}
+    prompt_inputs = _node_inputs(prompt_node)
+    if prompt_inputs is None:
+        return {"reason": REASON_BAD_RESPONSE,
+                "detail": "у узла промпта нет inputs — workflow испорчен"}
+    prompt_inputs["value"] = prompt
+
+    size = _dimensions(aspect_ratio, max_side)
+    width_node = _node_by_title(workflow, COMFYUI_WIDTH_TITLE)
+    height_node = _node_by_title(workflow, COMFYUI_HEIGHT_TITLE)
+    if size and width_node is not None and height_node is not None:
+        width_inputs, height_inputs = _node_inputs(width_node), _node_inputs(height_node)
+        if width_inputs is not None and height_inputs is not None:
+            width_inputs["value"], height_inputs["value"] = size
+    elif size:
+        # Нет отдельных Width/Height — размеры кладём в латент, как OpenMAIC
+        latent_inputs = _node_inputs(_node_by_title(workflow, COMFYUI_LATENT_TITLE))
+        if latent_inputs is not None:
+            latent_inputs["width"], latent_inputs["height"] = size
+
+    sampler_inputs = _node_inputs(_node_by_title(workflow, COMFYUI_SAMPLER_TITLE))
+    if sampler_inputs is not None:
+        sampler_inputs["seed"] = int(time.time() * 1000) % (2 ** 31)
+    return {}
+
+
+def _comfyui_error(status: Any) -> str:
+    """Причина сбоя из `status.messages`: ComfyUI кладёт туда `execution_error`."""
+    messages = status.get("messages") if isinstance(status, dict) else None
+    if isinstance(messages, list):
+        for message in messages:
+            if not isinstance(message, (list, tuple)) or len(message) != 2:
+                continue
+            event, data = message
+            if event != "execution_error" or not isinstance(data, dict):
+                continue
+            parts = [str(data.get("node_type") or "").strip(),
+                     str(data.get("exception_message") or "").strip()]
+            return ": ".join(part for part in parts if part) or "execution_error"
+    if str(status.get("status_str") or "").strip().lower() == "error":
+        return "execution_error"
+    return ""
+
+
+def _comfyui_image(url: str, prompt_id: str, *, settings: Mapping[str, Any],
+                   transport: Optional[Transport],
+                   sleep: Callable[[float], None], max_polls: int) -> dict:
+    """Опрос `/history/{id}`: первая готовая картинка или причина отказа.
+
+    Один опрос, который не ответил, — не повод бросать генерацию: очередь могла
+    ещё не дойти до нашего задания, а клип уже стоит времени пользователя.
+    """
+    polls = int(max_polls or settings.get("comfyui_max_polls")
+                or DEFAULT_COMFYUI_MAX_POLLS)
+    for attempt in range(polls):
+        polled = _call("GET", url, settings=settings, transport=transport)
+        if not polled["ok"]:
+            return polled
+        entry = (polled["data"] or {}).get(prompt_id)
+        if isinstance(entry, dict):
+            images = []
+            outputs = entry.get("outputs")
+            if isinstance(outputs, dict):
+                for output in outputs.values():
+                    if isinstance(output, dict) and isinstance(output.get("images"), list):
+                        images.extend(output["images"])
+            for image in images:
+                if isinstance(image, dict) and str(image.get("filename") or "").strip():
+                    return {"ok": True, "image": image}
+            failure = _comfyui_error(entry.get("status"))
+            if failure:
+                return {"ok": False, "reason": REASON_HTTP,
+                        "detail": f"comfyui: {failure}"}
+        if attempt < polls - 1:
+            sleep(float(settings.get("poll_interval") or DEFAULT_POLL_INTERVAL))
+    side = settings.get("comfyui_max_side") or COMFYUI_MAX_SIDE
+    return {"ok": False, "reason": REASON_TIMEOUT,
+            "detail": (f"история не готова после {polls} опросов: локальный ComfyUI "
+                       f"ещё считает — увеличьте COMFYUI_MAX_POLLS (сейчас {polls}) "
+                       f"или уменьшите COMFYUI_MAX_SIDE (сейчас {side})")}
+
+
+def _generate_comfyui(prompt: str, out_path: str, *, aspect_ratio: str,
+                      settings: Mapping[str, Any], transport: Optional[Transport],
+                      sleep: Callable[[float], None], max_polls: int) -> dict:
+    """Локальный ComfyUI: `/prompt` → `/history` → `/view`. Ноль денег."""
+    base = str(settings.get("comfyui_base_url") or DEFAULT_COMFYUI_BASE).rstrip("/")
+    loaded = _load_workflow(settings)
+    if "reason" in loaded:
+        return loaded
+    workflow = json.loads(json.dumps(loaded["workflow"]))
+    patched = _patch_workflow(workflow, prompt, aspect_ratio,
+                              max_side=settings.get("comfyui_max_side"))
+    if patched:
+        return patched
+
+    queued = _call(
+        "POST", f"{base}/prompt", settings=settings, transport=transport,
+        payload={"prompt": workflow, "client_id": f"eduos-{int(time.time() * 1000)}"},
+    )
+    if not queued["ok"]:
+        if queued.get("reason") == REASON_TRANSPORT:
+            # Локальный движок «не отвечает» почти всегда по одной причине: он
+            # не запущен. Без этого человек ищет ключ и баланс, которых здесь нет.
+            queued = {**queued,
+                      "detail": (f"ComfyUI не отвечает на {base}: {queued.get('detail', '')} — "
+                                 f"запустите сервер (python main.py) или задайте "
+                                 f"COMFYUI_BASE_URL")}
+        return queued
+    data = queued["data"] or {}
+    node_errors = data.get("node_errors")
+    if node_errors:
+        return {"ok": False, "reason": REASON_HTTP,
+                "detail": ("comfyui node_errors: "
+                           + json.dumps(node_errors, ensure_ascii=False)[:200])}
+    prompt_id = str(data.get("prompt_id") or "").strip()
+    if not prompt_id:
+        return {"ok": False, "reason": REASON_BAD_RESPONSE,
+                "detail": "ответ /prompt без prompt_id"}
+
+    found = _comfyui_image(f"{base}/history/{prompt_id}", prompt_id, settings=settings,
+                           transport=transport, sleep=sleep, max_polls=max_polls)
+    if not found.get("ok"):
+        found["task_id"] = prompt_id
+        return found
+    image = found["image"]
+    query = urlencode({
+        "filename": str(image.get("filename") or ""),
+        "subfolder": str(image.get("subfolder") or ""),
+        "type": str(image.get("type") or "output"),
+    })
+    download = _download(f"{base}/view?{query}", out_path, settings=settings,
+                         transport=transport)
+    if "reason" in download:
+        download.update({"ok": False, "task_id": prompt_id})
+        return download
+    return {"ok": True, "task_id": prompt_id, **download}
+
+
 def generate_image(
     prompt: str,
     out_path: str,
@@ -389,14 +691,23 @@ def generate_image(
                 "detail": f"провайдер {name!r} не поддержан"}
 
     key = str(cfg.get("api_key") or "").strip()
-    if not key:
+    if name != PROVIDER_COMFYUI and not key:
         return {"ok": False, "reason": REASON_NOT_CONFIGURED,
                 "detail": ("MINIMAX_API_KEY не задан" if name == PROVIDER_MINIMAX
                            else "REPLICATE_API_TOKEN не задан")}
 
-    polls = int(max_polls or cfg.get("max_polls") or DEFAULT_MAX_POLLS)
+    if name == PROVIDER_COMFYUI:
+        # Локальный движок считает минуты, а не секунды: свой бюджет опроса.
+        polls = int(max_polls or cfg.get("comfyui_max_polls")
+                    or DEFAULT_COMFYUI_MAX_POLLS)
+    else:
+        polls = int(max_polls or cfg.get("max_polls") or DEFAULT_MAX_POLLS)
     if name == PROVIDER_MINIMAX:
         result = _generate_minimax(text, out_path, aspect_ratio=aspect_ratio,
+                                   settings=cfg, transport=transport,
+                                   sleep=sleep, max_polls=polls)
+    elif name == PROVIDER_COMFYUI:
+        result = _generate_comfyui(text, out_path, aspect_ratio=aspect_ratio,
                                    settings=cfg, transport=transport,
                                    sleep=sleep, max_polls=polls)
     else:
@@ -427,7 +738,9 @@ def attach_generated_image(
 
 
 __all__ = [
+    "DEFAULT_COMFYUI_BASE",
     "MIN_IMAGE_BYTES",
+    "PROVIDER_COMFYUI",
     "PROVIDERS",
     "REASON_BAD_FILE",
     "REASON_BAD_RESPONSE",

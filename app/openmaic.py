@@ -233,9 +233,18 @@ def create_router(bank: ContentBank) -> APIRouter:
             raise HTTPException(status_code=404, detail="lesson not found")
         # Media is embedded: the player probes linked files and shows a false
         # "files unavailable" banner for relative sources.
+        #
+        # The brand comes from this door, not from the shared seam: the seam is
+        # byte-identical in four products and must not name any of them.
         result = _export.lesson_page(
             manifest, media_dir=_media_folder(classroom_id.lower()),
             asset_base=ASSET_PREFIX,
+            chrome={
+                "product": "CSCA Prep",
+                "back_href": "/#practice",
+                "back_label": "← К практике",
+                "title": str((manifest.get("stage") or {}).get("name") or ""),
+            },
         )
         return HTMLResponse(result["html"])
 

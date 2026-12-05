@@ -646,17 +646,10 @@ def lesson_page(
     Встраивание (`embedded` + `octet-stream`) убирает ложную тревогу и лишний
     запрос; плеер и KaTeX остаются кэшируемой статикой.
 
-    `chrome` — шапка продукта над плеером. По умолчанию она есть: урок
-    открывается из темы, и вернуться должно туда же. Экспорт и автономный
-    файл шапку не заказывают — им некуда возвращаться.
+    `chrome` — шапка продукта над плеером. Здесь у неё нет значения по
+    умолчанию: бренд называет дверь продукта, а не общий шов. Экспорт и
+    автономный файл шапку не заказывают — им некуда возвращаться.
     """
-    if chrome is None:
-        chrome = {
-            "product": "CSCA Prep",
-            "back_href": "/#practice",
-            "back_label": "← К практике",
-            "title": title or str((manifest.get("stage") or {}).get("name") or ""),
-        }
     media = oc.manifest_media(manifest)
     blobs, missing = _read_media_blobs(media, media_dir)
     page = oc.classroom_html(

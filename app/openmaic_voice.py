@@ -27,7 +27,9 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import subprocess
+import time
 from typing import Any, Callable, Mapping, Optional
 
 from app import openmaic_classroom as oc
@@ -46,6 +48,21 @@ DEFAULT_EDGE_VOICES = {
     "zh": "zh-CN-XiaoxiaoNeural",
 }
 
+#: Второй голос: им читаются вопросы и интерактив. Один голос на весь урок —
+#: это и есть «скучно и монотонно»: слушатель не слышит, где объяснение, а где
+#: обращение к нему, и вся дорожка звучит одним ровным потоком.
+DEFAULT_EDGE_VOICES_SECOND = {
+    "ru": "ru-RU-DmitryNeural",
+    "en": "en-US-GuyNeural",
+    "zh": "zh-CN-YunxiNeural",
+}
+
+#: Сцены, которые читает второй голос.
+_SECOND_VOICE_KINDS = {"quiz", "interactive"}
+
+#: Темп по типу сцены (доля от базового): вопрос медленнее, интерактив живее.
+_SCENE_SPEED = {"slide": 0.95, "quiz": 0.88, "interactive": 1.04}
+
 #: (method, url, headers, body, timeout) -> (status, body_bytes)
 Transport = Callable[[str, str, Mapping[str, str], Optional[bytes], float], tuple]
 
@@ -58,6 +75,11 @@ GTTS_LANGS = {
 
 #: Минимальный размер файла: пустой/битый mp3 обычно 0–100 байт.
 MIN_AUDIO_BYTES = 512
+
+#: Потолок ожидания gTTS. У gTTS по умолчанию `timeout=None`, то есть «ждать
+#: вечно»: без доступа к Google дверь озвучки висела, не отвечая вообще.
+#: 15 с на сцену — это с запасом к обычному ответу и всё ещё ответ.
+GTTS_TIMEOUT = 15.0
 
 REASON_NO_TEXT = "no-text"
 REASON_UNSUPPORTED_LANG = "unsupported-language"
@@ -92,6 +114,37 @@ def edge_voice(lang: str) -> str:
     return DEFAULT_EDGE_VOICES.get(language, DEFAULT_EDGE_VOICES["ru"])
 
 
+def edge_voice_second(lang: str) -> str:
+    """Второй голос для языка — им читаются вопросы и интерактив."""
+    language = (lang or "ru").strip().lower()
+    specific = (os.getenv(f"OPENMAIC_TTS_VOICE2_{language.upper()}") or "").strip()
+    if specific:
+        return specific
+    common = (os.getenv("OPENMAIC_TTS_VOICE_SECOND") or "").strip()
+    if common and language in ("ru", ""):
+        return common
+    return DEFAULT_EDGE_VOICES_SECOND.get(
+        language, DEFAULT_EDGE_VOICES_SECOND["ru"]
+    )
+
+
+def scene_voice(scene: Mapping[str, Any], lang: str = "ru") -> str:
+    """Кто читает сцену: ведущий или второй голос на вопросе."""
+    kind = str((scene or {}).get("type") or "").strip().lower()
+    if kind in _SECOND_VOICE_KINDS:
+        return edge_voice_second(lang)
+    return edge_voice(lang)
+
+
+def scene_speed(scene: Mapping[str, Any]) -> float:
+    """Темп сцены: база из `OPENMAIC_TTS_SPEED`, поправленная по типу сцены."""
+    base = _speech_speed()
+    factor = _SCENE_SPEED.get(str((scene or {}).get("type") or "").strip().lower())
+    if factor is None:
+        return base
+    return min(1.5, max(0.5, round(base * factor, 3)))
+
+
 def _httpx(method: str, url: str, headers: Mapping[str, str],
            body: Optional[bytes], timeout: float) -> tuple:
     from urllib import error as urlerror
@@ -110,12 +163,14 @@ def _httpx(method: str, url: str, headers: Mapping[str, str],
 
 
 def _edge_speech(text: str, out_path: str, lang: str,
-                 transport: Optional[Transport] = None) -> dict:
+                 transport: Optional[Transport] = None, *,
+                 voice: str = "", speed: Optional[float] = None) -> dict:
     """Edge TTS через `POST {url}/audio/speech`. Никогда не бросает.
 
     Формат запроса — тот же, что у OpenAI: `{model, input, voice,
     response_format}`. Ответ — байты mp3; «страница ошибки» отсекается
-    размером файла, как у остальных движков.
+    размером файла, как у остальных движков. `voice`/`speed` приходят из
+    сцены, поэтому в одном уроке звучат два голоса и два темпа.
     """
     base = tts_url()
     if not base:
@@ -123,8 +178,9 @@ def _edge_speech(text: str, out_path: str, lang: str,
     payload = json.dumps({
         "model": (os.getenv("OPENMAIC_TTS_MODEL") or "tts-1").strip(),
         "input": text,
-        "voice": edge_voice(lang),
+        "voice": (voice or edge_voice(lang)),
         "response_format": "mp3",
+        "speed": _speech_speed() if speed is None else speed,
     }, ensure_ascii=False).encode("utf-8")
     call = transport or _httpx
     try:
@@ -153,8 +209,86 @@ def _valid_file(path: str) -> bool:
         return False
 
 
+#: Знаки конца фразы: по ним движки ставят паузу и меняют интонацию.
+_SENTENCE_END = "。！？.!?;；:：…"
+
+
+def _end_mark(text: str) -> str:
+    """Знак конца фразы по письменности: китайской точке «.» не место."""
+    return "。" if any("\u4e00" <= char <= "\u9fff" for char in text) else "."
+
+
+def speech_text(text: str) -> str:
+    """Текст, который звучит как речь, а не как строка из JSON.
+
+    Отзыв: «монотонный голос и почти без пауз». Причина не в голосе, а в
+    тексте: сцена отдавалась одной строкой без точек, и любой движок читал её
+    одним ровным потоком. Здесь markdown вычищается, текст режется на
+    предложения, каждое получает точку, а между ними остаётся пустая строка —
+    её TTS читает как паузу.
+    """
+    raw = re.sub(r"[*#`>_~]+", " ", str(text or ""))
+    raw = re.sub(r"\s+", " ", raw).strip()
+    if not raw:
+        return ""
+    sentences = []
+    for part in re.split(r"(?<=[。！？.!?;；:：…])\s*", raw):
+        piece = part.strip(" ,—-–")
+        if not piece:
+            continue
+        sentences.append(
+            piece if piece[-1] in _SENTENCE_END else piece + _end_mark(piece)
+        )
+    return "\n\n".join(sentences)
+
+
+def _speech_speed() -> float:
+    """Темп речи: медленнее обычного урока, чтобы паузы были слышны."""
+    try:
+        value = float(os.getenv("OPENMAIC_TTS_SPEED") or 0.92)
+    except ValueError:
+        return 0.92
+    return min(1.5, max(0.5, value))
+
+
+def _gtts_timeout(explicit: Optional[float] = None) -> float:
+    """Сколько ждать gTTS: `OPENMAIC_TTS_TIMEOUT`, но не дольше `explicit`.
+
+    `explicit` — остаток бюджета всего урока. gTTS делает **два** запроса
+    (токен, потом звук), и `timeout` ограничивает каждый, поэтому на запрос
+    идёт треть остатка: иначе одна фраза съедает вдвое больше, чем на неё
+    осталось, и дверь снова молчит вместо ответа.
+    """
+    try:
+        value = float(os.getenv("OPENMAIC_TTS_TIMEOUT") or GTTS_TIMEOUT)
+    except ValueError:
+        value = GTTS_TIMEOUT
+    value = min(120.0, max(1.0, value))
+    if explicit is not None:
+        value = min(value, max(1.0, explicit / 3.0))
+    return value
+
+
+#: Потолок ожидания на весь урок. 15 с на сцену — это нормально для одной
+#: сцены, но шесть сцен по 15 с — это полторы минуты молчания у двери, а
+#: браузер столько не ждёт. Урок укладывается в бюджет, оставшиеся сцены
+#: честно попадают в `failed_scenes`.
+VOICE_BUDGET = 30.0
+
+
+def _voice_budget() -> float:
+    """Сколько секунд отведено на озвучку одного урока."""
+    try:
+        value = float(os.getenv("OPENMAIC_TTS_BUDGET") or VOICE_BUDGET)
+    except ValueError:
+        return VOICE_BUDGET
+    return min(300.0, max(3.0, value))
+
+
 def synthesize(text: str, out_path: str, lang: str = "ru", *, engine: str = "",
-               transport: Optional[Transport] = None) -> dict:
+               transport: Optional[Transport] = None,
+               voice: str = "", speed: Optional[float] = None,
+               timeout: Optional[float] = None) -> dict:
     """Синтезировать одну фразу в mp3. Возвращает `{ok, engine, reason}`.
 
     Порядок: явный `engine` → Piper (если задан `PIPER_MODEL`) → Edge TTS
@@ -162,7 +296,7 @@ def synthesize(text: str, out_path: str, lang: str = "ru", *, engine: str = "",
     поэтому он первый; Edge TTS бесплатный и с нормальным русским голосом;
     gTTS — последний резерв, когда нет ни модели, ни сервера.
     """
-    phrase = (text or "").strip()
+    phrase = speech_text(text)
     if not phrase:
         return {"ok": False, "engine": None, "reason": REASON_NO_TEXT}
     language = (lang or "ru").strip().lower()
@@ -184,7 +318,8 @@ def synthesize(text: str, out_path: str, lang: str = "ru", *, engine: str = "",
             return {"ok": False, "engine": "piper", "reason": REASON_TTS_FAILED}
 
     if chosen == "edge" or (not chosen and tts_url()):
-        result = _edge_speech(phrase, out_path, language, transport)
+        result = _edge_speech(phrase, out_path, language, transport,
+                              voice=voice, speed=speed)
         if result["ok"] or chosen == "edge":
             return result
 
@@ -195,7 +330,8 @@ def synthesize(text: str, out_path: str, lang: str = "ru", *, engine: str = "",
         try:
             from gtts import gTTS  # type: ignore
 
-            gTTS(text=phrase, lang=gtts_lang, slow=False).save(out_path)
+            gTTS(text=phrase, lang=gtts_lang, slow=False,
+                 timeout=_gtts_timeout(timeout)).save(out_path)
             if _valid_file(out_path):
                 return {"ok": True, "engine": "gtts", "reason": None}
             return {"ok": False, "engine": "gtts", "reason": REASON_TTS_FAILED}
@@ -230,17 +366,30 @@ def voice_lesson(
     language = (lang or (manifest.get("stage") or {}).get("language") or "ru").strip() or "ru"
     folder = media_dir(directory, lesson_id)
     os.makedirs(folder, exist_ok=True)
-    call = synth or (lambda text, path, code: bool(synthesize(text, path, code)["ok"]))
-
     audio: dict = {}
     failures = []
+    deadline = time.monotonic() + _voice_budget()
     for order, scene in enumerate(manifest.get("scenes") or []):
         text = oc.scene_narration(scene)
         if not text:
             continue
         filename = f"scene-{order}.mp3"
         path = os.path.join(folder, filename)
-        if call(text, path, language) and _valid_file(path):
+        left = deadline - time.monotonic()
+        if left <= 0:
+            # Бюджет кончился: сцену не начинаем, но и не молчим о ней.
+            failures.append(order)
+            continue
+        # Голос и темп — свои у каждой сцены: вопрос читает второй голос
+        # медленнее, объяснение — ведущий ровнее, интерактив живее.
+        if synth is not None:
+            spoken = bool(synth(text, path, language))
+        else:
+            spoken = bool(synthesize(text, path, language,
+                                     voice=scene_voice(scene, language),
+                                     speed=scene_speed(scene),
+                                     timeout=left)["ok"])
+        if spoken and _valid_file(path):
             key = filename
             prefix = (url_base or "/openmaic/lessons").rstrip("/")
             audio[order] = (key, f"{prefix}/{lesson_id}/media/{filename}")
@@ -272,7 +421,12 @@ __all__ = [
     "REASON_TTS_FAILED",
     "REASON_UNAVAILABLE",
     "REASON_UNSUPPORTED_LANG",
+    "edge_voice",
+    "edge_voice_second",
     "media_dir",
+    "scene_speed",
+    "scene_voice",
+    "speech_text",
     "synthesize",
     "voice_lesson",
 ]

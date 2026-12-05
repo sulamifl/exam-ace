@@ -874,7 +874,9 @@ def _inline_media_table(
     return table, blocks
 
 
-# Оформление урока в токенах продукта: те же цвета и шрифт, что у SPA.
+# Оформление страницы урока в токенах продукта. Шов не знает бренда: цвета и
+# шрифт — общие, а имя продукта приходит в `chrome`. Иначе копия модуля в
+# четырёх репозиториях начинала бы диктовать чужой бренд.
 CHROME_CSS = """
 :root{--shell-bg:#0B1020;--shell-surface:#111827;--shell-ink:#FFFFFF;
 --shell-muted:#A3AAB8;--shell-line:#273044;--shell-accent:#6366F1}
@@ -902,18 +904,24 @@ CHROME_LAYOUT = (
 
 
 def _chrome_bar(chrome: Mapping[str, str], page_title: str) -> str:
-    """Шапка урока: название продукта, тема и возврат в приложение.
+    """Шапка урока: продукт, тема и возврат туда, откуда пришли.
 
-    Ссылка возврата — `/#practice`, а не `/`: урок открывается из списка тем,
-    и «назад» должно вернуть туда, откуда студент ушёл, а не на лендинг.
+    Пустой `product` — шапка без бренда: шов не выдумывает имя продукта, его
+    называет вызывающий. `back_href` по умолчанию `/`, потому что «назад в
+    никуда» хуже, чем «на главную».
     """
-    product = html.escape(str(chrome.get("product") or "CSCA Prep"))
-    label = html.escape(str(chrome.get("back_label") or "← К практике"))
-    href = html.escape(str(chrome.get("back_href") or "/#practice"), quote=True)
+    product = html.escape(str(chrome.get("product") or ""))
+    label = html.escape(str(chrome.get("back_label") or "←"))
+    href = html.escape(str(chrome.get("back_href") or "/"), quote=True)
     title = html.escape(str(chrome.get("title") or page_title))
+    brand = (
+        f'<a class="shell-brand" href="{href}"><span class="shell-dot"></span>{product}</a>'
+        if product
+        else ""
+    )
     return (
         f'<header class="shell-bar">'
-        f'<a class="shell-brand" href="{href}"><span class="shell-dot"></span>{product}</a>'
+        f'{brand}'
         f'<div class="shell-title">{title}</div>'
         f'<a class="shell-back" href="{href}">{label}</a>'
         f'</header>'

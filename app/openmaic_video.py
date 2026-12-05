@@ -131,8 +131,18 @@ def _urllib_transport(method: str, url: str, headers: Mapping[str, str],
         raise _TransportError(str(error)) from error
 
 
+#: Cloudflare у провайдеров (Replicate) отбивает `Python-urllib/3.x` страницей
+#: 403 — «blocked access based on your browser's signature». Тот же запрос с
+#: браузерной подписью отвечает по делу (200/429). Поэтому представляемся сами.
+USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 eduos-openmaic/1.0"
+)
+
+
 def _headers(api_key: str, *, with_body: bool, extra: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
-    headers = {"Accept": "application/json", "Authorization": f"Bearer {api_key}"}
+    headers = {"Accept": "application/json", "Authorization": f"Bearer {api_key}",
+               "User-Agent": USER_AGENT}
     if with_body:
         headers["Content-Type"] = "application/json"
     if extra:
@@ -153,22 +163,35 @@ def _json(raw: Any) -> Optional[dict]:
     return raw if isinstance(raw, dict) else None
 
 
+#: Сколько раз повторять запрос, если TLS-рукопожатие не состоялось. Провайдер
+#: (Replicate за Cloudflare) рвёт рукопожатие на секунды — это не приговор
+#: генерации, и без повтора дверь зря называет `transport-error`.
+TRANSPORT_ATTEMPTS = 3
+
+
 def _call(method: str, url: str, *, settings: Mapping[str, Any],
           payload: Optional[Mapping[str, Any]] = None,
           transport: Optional[Transport] = None,
           extra_headers: Optional[Mapping[str, str]] = None) -> dict:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
     call = transport or _urllib_transport
-    try:
-        status, raw = call(
-            method, url,
-            _headers(str(settings["api_key"]), with_body=body is not None, extra=extra_headers),
-            body, float(settings["timeout"]),
-        )
-    except _TransportError as error:
-        return {"ok": False, "reason": REASON_TRANSPORT, "detail": str(error)}
-    except Exception as error:  # noqa: BLE001
-        return {"ok": False, "reason": REASON_TRANSPORT, "detail": str(error)}
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            status, raw = call(
+                method, url,
+                _headers(str(settings["api_key"]), with_body=body is not None, extra=extra_headers),
+                body, float(settings["timeout"]),
+            )
+            break
+        except _TransportError as error:
+            if attempt >= TRANSPORT_ATTEMPTS:
+                return {"ok": False, "reason": REASON_TRANSPORT,
+                        "detail": f"сеть (попыток {attempt}): {error}"}
+            __import__("time").sleep(1.5 * attempt)
+        except Exception as error:  # noqa: BLE001
+            return {"ok": False, "reason": REASON_TRANSPORT, "detail": str(error)}
     if status >= 400:
         data = _json(raw)
         detail = ""
@@ -181,6 +204,23 @@ def _call(method: str, url: str, *, settings: Mapping[str, Any],
     if data is None:
         return {"ok": False, "reason": REASON_BAD_RESPONSE, "detail": "ответ не JSON"}
     return {"ok": True, "data": data, "status": status}
+
+
+def _base_resp_error(data: Mapping[str, Any]) -> Optional[str]:
+    """Причина отказа MiniMax, спрятанная в `base_resp` при HTTP 200.
+
+    `1008 insufficient balance` приходит с кодом 200 и `data: null`. Без этой
+    проверки дверь говорила «ответ без task_id» — и причина «нет денег на
+    счёте» не доходила до человека.
+    """
+    base = data.get("base_resp")
+    if not isinstance(base, Mapping):
+        return None
+    code = base.get("status_code")
+    if code in (None, "", 0, "0"):
+        return None
+    message = str(base.get("status_msg") or "").strip()
+    return f"minimax {code}: {message or 'без пояснения'}"
 
 
 def _pick(data: Mapping[str, Any], *paths: str) -> Any:
@@ -267,6 +307,9 @@ def _generate_minimax(prompt: str, out_path: str, *, aspect_ratio: str,
                     })
     if not created["ok"]:
         return created
+    refusal = _base_resp_error(created["data"])
+    if refusal:
+        return {"ok": False, "reason": REASON_HTTP, "detail": refusal}
     task_id = _pick(created["data"], "task_id", "task.task_id", "data.task_id")
     if not task_id:
         return {"ok": False, "reason": REASON_BAD_RESPONSE, "detail": "ответ без task_id"}
@@ -459,14 +502,20 @@ def attach_generated_video(
     prompt: str,
     src: str,
     aspect_ratio: str = "16:9",
+    poster: str = "",
 ) -> bool:
     """Прикрепить сгенерированный клип к слайду.
 
     `videoManifest`/`mediaIndex` заполняет общий `add_video` — здесь только
     проверка, что вставка удалась: молча «видео не появилось» хуже отказа.
+
+    `poster` — кадр-обложка: дверь рисует его из клипа и передаёт сюда, иначе
+    превью до первого кадра остаётся пустым. Параметр обязан быть в подписи:
+    дверь передаёт его именованным аргументом, и без него она падала 500
+    уже **после** удачной генерации — деньги потрачены, клип потерян.
     """
     entry = oc.add_video(
-        manifest, scene_index, key=key, src=src,
+        manifest, scene_index, key=key, src=src, poster=poster,
         prompt=prompt, aspect_ratio=aspect_ratio,
     )
     return bool(entry)
