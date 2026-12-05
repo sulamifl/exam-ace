@@ -14,6 +14,9 @@
 
 * `comfyui`   — локальный ComfyUI: `POST /prompt` → опрос `/history/{id}` →
   `/view`; ключа нет, деньги не тратятся;
+* `lemonade`  — локальный Lemonade с OpenAI-совместимым API:
+  `POST /images/generations` → `data[0].b64_json|url` → файл; ключ не нужен,
+  но имя модели обязательно — веса у каждой машины свои;
 * `minimax`   — `POST /v1/image_generation` → `data.image_urls[0]` → файл;
 * `replicate` — `POST /v1/models/{model}/predictions` → опрос `urls.get` →
   `output` → файл.
@@ -21,7 +24,8 @@
 Адаптеры живут за одним контрактом `Transport`, поэтому тест проходит
 цепочку без сети, ключей и денег. Отсутствие провайдера — это `no-provider`, а
 не «модель по умолчанию»: картинки стоят денег так же, как клипы. Исключение —
-`comfyui`: он не деньги тратит, а требует запущенный сервер и workflow.
+локальные `comfyui` и `lemonade`: они не деньги тратят, а требуют запущенный
+сервер рядом (у ComfyUI — ещё и workflow в API-формате).
 
 Протокол `comfyui` — тот же, что у полного OpenMAIC
 (`lib/media/adapters/comfyui-image-adapter.ts`): workflow берётся в
@@ -55,6 +59,12 @@ DEFAULT_REPLICATE_MODEL = "black-forest-labs/flux-schnell"
 #: ComfyUI живёт рядом: ключа нет, деньги не тратятся, нужен запущенный сервер
 #: и workflow в API-формате. Адрес и файл — `COMFYUI_BASE_URL`/`COMFYUI_WORKFLOW`.
 DEFAULT_COMFYUI_BASE = "http://127.0.0.1:8188"
+#: Lemonade — локальный сервер с OpenAI-совместимым API картинок. Адрес по
+#: умолчанию тот же, что в полном OpenMAIC; `/v1` — уже часть адреса.
+DEFAULT_LEMONADE_BASE = "http://localhost:13305/v1"
+#: Модель у Lemonade не угадывается: у каждой машины свои загруженные веса,
+#: поэтому имя обязательно и приходит из `LEMONADE_IMAGE_MODEL`.
+DEFAULT_LEMONADE_MODEL = ""
 #: Потолок большей стороны кадра. Локальный CPU-движок рисует 1024×576 минутами,
 #: 512×288 — терпимо, поэтому значение меняется без правки кода: `COMFYUI_MAX_SIDE`.
 COMFYUI_MAX_SIDE = 1024
@@ -74,9 +84,12 @@ DEFAULT_COMFYUI_MAX_POLLS = 600
 MIN_IMAGE_BYTES = 1_000
 
 PROVIDER_COMFYUI = "comfyui"
+PROVIDER_LEMONADE = "lemonade"
 PROVIDER_MINIMAX = "minimax"
 PROVIDER_REPLICATE = "replicate"
-PROVIDERS = (PROVIDER_COMFYUI, PROVIDER_MINIMAX, PROVIDER_REPLICATE)
+PROVIDERS = (PROVIDER_COMFYUI, PROVIDER_LEMONADE, PROVIDER_MINIMAX, PROVIDER_REPLICATE)
+#: Провайдеры без ключа: единственное, что им нужно, — запущенный движок рядом.
+LOCAL_PROVIDERS = (PROVIDER_COMFYUI, PROVIDER_LEMONADE)
 
 REASON_NO_PROVIDER = "no-provider"
 REASON_NOT_CONFIGURED = "not-configured"
@@ -102,30 +115,46 @@ def get_settings() -> Dict[str, Any]:
 
     Пустой `OPENMAIC_IMAGE_PROVIDER` значит «выключено». Ключ берётся у
     выбранного провайдера: `MINIMAX_API_KEY` или `REPLICATE_API_TOKEN` — те же
-    имена, что у видео, чтобы не заводить второй набор секретов.
+    имена, что у видео, чтобы не заводить второй набор секретов. Локальным
+    провайдерам (`comfyui`, `lemonade`) ключ не нужен, а `lemonade` требует
+    имя модели: свои веса у каждой машины.
     """
     provider = (os.getenv("OPENMAIC_IMAGE_PROVIDER") or "").strip().lower()
     minimax_key = (os.getenv("MINIMAX_API_KEY") or "").strip()
     replicate_key = (os.getenv("REPLICATE_API_TOKEN") or "").strip()
+    lemonade_key = (os.getenv("LEMONADE_API_KEY") or "").strip()
+    lemonade_model = (os.getenv("LEMONADE_IMAGE_MODEL")
+                      or DEFAULT_LEMONADE_MODEL).strip()
     if provider == PROVIDER_MINIMAX:
         api_key = minimax_key
     elif provider == PROVIDER_REPLICATE:
         api_key = replicate_key
+    elif provider == PROVIDER_LEMONADE:
+        api_key = lemonade_key
     else:
         api_key = ""
+    # Готовность локального провайдера — это не ключ, а его собственный признак:
+    # ComfyUI — файл workflow, Lemonade — имя загруженной модели.
+    if provider in LOCAL_PROVIDERS:
+        ready = (bool(lemonade_model) if provider == PROVIDER_LEMONADE else True)
+    else:
+        ready = bool(api_key)
     return {
         "provider": provider,
-        # comfyui — единственный провайдер, которому ключ не нужен: он локальный
-        "enabled": provider in PROVIDERS and (provider == PROVIDER_COMFYUI or bool(api_key)),
+        "enabled": provider in PROVIDERS and ready,
         "known_provider": provider in PROVIDERS,
         "api_key": api_key,
         "minimax_api_key": minimax_key,
         "replicate_api_key": replicate_key,
+        "lemonade_api_key": lemonade_key,
         "base_url": (os.getenv("OPENMAIC_IMAGE_BASE_URL") or DEFAULT_BASE_URL).strip().rstrip("/"),
         "model": (os.getenv("MINIMAX_IMAGE_MODEL") or DEFAULT_MODEL).strip(),
         "group_id": (os.getenv("MINIMAX_GROUP_ID") or "").strip(),
         "replicate_base_url": (os.getenv("REPLICATE_API_URL")
                                or DEFAULT_REPLICATE_BASE).strip().rstrip("/"),
+        "lemonade_base_url": (os.getenv("LEMONADE_BASE_URL")
+                              or DEFAULT_LEMONADE_BASE).strip().rstrip("/"),
+        "lemonade_model": lemonade_model,
         "replicate_model": (os.getenv("OPENMAIC_REPLICATE_IMAGE_MODEL")
                             or DEFAULT_REPLICATE_MODEL).strip(),
         "comfyui_base_url": (os.getenv("COMFYUI_BASE_URL")
@@ -396,6 +425,45 @@ def _generate_minimax(prompt: str, out_path: str, *, aspect_ratio: str,
     if not url and not encoded:
         return {"ok": False, "reason": REASON_BAD_RESPONSE,
                 "detail": "ответ без image_urls/base64"}
+    download = _download(url, out_path, settings=settings, transport=transport,
+                         base64_data=encoded)
+    if "reason" in download:
+        download["ok"] = False
+        return download
+    return {"ok": True, **download}
+
+
+def _generate_lemonade(prompt: str, out_path: str, *, aspect_ratio: str,
+                       settings: Mapping[str, Any], transport: Optional[Transport],
+                       sleep: Callable[[float], None], max_polls: int) -> dict:
+    """Локальный Lemonade: OpenAI-совместимый `/images/generations`.
+
+    Один запрос — один ответ: очереди и опроса статуса нет, поэтому `sleep` и
+    `max_polls` здесь не нужны, но подпись общая со остальными провайдерами.
+    Размер задаётся строкой `ШxВ`, как в OpenAI; пропорция переводится в неё
+    той же `_dimensions`, что и у ComfyUI, — иначе 16:9 пришлось бы повторять.
+    """
+    model = str(settings.get("lemonade_model") or "").strip()
+    if not model:
+        return {"ok": False, "reason": REASON_NOT_CONFIGURED,
+                "detail": "LEMONADE_IMAGE_MODEL не задан: у каждой машины свои веса"}
+    size = _dimensions(aspect_ratio) or (1024, 1024)
+    created = _call(
+        "POST", f"{str(settings['lemonade_base_url'])}/images/generations",
+        settings=settings, transport=transport,
+        payload={
+            "model": model, "prompt": prompt, "n": 1,
+            "size": f"{size[0]}x{size[1]}", "response_format": "b64_json",
+        },
+    )
+    if not created["ok"]:
+        return created
+    data = created["data"]
+    encoded = str(_pick(data, "data.0.b64_json") or "").strip()
+    url = str(_pick(data, "data.0.url") or "").strip()
+    if not encoded and not url:
+        return {"ok": False, "reason": REASON_BAD_RESPONSE,
+                "detail": "ответ без data.0.b64_json/url"}
     download = _download(url, out_path, settings=settings, transport=transport,
                          base64_data=encoded)
     if "reason" in download:
@@ -691,7 +759,10 @@ def generate_image(
                 "detail": f"провайдер {name!r} не поддержан"}
 
     key = str(cfg.get("api_key") or "").strip()
-    if name != PROVIDER_COMFYUI and not key:
+    if name == PROVIDER_LEMONADE and not str(cfg.get("lemonade_model") or "").strip():
+        return {"ok": False, "reason": REASON_NOT_CONFIGURED,
+                "detail": "LEMONADE_IMAGE_MODEL не задан: у каждой машины свои веса"}
+    if name not in LOCAL_PROVIDERS and not key:
         return {"ok": False, "reason": REASON_NOT_CONFIGURED,
                 "detail": ("MINIMAX_API_KEY не задан" if name == PROVIDER_MINIMAX
                            else "REPLICATE_API_TOKEN не задан")}
@@ -706,6 +777,10 @@ def generate_image(
         result = _generate_minimax(text, out_path, aspect_ratio=aspect_ratio,
                                    settings=cfg, transport=transport,
                                    sleep=sleep, max_polls=polls)
+    elif name == PROVIDER_LEMONADE:
+        result = _generate_lemonade(text, out_path, aspect_ratio=aspect_ratio,
+                                    settings=cfg, transport=transport,
+                                    sleep=sleep, max_polls=polls)
     elif name == PROVIDER_COMFYUI:
         result = _generate_comfyui(text, out_path, aspect_ratio=aspect_ratio,
                                    settings=cfg, transport=transport,
