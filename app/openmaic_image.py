@@ -70,7 +70,7 @@ DEFAULT_LEMONADE_MODEL = ""
 #: BigModel (телефон/WeChat, там CogView-3-Flash бесплатен). Адрес выбирается
 #: `ZHIPU_BASE_URL`, поэтому код не выбирает площадку за человека.
 DEFAULT_ZHIPU_BASE = "https://api.z.ai/api/paas/v4"
-DEFAULT_ZHIPU_MODEL = "cogview-3-flash"
+DEFAULT_ZHIPU_MODEL = "cogview-4"
 #: Потолок большей стороны кадра. Локальный CPU-движок рисует 1024×576 минутами,
 #: 512×288 — терпимо, поэтому значение меняется без правки кода: `COMFYUI_MAX_SIDE`.
 COMFYUI_MAX_SIDE = 1024
