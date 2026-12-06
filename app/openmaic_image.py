@@ -69,8 +69,11 @@ DEFAULT_LEMONADE_MODEL = ""
 #: же аккаунт живёт на двух площадках: Z.ai (email, CogView-4) и китайский
 #: BigModel (телефон/WeChat, там CogView-3-Flash бесплатен). Адрес выбирается
 #: `ZHIPU_BASE_URL`, поэтому код не выбирает площадку за человека.
-DEFAULT_ZHIPU_BASE = "https://api.z.ai/api/paas/v4"
-DEFAULT_ZHIPU_MODEL = "cogview-4"
+#: BigModel отвечает на тот же ключ, что и Z.ai, но `cogview-4` там платный
+#: (`1113 余额不足`), а `cogview-3-flash` — бесплатный. Поэтому умолчание —
+#: пара, которая действительно рисует, а платная модель деградирует ниже.
+DEFAULT_ZHIPU_BASE = "https://open.bigmodel.cn/api/paas/v4"
+DEFAULT_ZHIPU_MODEL = "cogview-3-flash"
 #: Потолок большей стороны кадра. Локальный CPU-движок рисует 1024×576 минутами,
 #: 512×288 — терпимо, поэтому значение меняется без правки кода: `COMFYUI_MAX_SIDE`.
 COMFYUI_MAX_SIDE = 1024
@@ -508,6 +511,15 @@ def _zhipu_size(aspect_ratio: str) -> str:
     return _ZHIPU_SIZES.get((aspect_ratio or "").strip(), "1024x1024")
 
 
+#: Бесплатная модель того же ключа: ею заменяется платная, за которую не заплачено.
+ZHIPU_FREE_MODEL = "cogview-3-flash"
+
+
+def _zhipu_out_of_balance(refusal: Mapping[str, Any]) -> bool:
+    """`1113 余额不足或无可用资源包` — «за эту модель не заплачено», а не «модели нет»."""
+    return "1113" in str(refusal.get("detail") or "")
+
+
 def _generate_zhipu(prompt: str, out_path: str, *, aspect_ratio: str,
                     settings: Mapping[str, Any], transport: Optional[Transport],
                     sleep: Callable[[float], None], max_polls: int) -> dict:
@@ -527,6 +539,13 @@ def _generate_zhipu(prompt: str, out_path: str, *, aspect_ratio: str,
         payload={"model": model, "prompt": prompt, "size": _zhipu_size(aspect_ratio)},
     )
     if not created["ok"]:
+        if model != ZHIPU_FREE_MODEL and _zhipu_out_of_balance(created):
+            # Платный CogView-4 без баланса: тот же ключ, но бесплатная модель.
+            return _generate_zhipu(
+                prompt, out_path, aspect_ratio=aspect_ratio,
+                settings={**settings, "zhipu_model": ZHIPU_FREE_MODEL},
+                transport=transport, sleep=sleep, max_polls=max_polls,
+            )
         return created
     data = created["data"]
     url = str(_pick(data, "data.0.url") or "").strip()
