@@ -45,7 +45,7 @@ import time
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 from urllib.parse import urlencode
 
-from app import openmaic_classroom as oc
+from ai_core import openmaic_classroom as oc
 
 logger = logging.getLogger("eduos.openmaic_image")
 
@@ -65,6 +65,12 @@ DEFAULT_LEMONADE_BASE = "http://localhost:13305/v1"
 #: Модель у Lemonade не угадывается: у каждой машины свои загруженные веса,
 #: поэтому имя обязательно и приходит из `LEMONADE_IMAGE_MODEL`.
 DEFAULT_LEMONADE_MODEL = ""
+#: Zhipu: облачный CogView с OpenAI-совместимым `/images/generations`. Один и тот
+#: же аккаунт живёт на двух площадках: Z.ai (email, CogView-4) и китайский
+#: BigModel (телефон/WeChat, там CogView-3-Flash бесплатен). Адрес выбирается
+#: `ZHIPU_BASE_URL`, поэтому код не выбирает площадку за человека.
+DEFAULT_ZHIPU_BASE = "https://api.z.ai/api/paas/v4"
+DEFAULT_ZHIPU_MODEL = "cogview-3-flash"
 #: Потолок большей стороны кадра. Локальный CPU-движок рисует 1024×576 минутами,
 #: 512×288 — терпимо, поэтому значение меняется без правки кода: `COMFYUI_MAX_SIDE`.
 COMFYUI_MAX_SIDE = 1024
@@ -87,7 +93,9 @@ PROVIDER_COMFYUI = "comfyui"
 PROVIDER_LEMONADE = "lemonade"
 PROVIDER_MINIMAX = "minimax"
 PROVIDER_REPLICATE = "replicate"
-PROVIDERS = (PROVIDER_COMFYUI, PROVIDER_LEMONADE, PROVIDER_MINIMAX, PROVIDER_REPLICATE)
+PROVIDER_ZHIPU = "zhipu"
+PROVIDERS = (PROVIDER_COMFYUI, PROVIDER_LEMONADE, PROVIDER_MINIMAX,
+             PROVIDER_REPLICATE, PROVIDER_ZHIPU)
 #: Провайдеры без ключа: единственное, что им нужно, — запущенный движок рядом.
 LOCAL_PROVIDERS = (PROVIDER_COMFYUI, PROVIDER_LEMONADE)
 
@@ -125,12 +133,19 @@ def get_settings() -> Dict[str, Any]:
     lemonade_key = (os.getenv("LEMONADE_API_KEY") or "").strip()
     lemonade_model = (os.getenv("LEMONADE_IMAGE_MODEL")
                       or DEFAULT_LEMONADE_MODEL).strip()
+    # У Zhipu три исторических имени ключа (Z.ai, open.bigmodel.cn, SDK) —
+    # принимаем любое, чтобы человек не переименовывал свой секрет.
+    zhipu_key = (os.getenv("ZHIPU_API_KEY")
+                 or os.getenv("ZHIPUAI_API_KEY")
+                 or os.getenv("BIGMODEL_API_KEY") or "").strip()
     if provider == PROVIDER_MINIMAX:
         api_key = minimax_key
     elif provider == PROVIDER_REPLICATE:
         api_key = replicate_key
     elif provider == PROVIDER_LEMONADE:
         api_key = lemonade_key
+    elif provider == PROVIDER_ZHIPU:
+        api_key = zhipu_key
     else:
         api_key = ""
     # Готовность локального провайдера — это не ключ, а его собственный признак:
@@ -147,6 +162,11 @@ def get_settings() -> Dict[str, Any]:
         "minimax_api_key": minimax_key,
         "replicate_api_key": replicate_key,
         "lemonade_api_key": lemonade_key,
+        "zhipu_api_key": zhipu_key,
+        "zhipu_base_url": (os.getenv("ZHIPU_BASE_URL")
+                           or DEFAULT_ZHIPU_BASE).strip().rstrip("/"),
+        "zhipu_model": (os.getenv("ZHIPU_IMAGE_MODEL")
+                        or DEFAULT_ZHIPU_MODEL).strip(),
         "base_url": (os.getenv("OPENMAIC_IMAGE_BASE_URL") or DEFAULT_BASE_URL).strip().rstrip("/"),
         "model": (os.getenv("MINIMAX_IMAGE_MODEL") or DEFAULT_MODEL).strip(),
         "group_id": (os.getenv("MINIMAX_GROUP_ID") or "").strip(),
@@ -472,6 +492,58 @@ def _generate_lemonade(prompt: str, out_path: str, *, aspect_ratio: str,
     return {"ok": True, **download}
 
 
+#: CogView принимает только свой список размеров — «1024x576» он отвергает,
+#: поэтому пропорция переводится в ближайший поддерживаемый, а не в произвольный.
+_ZHIPU_SIZES = {
+    "1:1": "1024x1024",
+    "16:9": "1344x768",
+    "9:16": "768x1344",
+    "4:3": "1152x864",
+    "3:4": "864x1152",
+}
+
+
+def _zhipu_size(aspect_ratio: str) -> str:
+    """`16:9` → `1344x768`. Непонятная пропорция — квадрат, а не отказ."""
+    return _ZHIPU_SIZES.get((aspect_ratio or "").strip(), "1024x1024")
+
+
+def _generate_zhipu(prompt: str, out_path: str, *, aspect_ratio: str,
+                    settings: Mapping[str, Any], transport: Optional[Transport],
+                    sleep: Callable[[float], None], max_polls: int) -> dict:
+    """Zhipu CogView: OpenAI-совместимый `/images/generations`, ответ — ссылка.
+
+    CogView отдаёт `data[0].url`, а не base64, поэтому после создания нужен
+    второй запрос за файлом. Очереди и опроса статуса нет.
+    """
+    base = str(settings["zhipu_base_url"]).rstrip("/")
+    model = str(settings.get("zhipu_model") or "").strip()
+    if not model:
+        return {"ok": False, "reason": REASON_NOT_CONFIGURED,
+                "detail": "ZHIPU_IMAGE_MODEL не задан"}
+    created = _call(
+        "POST", f"{base}/images/generations",
+        settings=settings, transport=transport,
+        payload={"model": model, "prompt": prompt, "size": _zhipu_size(aspect_ratio)},
+    )
+    if not created["ok"]:
+        return created
+    data = created["data"]
+    url = str(_pick(data, "data.0.url") or "").strip()
+    encoded = str(_pick(data, "data.0.b64_json") or "").strip()
+    if not url and not encoded:
+        # CogView кладёт причину в `error.code`/`error.message` — она и нужна.
+        reason = _pick(data, "error.message", "error.code")
+        return {"ok": False, "reason": REASON_BAD_RESPONSE,
+                "detail": f"ответ без data.0.url{': ' + str(reason) if reason else ''}"}
+    download = _download(url, out_path, settings=settings, transport=transport,
+                         base64_data=encoded)
+    if "reason" in download:
+        download["ok"] = False
+        return download
+    return {"ok": True, **download}
+
+
 def _generate_replicate(prompt: str, out_path: str, *, aspect_ratio: str,
                         settings: Mapping[str, Any], transport: Optional[Transport],
                         sleep: Callable[[float], None], max_polls: int) -> dict:
@@ -763,9 +835,11 @@ def generate_image(
         return {"ok": False, "reason": REASON_NOT_CONFIGURED,
                 "detail": "LEMONADE_IMAGE_MODEL не задан: у каждой машины свои веса"}
     if name not in LOCAL_PROVIDERS and not key:
+        missing = {PROVIDER_MINIMAX: "MINIMAX_API_KEY",
+                   PROVIDER_REPLICATE: "REPLICATE_API_TOKEN",
+                   PROVIDER_ZHIPU: "ZHIPU_API_KEY"}
         return {"ok": False, "reason": REASON_NOT_CONFIGURED,
-                "detail": ("MINIMAX_API_KEY не задан" if name == PROVIDER_MINIMAX
-                           else "REPLICATE_API_TOKEN не задан")}
+                "detail": f"{missing.get(name, 'API_KEY')} не задан"}
 
     if name == PROVIDER_COMFYUI:
         # Локальный движок считает минуты, а не секунды: свой бюджет опроса.
@@ -781,6 +855,10 @@ def generate_image(
         result = _generate_lemonade(text, out_path, aspect_ratio=aspect_ratio,
                                     settings=cfg, transport=transport,
                                     sleep=sleep, max_polls=polls)
+    elif name == PROVIDER_ZHIPU:
+        result = _generate_zhipu(text, out_path, aspect_ratio=aspect_ratio,
+                                 settings=cfg, transport=transport,
+                                 sleep=sleep, max_polls=polls)
     elif name == PROVIDER_COMFYUI:
         result = _generate_comfyui(text, out_path, aspect_ratio=aspect_ratio,
                                    settings=cfg, transport=transport,
