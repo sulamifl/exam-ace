@@ -428,8 +428,18 @@ def api_translations_ru() -> dict:
     return json.loads(target.read_text(encoding="utf-8"))
 
 
+def _image_settings() -> dict:
+    """Настройки шва картинок для `/api/health`; сбой шва — пусто, а не 500."""
+    try:
+        from . import openmaic_image
+        return openmaic_image.get_settings()
+    except Exception:  # noqa: BLE001 — health обязан ответить хоть что-то
+        return {}
+
+
 @app.get("/api/health")
 def health() -> dict:
+    images = _image_settings()
     # Счётчики китайского банка остаются плоскими (их читают старые клиенты),
     # но теперь рядом лежит разбивка по трекам: раньше health показывал
     # 285 вопросов и 71 урок и молчал про Запад, то есть врал про продукт.
@@ -467,6 +477,12 @@ def health() -> dict:
         # RENDER_GIT_COMMIT into the container. Without it "is the update
         # deployed" is a guess made by eye.
         "commit": (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "").strip()[:12],
+        # Readiness for image generation is a *variable*, not a build: setting
+        # OPENMAIC_IMAGE_PROVIDER + ZHIPU_API_KEY keeps `commit` the same, so the
+        # provider name is reported here. "Did the key reach the container" must
+        # be an answer from the service, not a guess.
+        "image_provider": images.get("provider") or None,
+        "image_enabled": bool(images.get("enabled")),
     }
 
 
