@@ -1929,10 +1929,10 @@ function setTrack(key) {
 function startTrack(key) {
   const next = commitTrack(key);
   if (state.account || state.guest) return loadHome();
-  // У Запада теперь свой банк (IELTS / TOEFL / SAT), поэтому старт трека — та же
-  // практика, что и у Китая, только с первой темой этого направления.
-  const first = ((state.content && state.content.topics) || [])[0];
-  if (next === 'west') return startFreePracticeLanding(first || 'IELTS Reading');
+  // У Запада свой банк (IELTS / TOEFL / SAT). Первую тему не берём из кэша:
+  // `startFreePracticeLanding` спрашивает её у сервера уже в новом треке.
+  state.content = null;
+  if (next === 'west') return startFreePracticeLanding('IELTS Reading');
   return startFreePracticeLanding('Sets and Inequalities');
 }
 
@@ -2549,7 +2549,16 @@ async function startFreePracticeLanding(topic = 'Mathematics', size = 10) {
   try {
     await api('/api/session/guest', { method: 'POST' });
     state.guest = true;
-    showTopicSetup(topic, size);
+    // Тема обязана быть из банка ТЕКУЩЕГО трека. Кэш прошлого направления
+    // подсовывал «Множества и неравенства» в западный трек: карточка «Учиться»
+    // открывала CSCA-математику с cookie Запада.
+    const meta = await api('/api/practice?count=0');
+    state.topics = meta.topics || [];
+    state.topicSkills = meta.topicSkills || {};
+    state.topicCounts = meta.topicCounts || {};
+    const chosen = state.topics.includes(topic) ? topic : state.topics[0];
+    if (!chosen) return showTopics();
+    showTopicSetup(chosen, size);
   } catch (e) {
     showTopics();
   }
