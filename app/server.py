@@ -105,7 +105,10 @@ app.include_router(
 
 
 class OnboardingPayload(BaseModel):
+    # `subject` оставлен ради старых клиентов, но ни на что не влияет: выбор
+    # предмета — это `exam`, и именно он сужает банк до одного экзамена.
     subject: str = "mathematics"
+    exam: str = ""
     examDate: str = Field(..., examples=["2026-06-01"])
     targetScore: int = Field(..., ge=1, le=100)
     dailyMinutes: int | None = None
@@ -226,7 +229,10 @@ def get_session(request: Request, response: Response) -> Session:
             samesite="lax",
         )
     wanted = _wanted_track(request, session)
-    target = bank_for(wanted)
+    # Экзамен со своим банком (HSK, физика и химия CSCA) живёт внутри трека:
+    # банк берём по сохранённому экзамену, иначе следующий же запрос откатывал
+    # физику на математический банк Китая — и уроки с планом были чужими.
+    target = (bank_for_exam(session.exam) if wanted == session.track else None) or bank_for(wanted)
     if wanted != session.track or session.bank is not target:
         # Переключение трека не стирает второй: сессия хранит оба состояния.
         session.use_track(wanted, target)
@@ -608,6 +614,10 @@ def track_registry(lang: str = "ru") -> dict:
     chosen = "en" if str(lang).strip().lower().startswith("en") else "ru"
     return {
         "default": tracks.DEFAULT_TRACK,
+        # Список предметов для онбординга строится здесь же, чтобы клиент не
+        # держал у себя копию: раньше в `<select>` была одна опция «CSCA
+        # Mathematics», и выбрать IELTS было физически нечем.
+        "examChoices": tracks.exam_choices(lang=chosen),
         # У каждого трека свой банк: с одним китайским банком карточка Запада
         # обещала 285 вопросов CSCA (или 240 из каталога паков) вместо 202 своих.
         "tracks": tracks.registry(
@@ -780,9 +790,71 @@ def account(session: Session = Depends(get_session)) -> dict:
     return payload
 
 
+_exam_banks: dict = {}
+
+
+def bank_for_exam(exam: str) -> ContentBank | None:
+    """Банк отдельного экзамена (`content/hsk`, `content/csca-physics`, ...).
+
+    У Запада банк один на трек: темы размечены префиксом. У HSK и предметов
+    CSCA своя бумага и свой blueprint, поэтому банк читается по каталогу.
+    `None` — у экзамена своего каталога нет, работает банк трека.
+    """
+    folder = tracks.bank_dir_for(exam)
+    if not folder:
+        return None
+    cached = _exam_banks.get(folder)
+    if cached is not None:
+        return cached
+    try:
+        loaded = ContentBank.load(WEST_CONTENT_DIR.parent / folder)
+    except (OSError, ValueError) as error:  # pragma: no cover - broken install
+        log.warning("bank %s is unavailable: %s", folder, error)
+        return None
+    _exam_banks[folder] = loaded
+    return loaded
+
+
+def _pin_track(response: Response, session: Session) -> None:
+    """Закрепить трек в cookie после переключения из-за экзамена.
+
+    `get_session` ставит cookie до обработчика, поэтому переключение по
+    `exam` уезжало только в сессию: следующий запрос возвращал старый трек,
+    и IELTS-студент снова видел CSCA-математику.
+    """
+    if response is not None:
+        response.set_cookie(TRACK_COOKIE, session.track, max_age=COOKIE_MAX_AGE, samesite="lax")
+
+
+def _exam_focus(exam: str | None, session: Session) -> tuple[str, list[str] | None]:
+    """Экзамен → (код, темы его банка). `("", None)` — весь банк, как раньше.
+
+    Экзамен задаёт и трек, и срез банка: Запад смешанный (IELTS + TOEFL + SAT),
+    и без среза диагностика собирала бумагу из трёх экзаменов сразу.
+    """
+    chosen = tracks.normalize_exam(exam) or session.exam or ""
+    if not chosen:
+        return "", None
+    target = tracks.track_for_exam(chosen) or session.track
+    wanted = bank_for_exam(chosen) or bank_for(target)
+    if target != session.track or session.bank is not wanted:
+        session.use_track(target, wanted)
+        store.save(session)
+    # Пустой список — не «нет среза», а «в банке нет тем этого экзамена» (HSK):
+    # откатываться на весь банк здесь значит подсунуть чужой предмет.
+    return chosen, tracks.topics_of(chosen, session.bank.topics())
+
+
 @app.post("/api/onboarding")
-def onboarding(payload: OnboardingPayload, session: Session = Depends(get_session)) -> dict:
+def onboarding(
+    payload: OnboardingPayload,
+    response: Response,
+    session: Session = Depends(get_session),
+) -> dict:
     data = payload.model_dump()
+    exam, topics = _exam_focus(data.get("exam"), session)
+    _pin_track(response, session)
+    data["exam"] = exam
     if not data.get("dailyMinutes"):
         from datetime import date
         try:
@@ -804,7 +876,7 @@ def onboarding(payload: OnboardingPayload, session: Session = Depends(get_sessio
             data["dailyMinutes"] = 30
             
     try:
-        result = session.onboard(data)
+        result = session.onboard(data, topics=topics)
     except (ValueError, KeyError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     _save(session)
@@ -814,8 +886,14 @@ def onboarding(payload: OnboardingPayload, session: Session = Depends(get_sessio
 
 
 @app.get("/api/diagnostic")
-def diagnostic(session: Session = Depends(get_session)) -> dict:
-    return session.diagnostic_payload()
+def diagnostic(
+    response: Response,
+    exam: str | None = None,
+    session: Session = Depends(get_session),
+) -> dict:
+    _, topics = _exam_focus(exam, session)
+    _pin_track(response, session)
+    return session.diagnostic_payload(topics)
 
 
 @app.post("/api/diagnostic/submit")
@@ -889,6 +967,8 @@ def practice_bank(
     difficulty: str | None = None,
     count: int = DRILL_SIZES[0],
     skill: str | None = None,
+    exam: str | None = None,
+    response: Response = None,
     session: Session = Depends(get_session),
 ) -> dict:
     # Дрилл больше банка не имеет смысла: раньше `count=999` уходил в выборку
@@ -896,15 +976,26 @@ def practice_bank(
     count = max(0, min(int(count), MAX_DRILL_COUNT))
     # Банк берётся у сессии, а не у модуля: у Запада свои вопросы, и без этого
     # западный студент получал здесь CSCA-математику.
+    # Сначала экзамен: он может переключить трек, и банк надо брать уже новый.
+    _, allowed = _exam_focus(exam, session)
+    _pin_track(response, session)
     active = session.bank
     candidates = select(active, session.attempts, count=count, topic=topic, difficulty=difficulty, skill=skill)
+    # Темы — срез выбранного экзамена: у Запада в одном банке IELTS, TOEFL и SAT,
+    # и «Практика» не должна предлагать SAT Math студенту IELTS.
+    exposed = [name for name in active.topics() if allowed is None or name in set(allowed)]
+    if allowed is not None:
+        # `select()` не знает про экзамен: без этого среза дрилл по HSK отдавал
+        # десять вопросов CSCA-математики из того же китайского банка.
+        in_exam = set(exposed)
+        candidates = [candidate for candidate in candidates if candidate.question.topic in in_exam]
     topic_skills = {
         t: list(dict.fromkeys(q.skill for q in active.by_topic(t)))
-        for t in active.topics()
+        for t in exposed
     }
     # Modules come back heaviest-first so every screen that lists them shows the
     # exam priority without hard-coding the numbers again (ТЗ §7).
-    modules = sorted(active.topics(), key=lambda name: -exam_share(name))
+    modules = sorted(exposed, key=lambda name: -exam_share(name))
     return {
         "selection": [candidate.public() for candidate in candidates],
         "questions": [candidate.question.public() for candidate in candidates],

@@ -1,0 +1,9 @@
+{
+  "totalQuestions": 20,
+  "source": "CSCA Chemistry: строение атома и связь, реакции и стехиометрия, органика",
+  "modules": {
+    "Chemistry: Atomic Structure & Bonding": 7,
+    "Chemistry: Reactions & Stoichiometry": 7,
+    "Chemistry: Organic Chemistry": 6
+  }
+}

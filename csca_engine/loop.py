@@ -128,12 +128,22 @@ class Session:
     # банки вопросов, поэтому попытки нельзя мешать в одном списке: иначе ошибки
     # CSCA попали бы в блок «исправить ошибки» западного плана.
     track: str = "china"
+    # Экзамен внутри направления. Банк Запада смешанный (IELTS + TOEFL + SAT), и
+    # без этого поля диагностика собирала бумагу из трёх экзаменов сразу, хотя
+    # пользователь выбрал один. Пустая строка — «весь банк», как было раньше.
+    exam: str = ""
     archived: dict = field(default_factory=dict)
 
     # -- onboarding & diagnostic -----------------------------------------
 
-    def onboard(self, payload: dict, today: date | None = None) -> dict:
+    def onboard(self, payload: dict, today: date | None = None,
+                topics: list[str] | None = None) -> dict:
+        """Сохранить профиль и вернуть первую диагностику.
+
+        ``topics`` — срез банка под выбранный экзамен; ``None`` — весь банк.
+        """
         self.profile = Profile.from_dict(payload, today=today)
+        self.exam = str(payload.get("exam") or self.exam or "")
         self.diagnostic_done = False
         self.attempts = []
         self.diagnostic_attempts = []
@@ -144,14 +154,16 @@ class Session:
         self._touch()
         return {
             "profile": self.profile.public(),
-            "diagnostic": self.diagnostic_payload(),
+            "diagnostic": self.diagnostic_payload(topics),
         }
 
-    def diagnostic_payload(self) -> dict:
-        questions = self.bank.diagnostic_questions()
+    def diagnostic_payload(self, topics: list[str] | None = None) -> dict:
+        """Диагностика экзамена: ``topics`` сужает банк до одного предмета."""
+        questions = self.bank.diagnostic_questions(topics)
         return {
             "title": self.bank.diagnostic.get("title", "Diagnostic"),
             "instructions": self.bank.diagnostic.get("instructions", ""),
+            "exam": self.exam,
             "totalQuestions": len(questions),
             "questions": [question.public() for question in questions],
         }
@@ -720,6 +732,9 @@ class Session:
         self.mock_attempts = list(raw.get("mockAttempts") or [])
         self.mock_draft = raw.get("mockDraft")
         self.done_blocks = {key: list(value) for key, value in (raw.get("doneBlocks") or {}).items()}
+        # Экзамен принадлежит треку: без этого западный банк наследовал `csca`
+        # и срез тем получался пустым.
+        self.exam = str(raw.get("exam") or "")
         self.roadmap = None
         self.plan = None
 
@@ -793,6 +808,7 @@ class Session:
             "createdAt": self.created_at,
             "updatedAt": self.updated_at,
             "track": self.track,
+            "exam": self.exam,
             "archived": {slug: dict(state) for slug, state in self.archived.items()},
         }
 
@@ -813,6 +829,7 @@ class Session:
             created_at=float(raw.get("createdAt") or time.time()),
             updated_at=float(raw.get("updatedAt") or time.time()),
             track=str(raw.get("track") or "china").lower(),
+            exam=str(raw.get("exam") or ""),
             archived={key: dict(value) for key, value in (raw.get("archived") or {}).items()},
         )
         profile = raw.get("profile")

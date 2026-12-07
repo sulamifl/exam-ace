@@ -50,7 +50,9 @@ _TRACK_DATA: Dict[str, Dict[str, Any]] = {
         "tagline_ru": "CSCA и HSK: математика, язык и поступление в 317 вузов КНР",
         "tagline_en": "CSCA and HSK: maths, language, and admission to 317 Chinese universities",
         "icon": "🇨🇳",
-        "exams": ("csca", "hsk"),
+        # CSCA — это три предмета: математика, физика и химия. Две последние
+        # раньше отсутствовали в банке, то есть выбор был фиктивным.
+        "exams": ("csca", "csca-physics", "csca-chemistry", "hsk"),
         "exam_packs": (),
         "countries": ("CN",),
         "flow_ru": (
@@ -99,6 +101,117 @@ EXAM_LABELS: Dict[str, Dict[str, str]] = {
     "toefl": {"ru": "TOEFL iBT", "en": "TOEFL iBT"},
     "sat": {"ru": "Digital SAT", "en": "Digital SAT"},
 }
+
+#: Что пользователь выбирает в онбординге: не «экзамен вообще», а предмет, к
+#: которому он готовится. Раньше это был `<select>` с единственной опцией
+#: «Математика CSCA», и выбор ничего не переключал — теперь список строится
+#: отсюда, и выбранный экзамен решает, из каких тем соберётся диагностика.
+EXAM_LABELS.setdefault("csca-physics", {"ru": "CSCA Physics", "en": "CSCA Physics"})
+EXAM_LABELS.setdefault("csca-chemistry", {"ru": "CSCA Chemistry", "en": "CSCA Chemistry"})
+
+EXAM_SUBJECTS: Dict[str, Dict[str, str]] = {
+    "csca": {"ru": "CSCA Mathematics", "en": "CSCA Mathematics"},
+    "csca-physics": {"ru": "CSCA Physics", "en": "CSCA Physics"},
+    "csca-chemistry": {"ru": "CSCA Chemistry", "en": "CSCA Chemistry"},
+    "hsk": {"ru": "HSK: китайский язык", "en": "HSK: Chinese language"},
+    "ielts": {"ru": "IELTS Academic", "en": "IELTS Academic"},
+    "toefl": {"ru": "TOEFL iBT", "en": "TOEFL iBT"},
+    "sat": {"ru": "Digital SAT", "en": "Digital SAT"},
+}
+
+#: Префикс темы в банке → экзамен. Темы Запада уже размечены по экзамену
+#: («IELTS Reading», «TOEFL Listening», «SAT Math»), поэтому фильтр — выборка,
+#: а не новый контент. CSCA собирается из остальных тем: китайский банк
+#: математический, и префикса у него нет по построению.
+EXAM_TOPIC_PREFIXES: Dict[str, tuple] = {
+    "ielts": ("ielts",),
+    "toefl": ("toefl",),
+    "sat": ("sat",),
+    "hsk": ("hsk",),
+    "csca-physics": ("physics",),
+    "csca-chemistry": ("chemistry",),
+}
+
+#: Экзамен со своим банком в `content/<dir>`. У Запада банк общий на трек
+#: (темы размечены префиксом), у HSK и предметов CSCA — свой: у них другая
+#: бумага, а blueprint читается из каталога банка.
+EXAM_BANKS: Dict[str, str] = {
+    "hsk": "hsk",
+    "csca-physics": "csca-physics",
+    "csca-chemistry": "csca-chemistry",
+}
+
+
+def bank_dir_for(exam: Any) -> Optional[str]:
+    """Каталог банка этого экзамена (``content/<dir>``) или ``None``."""
+    return EXAM_BANKS.get(normalize_exam(exam) or "")
+
+
+def exam_for_track(track: Any) -> str:
+    """Экзамен по умолчанию для направления (первый в реестре трека)."""
+    data = _TRACK_DATA[resolve(track)]
+    return str(data["exams"][0])
+
+
+def normalize_exam(value: Any, *, default: str = "") -> Optional[str]:
+    """`"IELTS"`, `"toefl ibt"`, `"sat"` → код экзамена; иначе ``None``.
+
+    Принимаем и подпись предмета: клиент присылает то, что показал в списке.
+    """
+    key = str(value or "").strip().lower()
+    if not key:
+        return default or None
+    for code in EXAM_SUBJECTS:
+        aliases = {
+            code,
+            str(EXAM_LABELS.get(code, {}).get("ru", "")).lower(),
+            str(EXAM_LABELS.get(code, {}).get("en", "")).lower(),
+            str(EXAM_SUBJECTS.get(code, {}).get("ru", "")).lower(),
+            str(EXAM_SUBJECTS.get(code, {}).get("en", "")).lower(),
+        }
+        if key in aliases:
+            return code
+    return None
+
+
+def subject_label(exam: Any, *, lang: str = "ru") -> str:
+    """Подпись предмета для интерфейса; неизвестный экзамен возвращается как есть."""
+    key = normalize_exam(exam) or str(exam or "")
+    suffix = "ru" if str(lang).strip().lower().startswith("ru") else "en"
+    return EXAM_SUBJECTS.get(key, {}).get(suffix, key)
+
+
+def exam_choices(*, lang: str = "ru") -> List[Dict[str, str]]:
+    """Пункты списка предметов: код, подпись и направление каждого экзамена."""
+    return [
+        {
+            "exam": code,
+            "label": subject_label(code, lang=lang),
+            "track": track_for_exam(code) or DEFAULT_TRACK,
+        }
+        for code in EXAM_SUBJECTS
+    ]
+
+
+def topics_of(exam: Any, topics: Iterable[Any]) -> List[str]:
+    """Темы банка, из которых состоит экзамен.
+
+    Пустой список — честный ответ «таких тем в этом банке нет»: вызывающий код
+    откатывается на весь банк, а не собирает диагностику из чужого предмета.
+    """
+    key = normalize_exam(exam)
+    prefixes = EXAM_TOPIC_PREFIXES.get(key) if key else None
+    names = [str(topic) for topic in topics]
+    if prefixes is None:
+        if key is None or key != "csca":
+            return []
+        # CSCA — темы без западного префикса: китайский банк математический.
+        western = {prefix for group in EXAM_TOPIC_PREFIXES.values() for prefix in group}
+        return [
+            name for name in names
+            if not any(name.strip().lower().startswith(prefix) for prefix in western)
+        ]
+    return [name for name in names if name.strip().lower().startswith(tuple(prefixes))]
 
 
 class TrackError(ValueError):
@@ -351,6 +464,10 @@ def codes() -> Iterable[str]:
 __all__ = [
     "DEFAULT_TRACK",
     "EXAM_LABELS",
+    "EXAM_BANKS",
+    "EXAM_SUBJECTS",
+    "EXAM_TOPIC_PREFIXES",
+    "bank_dir_for",
     "TRACKS",
     "TRACK_CHINA",
     "TRACK_WEST",
@@ -359,10 +476,15 @@ __all__ = [
     "countries_of",
     "country_codes",
     "describe",
+    "exam_choices",
+    "exam_for_track",
     "normalize",
+    "normalize_exam",
     "registry",
     "resolve",
+    "subject_label",
     "summary",
+    "topics_of",
     "track_for_country",
     "track_for_exam",
 ]

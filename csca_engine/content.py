@@ -14,6 +14,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT_DIR = ROOT / "content"
@@ -390,11 +391,27 @@ class ContentBank:
     def skills(self) -> list[str]:
         return sorted(self._by_skill)
 
-    def diagnostic_questions(self) -> list[Question]:
-        return [self.questions[q["id"]] for q in self.diagnostic.get("questions", []) if q["id"] in self.questions]
+    def diagnostic_questions(self, topics: Iterable[str] | None = None) -> list[Question]:
+        """Questions of the paper diagnostic, optionally narrowed to ``topics``.
 
-    def practice_questions(self) -> list[Question]:
-        return [self.questions[q["id"]] for q in self.practice.get("questions", []) if q["id"] in self.questions]
+        ``topics`` is the exam's slice of the bank: with one mixed west bank the
+        IELTS student used to get TOEFL and SAT questions in the same paper. An
+        empty collection is honoured literally — the caller sees an empty paper
+        instead of a silently foreign one.
+        """
+        questions = [self.questions[q["id"]] for q in self.diagnostic.get("questions", []) if q["id"] in self.questions]
+        if topics is None:
+            return questions
+        allowed = {str(topic) for topic in topics}
+        return [question for question in questions if question.topic in allowed]
+
+    def practice_questions(self, topics: Iterable[str] | None = None) -> list[Question]:
+        """Practice questions, narrowed to ``topics`` when the exam is known."""
+        questions = [self.questions[q["id"]] for q in self.practice.get("questions", []) if q["id"] in self.questions]
+        if topics is None:
+            return questions
+        allowed = {str(topic) for topic in topics}
+        return [question for question in questions if question.topic in allowed]
 
     def lesson_for_skill(self, skill: str) -> MicroLesson | None:
         return self.lessons_by_skill.get(skill)

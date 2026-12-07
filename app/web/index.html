@@ -1844,12 +1844,43 @@ async function loadTracks() {
   try {
     const data = await api(`/api/tracks?lang=${state.lang === 'ru' ? 'ru' : 'en'}`);
     state.tracks = data.tracks || [];
+    // Предметы приходят с сервера тем же ответом: локальная копия разъехалась
+    // с банком — в списке была одна опция «CSCA Mathematics».
+    state.examChoices = data.examChoices || [];
   } catch (error) {
     // Трек — навигация, а не данные: без сети экран обязан остаться рабочим,
     // поэтому пустой список, а не падение лендинга.
     state.tracks = [];
   }
   return state.tracks;
+}
+
+/* Предмет — это экзамен, а не украшение профиля. Запад это три разных
+   экзамена в одном банке, поэтому выбор хранится кодом (`ielts`, `sat`, ...)
+   и уходит на сервер, который сужает по нему выдачу. */
+function examChoices() {
+  if (state.examChoices && state.examChoices.length) return state.examChoices;
+  const isRu = state.lang === 'ru';
+  return [
+    { exam: 'csca', label: 'CSCA Mathematics', track: 'china' },
+    { exam: 'csca-physics', label: 'CSCA Physics', track: 'china' },
+    { exam: 'csca-chemistry', label: 'CSCA Chemistry', track: 'china' },
+    { exam: 'hsk', label: isRu ? 'HSK: китайский язык' : 'HSK: Chinese language', track: 'china' },
+    { exam: 'ielts', label: 'IELTS Academic', track: 'west' },
+    { exam: 'toefl', label: 'TOEFL iBT', track: 'west' },
+    { exam: 'sat', label: 'Digital SAT', track: 'west' },
+  ];
+}
+
+function examTrack(code) {
+  const row = examChoices().filter((item) => item.exam === code)[0];
+  return (row && row.track) || 'china';
+}
+
+function defaultExam() {
+  if (state.exam) return state.exam;
+  const rows = examChoices().filter((item) => item.track === trackKey());
+  return (rows[0] && rows[0].exam) || 'csca';
 }
 
 function trackSummaryLine(key) {
@@ -2894,10 +2925,12 @@ async function showLanding() {
   setActions([]);
 }
 
-function showOnboarding(error, prefill) {
+async function showOnboarding(error, prefill) {
   state.currentView = 'onboarding';
   headerMeta.textContent = '';
   const isRu = state.lang === 'ru';
+  // Список предметов — с сервера: он же решает, какой банк отдать дальше.
+  await loadTracks();
   const today = new Date();
   const suggested = new Date(today.getTime() + 1000 * 60 * 60 * 24 * 90);
   // What the user just typed wins (prefill), then their saved plan, then the default.
@@ -2910,6 +2943,9 @@ function showOnboarding(error, prefill) {
   const todayValue = today.toISOString().slice(0, 10);
   const targetValue = (draft.targetScore !== undefined && draft.targetScore !== null && draft.targetScore !== '')
     ? draft.targetScore : 75;
+  // Что показать в списке: сохранённый выбор, затем предмет текущего трека.
+  const chosenExam = examChoices().some((item) => item.exam === draft.exam)
+    ? draft.exam : defaultExam();
   app.innerHTML = html`
     <div class="card" style="max-width:540px; margin:0 auto 20px;">
       <h2>${isRu ? 'Настройте ваш план подготовки' : 'Set up your preparation'}</h2>
@@ -2917,7 +2953,7 @@ function showOnboarding(error, prefill) {
       ${error ? `<p class="muted note-error">${error}</p>` : ''}
       <div class="label">${isRu ? 'Предмет' : 'Subject'}</div>
       <select id="f-subject" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
-        <option value="mathematics">${isRu ? 'Математика CSCA' : 'CSCA Mathematics'}</option>
+        ${examChoices().map((item) => `<option value="${item.exam}"${item.exam === chosenExam ? ' selected' : ''}>${item.label}</option>`).join('')}
       </select>
       <div class="label" style="margin-top:12px;">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
       <input id="f-date" type="date" value="${dateValue}" min="${todayValue}"
@@ -2939,7 +2975,7 @@ function showOnboarding(error, prefill) {
       </div>` : ''}`;
 
   const readEntry = () => ({
-    subject: document.getElementById('f-subject').value,
+    exam: document.getElementById('f-subject').value,
     examDate: document.getElementById('f-date').value,
     targetScore: Number(document.getElementById('f-target').value),
   });
@@ -2960,7 +2996,12 @@ function showOnboarding(error, prefill) {
         const entry = readEntry();
         try {
           await saveSettings(entry);
-          startDiagnostic();
+          // Трек переключается сразу: выбран IELTS — значит и меню, и cookie
+          // западные, иначе следующий экран снова показывал математику.
+          const wanted = examTrack(entry.exam);
+          if (wanted !== trackKey()) commitTrack(wanted);
+          state.exam = entry.exam;
+          await startDiagnostic(entry.exam);
         } catch (e) {
           showOnboarding(e.message, entry);
         }
@@ -3237,8 +3278,27 @@ async function showAccount() {
   setActions([]);
 }
 
-async function startDiagnostic() {
-  state.diagnostic = await api('/api/diagnostic');
+async function startDiagnostic(exam) {
+  const chosen = exam || defaultExam();
+  state.exam = chosen;
+  // Экзамен едет в запрос явно: сервер иначе брал текущий трек, и выбор
+  // «IELTS» в онбординге молча превращался в бумагу CSCA по математике.
+  state.diagnostic = await api(`/api/diagnostic?exam=${encodeURIComponent(chosen)}`);
+  const questions = (state.diagnostic && state.diagnostic.questions) || [];
+  if (!questions.length) {
+    // Честный отказ вместо пустой бумаги: у HSK банка пока нет.
+    const isRu = state.lang === 'ru';
+    state.currentView = 'diagnostic';
+    setActions([{ label: isRu ? 'Выбрать другой предмет' : 'Choose another subject', onClick: () => showOnboarding() }]);
+    app.innerHTML = html`
+      <div class="card" style="max-width:560px; margin:0 auto;">
+        <h2>${isRu ? 'По этому предмету пока нет вопросов' : 'No questions for this subject yet'}</h2>
+        <p class="muted">${isRu
+          ? 'Диагностика не подменяет выбранный экзамен другим — лучше вернуться и выбрать наполненный предмет.'
+          : 'The diagnostic does not swap your exam for another one — go back and pick a subject that has content.'}</p>
+      </div>`;
+    return;
+  }
   state.answers = [];
   state.cursor = 0;
   renderDiagnosticQuestion();

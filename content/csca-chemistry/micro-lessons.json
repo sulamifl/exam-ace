@@ -1,0 +1,33 @@
+{
+  "id": "csca-chemistry-micro-lessons",
+  "lessons": [
+    {
+      "id": "ml-chem-moles",
+      "skill": "chemistry_stoichiometry",
+      "topic": "Chemistry: Reactions & Stoichiometry",
+      "concept": "Моль и стехиометрия",
+      "title": "Chemistry: счёт по уравнению",
+      "keyIdea": "Коэффициенты уравнения — это моли, а не граммы. Сначала переведите всё в моли, потом делите на коэффициент.",
+      "formula": "n = m/M · m = nM · отношение молей = отношение коэффициентов",
+      "example": "2H₂ + O₂ → 2H₂O: на 4 моль H₂ нужно 4/2 = 2 моль O₂, то есть 64 г кислорода.",
+      "trap": "Сравнивать граммы напрямую: 4 г водорода и 32 г кислорода — это 2 моль и 1 моль, а не 4 и 32.",
+      "rememberThis": "Граммы → моли → коэффициенты → снова граммы.",
+      "durationSeconds": 100,
+      "exampleQuestionIds": ["chem-diag-react-2", "chem-prac-react-1"]
+    },
+    {
+      "id": "ml-chem-bonding",
+      "skill": "chemistry_bonding",
+      "topic": "Chemistry: Atomic Structure & Bonding",
+      "concept": "Тип связи по электроотрицательности",
+      "title": "Chemistry: какая связь",
+      "keyIdea": "Смотрите на разницу электроотрицательностей: ноль — неполярная, до 1,7 — полярная, больше — ионная.",
+      "formula": "Δχ = 0 → неполярная · 0 < Δχ < 1,7 → полярная · Δχ > 1,7 → ионная",
+      "example": "Cl₂: Δχ = 0 — неполярная. HCl: Δχ ≈ 0,9 — полярная. NaCl: Δχ ≈ 2,1 — ионная.",
+      "trap": "Называть любую связь с металлом ионной: в AlCl₃ связь уже с заметной ковалентностью.",
+      "rememberThis": "Разница электроотрицательностей решает тип связи.",
+      "durationSeconds": 90,
+      "exampleQuestionIds": ["chem-diag-atom-3", "chem-prac-atom-3"]
+    }
+  ]
+}

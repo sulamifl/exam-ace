@@ -1,0 +1,9 @@
+{
+  "totalQuestions": 20,
+  "source": "CSCA Physics: механика, электричество и магнетизм, волны и оптика",
+  "modules": {
+    "Physics: Mechanics": 7,
+    "Physics: Electricity & Magnetism": 7,
+    "Physics: Waves & Optics": 6
+  }
+}
