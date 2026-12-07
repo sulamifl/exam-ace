@@ -45,7 +45,7 @@ import time
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
 from urllib.parse import urlencode
 
-from ai_core import openmaic_classroom as oc
+from . import openmaic_classroom as oc
 
 logger = logging.getLogger("eduos.openmaic_image")
 

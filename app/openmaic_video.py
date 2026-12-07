@@ -30,7 +30,7 @@ import time
 from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
 from urllib.parse import urlencode
 
-from ai_core import openmaic_classroom as oc
+from . import openmaic_classroom as oc
 
 logger = logging.getLogger("eduos.openmaic_video")
 
@@ -801,7 +801,7 @@ def _generate_local(
     generator = image_generator
     if generator is None:
         try:
-            from ai_core import openmaic_image as oi  # ленивый импорт: цикла нет
+            from . import openmaic_image as oi  # ленивый импорт: цикла нет
         except Exception:  # noqa: BLE001 — шов картинок может отсутствовать
             return {"ok": False, "reason": REASON_NOT_CONFIGURED,
                     "detail": "шов картинок недоступен: локальному клипу нужен кадр"}
