@@ -463,6 +463,10 @@ def health() -> dict:
         # The interactive lesson is embedded (vendored player + content pack),
         # so it is always on and never depends on a second service.
         "openmaic": "embedded",
+        # What was actually built, not what sits in GitHub: Render puts
+        # RENDER_GIT_COMMIT into the container. Without it "is the update
+        # deployed" is a guess made by eye.
+        "commit": (os.getenv("RENDER_GIT_COMMIT") or os.getenv("GIT_COMMIT") or "").strip()[:12],
     }
 
 
