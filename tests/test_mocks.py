@@ -70,7 +70,8 @@ def mock_answers(paper_id: str, correct_count: int, elapsed: float = 40) -> list
 
 def test_papers_come_from_the_content_bank():
     papers = mocks.papers(server.bank)
-    assert [paper.id for paper in papers] == ["mock-1", "mock-2", "mock-3"]
+    assert len(papers) >= 3
+    assert [paper.id for paper in papers] == [f"mock-{n}" for n in range(1, len(papers) + 1)]
     for paper in papers:
         assert paper.question_count == 48
         assert paper.duration_minutes == 60
@@ -201,7 +202,7 @@ def test_session_submits_a_mock_and_folds_it_into_mastery():
     assert sum(item["total"] for item in record["perTopic"]) == 48
 
     summary = session.mocks_summary()
-    assert summary["available"] == 3
+    assert summary["available"] == len(server.bank.mocks)
     assert summary["attempts"] == 1
     assert summary["bestScore"] == 75
     assert summary["lastScore"] == 75
@@ -278,7 +279,9 @@ def test_reviewing_an_unknown_attempt_is_an_error():
 def test_mock_library_lists_papers_with_history(client):
     studying_student(client)
     library = client.get("/api/mocks").json()
-    assert [paper["id"] for paper in library["papers"]] == ["mock-1", "mock-2", "mock-3"]
+    assert [paper["id"] for paper in library["papers"]] == [
+        f"mock-{n}" for n in range(1, len(server.bank.mocks) + 1)
+    ]
     assert library["papers"][0]["questionCount"] == 48
     assert library["papers"][0]["durationMinutes"] == 60
     assert library["papers"][0]["attempts"] == 0
@@ -354,14 +357,14 @@ def test_every_paper_is_open_to_a_guest(client):
     client.post("/api/session/guest")
     studying_student(client)
 
-    for paper_id in ("mock-1", "mock-2", "mock-3"):
+    for paper_id in [paper.id for paper in mocks.papers(server.bank)]:
         run = client.get(f"/api/mocks/{paper_id}")
         assert run.status_code == 200
         assert len(run.json()["questions"]) == 48
         assert run.json()["draft"] is None
 
     library = client.get("/api/mocks").json()
-    assert library["mocks"]["available"] == library["mocks"]["unlocked"] == 3
+    assert library["mocks"]["available"] == library["mocks"]["unlocked"] == len(server.bank.mocks)
     assert library["mocks"]["lockedPapers"] == []
 
     submitted = client.post(

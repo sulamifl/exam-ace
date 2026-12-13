@@ -20,7 +20,7 @@ from datetime import date
 
 from . import analytics as analytics_module
 from . import diagnostic as diagnostic_module
-from . import mocks, planner, practice
+from . import mocks, mockrun, planner, practice
 from . import roadmap as roadmap_module
 from .content import ContentBank, TOPIC_ORDER, exam_blueprint, exam_share_percent
 from .mastery import Attempt, Mastery, snapshot, topic_mastery, skill_mastery
@@ -142,7 +142,9 @@ class Session:
 
         ``topics`` — срез банка под выбранный экзамен; ``None`` — весь банк.
         """
-        self.profile = Profile.from_dict(payload, today=today)
+        # `today` здесь обязателен: онбординг — это ввод, и прошлую дату экзамена
+        # надо отклонить. При чтении из хранилища дата экзамена не проверяется.
+        self.profile = Profile.from_dict(payload, today=today or date.today())
         self.exam = str(payload.get("exam") or self.exam or "")
         self.diagnostic_done = False
         self.attempts = []
@@ -431,16 +433,31 @@ class Session:
             ],
         }
 
-    def start_mock(self, paper_id: str) -> dict:
+    def start_mock(self, paper_id: str, mode: str | None = None) -> dict:
         """The paper plus the student's history on it — the mock run screen."""
         paper = mocks.find(self.bank, paper_id)
         if paper is None:
             raise ValueError(f"Unknown mock test: {paper_id}")
+        draft = self.mock_draft_payload(paper.id, include_answers=True)
+        # Начатый экзамен возобновляется экзаменом: режим берётся из черновика,
+        # если запрос его не назвал. Иначе перезагрузка страницы тихо снимала бы
+        # запрет возврата — ровно тот обход, который правило и закрывает.
+        requested = mode if mode not in (None, "") else (draft or {}).get("mode")
+        mode = mockrun.normalise_mode(requested)
         return {
             **mocks.start(self.bank, paper),
             "attempts": len([item for item in self.mock_attempts if item.get("paperId") == paper.id]),
             "bestScore": mocks.best_score(self.mock_attempts, paper.id),
-            "draft": self.mock_draft_payload(paper.id, include_answers=True),
+            "draft": draft,
+            # Правила прогона уезжают на клиент вместе с бумагой: страница не
+            # должна угадывать, можно ли вернуться назад и сколько паузы осталось.
+            "run": mockrun.rules(
+                paper,
+                mode,
+                cursor=int((draft or {}).get("cursor") or 0) if draft else 0,
+                pauses_used=int((draft or {}).get("pausesUsed") or 0) if draft else 0,
+                pause_seconds=int((draft or {}).get("pauseSeconds") or 0) if draft else 0,
+            ),
         }
 
     def mock_draft_payload(
@@ -484,6 +501,9 @@ class Session:
             "startedAt": started,
             "updatedAt": draft.get("updatedAt"),
             "expired": used >= paper.seconds,
+            "mode": str(draft.get("mode") or mockrun.MODE_PRACTICE),
+            "pausesUsed": int(draft.get("pausesUsed") or 0),
+            "pauseSeconds": int(draft.get("pauseSeconds") or 0),
         }
         if include_answers:
             payload["answers"] = [dict(item) for item in answers]
@@ -496,11 +516,21 @@ class Session:
         elapsed: float = 0.0,
         cursor: int = 0,
         at: float | None = None,
+        mode: str = mockrun.MODE_PRACTICE,
+        pauses_used: int = 0,
+        pause_seconds: int = 0,
     ) -> dict:
-        """Store an interrupted mock (PRD §30: recovery, not data loss)."""
+        """Store an interrupted mock (PRD §30: recovery, not data loss).
+
+        В экзаменском режиме автосохранение проходит те же правила, что и экран:
+        пройденный вопрос не меняется, курсор не откатывается, пауза одна и
+        короткая. Проверка здесь, а не только в браузере: правило, которое живёт
+        только на клиенте, — это пожелание.
+        """
         paper = mocks.find(self.bank, paper_id)
         if paper is None:
             raise ValueError(f"Unknown mock test: {paper_id}")
+        mode = mockrun.normalise_mode(mode)
         valid_ids = set(paper.question_ids)
         stored: list[dict] = []
         for raw in answers:
@@ -516,6 +546,13 @@ class Session:
             )
         existing = self.mock_draft or {}
         same_paper = existing.get("paperId") == paper.id
+        previous_cursor = int(existing.get("cursor") or 0) if same_paper else 0
+        # Скобки обязательны: без них `or` съедает тернарник и в проверку
+        # попадают ответы чужой бумаги.
+        previous_answers = (existing.get("answers") or []) if same_paper else []
+        mockrun.check_save(mode, paper.question_ids, previous_answers, stored, cursor, previous_cursor)
+        if mode == mockrun.MODE_EXAM:
+            mockrun.check_pause(pauses_used, pause_seconds, paper.seconds)
         now = at or time.time()
         self.mock_draft = {
             "paperId": paper.id,
@@ -524,6 +561,11 @@ class Session:
             "cursor": max(0, int(cursor)),
             "answers": stored,
             "updatedAt": now,
+            # Режим запоминается вместе с черновиком: возобновлённый экзамен не
+            # должен молча превратиться в учебную практику.
+            "mode": mode,
+            "pausesUsed": max(0, int(pauses_used)),
+            "pauseSeconds": max(0, int(pause_seconds)),
         }
         self._touch()
         return self.mock_draft_payload(at=now) or {}
@@ -603,8 +645,13 @@ class Session:
         payload = result.public()
         payload["attemptId"] = record["id"]
         payload["submittedAt"] = at
+        answered = sum(1 for answer in graded if answer.chosen is not None)
         return {
             "result": payload,
+            # Частичный балл помечается явно: сдача половины вопросов даёт
+            # прогноз, а не измерение — остаток записан ошибками, и честнее
+            # сказать это сразу, чем показывать «настоящий» балл.
+            "partial": mockrun.partial(answered, len(graded), elapsed, paper.seconds),
             "mastery": self.mastery().public(),
             # Пробный доступен всем (ТЗ §4): без онбординга результата хватает,
             # а «что дальше» появится после диагностики. Раньше гостю здесь
@@ -834,14 +881,17 @@ class Session:
         )
         profile = raw.get("profile")
         if profile:
+            # Без `today`: это чтение состояния, а не проверка ввода. Дата экзамена
+            # в прошлом — норма у всех, кто уже сдал, и проверять её здесь значит
+            # отдавать 500 на их же сохранённую сессию.
             session.profile = Profile.from_dict(
                 {
                     "subject": profile.get("subject"),
                     "examDate": profile.get("examDate"),
                     "targetScore": profile.get("targetScore"),
                     "dailyMinutes": profile.get("dailyMinutes"),
-                },
-                today=today,
+                    "createdAt": profile.get("createdAt"),
+                }
             )
         session.attempts = [Attempt.from_dict(item) for item in raw.get("attempts") or []]
         session.diagnostic_attempts = [Attempt.from_dict(item) for item in raw.get("diagnosticAttempts") or []]

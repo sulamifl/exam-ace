@@ -46,7 +46,7 @@ def test_a_configured_id_reaches_the_page(client, monkeypatch):
     monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
     page = client.get("/").text
     assert f"googletagmanager.com/gtag/js?id={STREAM_ID}" in page
-    assert f"gtag('config', '{STREAM_ID}')" in page
+    assert f"gtag('config', '{STREAM_ID}', {{ send_page_view: false }})" in page
 
 
 def test_hash_routes_are_reported_as_page_views(client, monkeypatch):
@@ -55,6 +55,25 @@ def test_hash_routes_are_reported_as_page_views(client, monkeypatch):
     page = client.get("/").text
     assert "addEventListener('hashchange'" in page
     assert "page_path: window.location.pathname + window.location.hash" in page
+
+
+def test_every_screen_reports_itself_so_depth_is_visible(client, monkeypatch):
+    """Navigation is `show*()` calls, not hash changes: the bridge is the only
+    thing that reports a screen, so it must be pinned by a test."""
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "Object.defineProperty(state, 'currentView'" in page
+    assert "gtagEvent('screen_view'" in page
+    assert "funnel_step: step" in page
+    assert "page_path: `/#${view}`" in page
+
+
+def test_the_mock_funnel_marks_start_answer_and_finish(client, monkeypatch):
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "gtagEvent('mock_start'" in page
+    assert "gtagEvent('question_answered'" in page
+    assert "gtagEvent('mock_completed'" in page
 
 
 def test_the_language_of_the_student_is_reported(client, monkeypatch):

@@ -72,7 +72,12 @@ def test_content_bank_indexes_the_real_bank(bank):
     assert len(bank.questions) >= 200
     assert len(bank.lessons) == 71
     assert len(bank.diagnostic_questions()) == 48
-    assert len(bank.mocks) == 3
+    # Бумаг становится больше по мере набора пула (мок №4, §18); проверяем не
+    # число, а то, что проиндексирован каждый файл и нумерация бумаг не рвётся
+    # (`bank.mocks` ключуется именем файла, поэтому смотрим `id` внутри).
+    assert len(bank.mocks) >= 4
+    ids = sorted(str(paper["id"]) for paper in bank.mocks.values())
+    assert ids == [f"mock-{n}" for n in range(1, len(ids) + 1)]
     assert bank.high_value_skills()
     for skill in bank.skills():
         assert bank.lesson_for_skill(skill) is not None, f"no micro-lesson for {skill}"
@@ -245,7 +250,10 @@ def test_bank_carries_per_option_rationales(bank):
     authored = [q for q in bank.questions.values() if q.option_rationales]
     assert authored, "no question carries per-option rationales"
     for question in authored:
-        assert set(question.option_rationales) <= set(question.options) - {question.correct_answer}
+        # Ключ разбора обязан быть одним из вариантов. Разбор верного варианта
+        # тоже допустим: батч фабрики объясняет и правильный выбор, а не только
+        # ловушки — это то, что студент читает после ответа.
+        assert set(question.option_rationales) <= set(question.options)
         assert all(reason.strip() for reason in question.option_rationales.values())
 
 
@@ -528,3 +536,38 @@ def test_session_round_trip_through_the_store(bank, tmp_path):
     assert restored.plan is not None and restored.plan.total_minutes == 30
     assert restored.state(today=TODAY)["stage"] == "studying"
     assert store.get_or_create("missing-session").profile is None
+
+
+def test_a_session_survives_its_exam_date(bank, tmp_path):
+    """Живой прогон: сохранённая сессия падала на чтении после даты экзамена.
+
+    `Profile.from_dict` заново проверял дату экзамена против «сегодня», то есть
+    каждый, кто уже сдал, получал исключение вместо своей сессии — и весь прогон
+    напоминаний падал на первом таком аккаунте. Дата экзамена в прошлом — это
+    состояние, а не порча данных: проверять её можно только на вводе.
+    """
+    store = SessionStore(bank, tmp_path)
+    session = store.create()
+    session.onboard(
+        {
+            "subject": "mathematics",
+            "examDate": (TODAY + timedelta(days=10)).isoformat(),
+            "targetScore": 80,
+            "dailyMinutes": 30,
+        },
+        today=TODAY,
+    )
+    store.save(session)
+
+    after_exam = TODAY + timedelta(days=40)
+    restored = store.load(session.id, today=after_exam)
+    assert restored is not None
+    assert restored.profile is not None
+    assert restored.profile.exam_date == TODAY + timedelta(days=10)
+    assert restored.profile.days_left(after_exam) == 0
+    # Ввод по-прежнему проверяется: прошлую дату в онбординге не примут.
+    with pytest.raises(ValueError, match="in the past"):
+        Profile.from_dict(
+            {"examDate": TODAY.isoformat(), "targetScore": 80, "dailyMinutes": 30},
+            today=after_exam,
+        )

@@ -67,7 +67,10 @@ def snippet(stream_id: str | None = None) -> str:
   window.dataLayer = window.dataLayer || [];
   function gtag() {{ dataLayer.push(arguments); }}
   gtag('js', new Date());
-  gtag('config', '{stream_id}');
+  // The automatic page_view is off: the UI reports every screen itself (see the
+  // analytics bridge in web/index.html), so counting one here as well would
+  // double the first screen and flatten the depth the screenshots are about.
+  gtag('config', '{stream_id}', {{ send_page_view: false }});
   // Screens are hash routes: the document never reloads, so the visit has to be
   // reported by hand or the dashboard only ever sees the landing screen.
   window.addEventListener('hashchange', () => {{

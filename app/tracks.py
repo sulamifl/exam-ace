@@ -267,18 +267,30 @@ def track_for_exam(exam: Any) -> Optional[str]:
 
 
 def country_codes(track: Any) -> tuple:
-    """Коды стран трека — то, чем каталог вузов сужается до направления."""
-    return tuple(_TRACK_DATA[resolve(track)]["countries"])
+    """Коды стран трека — то, чем каталог вузов сужается до направления.
+
+    Реестр стран (26) шире списка экзаменов трека: вуз из Германии, Кореи или
+    Турции идёт западным путём, но в `countries` трека его не было — и такая
+    программа пропадала из выдачи, хотя подать в неё можно. Поэтому у западного
+    трека берём весь реестр, кроме страны китайского пути.
+    """
+    code = resolve(track)
+    from . import countries
+
+    declared = tuple(_TRACK_DATA[code]["countries"])
+    if code == TRACK_CHINA:
+        return declared
+    china = set(_TRACK_DATA[TRACK_CHINA]["countries"])
+    return tuple(item for item in countries.COUNTRY_CODES if item not in china)
 
 
 def countries_of(track: Any, *, lang: str = "ru") -> List[Dict[str, str]]:
     """Страны трека с названиями из реестра `app/countries.py`."""
     from . import countries
 
-    code = resolve(track)
     return [
         {"code": item, "name": countries.country_name(item, lang=lang)}
-        for item in _TRACK_DATA[code]["countries"]
+        for item in country_codes(track)
     ]
 
 

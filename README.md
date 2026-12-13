@@ -29,6 +29,39 @@ each with a sentence saying what to do next; the diagnostic test, practice and e
 mock test stay open to guests. The gate is never a dead end and never a paywall: a
 gated page points back into the loop.
 
+## AI application — the flagship module
+
+Admission is the step a student cannot rehearse alone: which universities are realistic,
+which documents are missing, what an online form actually asks. That is what the
+`AI-подача` module answers, and it is the product's headline offer — the first card on
+the University admission screen and the leading call to action on the landing page.
+
+Two halves, one promise:
+
+- **counsellor** ([`app/issut/counselor.py`](app/issut/counselor.py)) reads the profile,
+  the programme and the current application and says where the student realistically
+  stands, in which order to apply (safe → balanced → ambitious) and what is missing
+  before the form is opened. It talks to any OpenAI-compatible provider; with no key it
+  answers from the same deterministic plan and labels itself `source="rules"`
+- **agent** ([`app/issut/`](app/issut/perception.py): perception → strategy → executor →
+  guardrails) reads the live page, fills fields by their meaning, uploads the documents
+  it has, and **stops before the submit button** — sending needs a one-time token that a
+  human confirms
+
+The model writes text only: it never supplies a field value, never picks a document and
+never clicks anything, so an invented sentence cannot become a wrong application. A
+provider timeout degrades to the rule-based answer instead of an error screen.
+
+```bash
+export ISSUT_LLM_API_KEY=...                     # any OpenAI-compatible key; unset = rules mode
+export ISSUT_LLM_BASE_URL=https://api.deepseek.com/v1
+export ISSUT_LLM_MODEL=deepseek-chat
+export ISSUT_LLM_TIMEOUT=30
+```
+
+API: `GET /api/admissions/counselor`, `POST /api/admissions/advice`,
+`POST /api/admissions/applications/{id}/advice`, plus the agent's `.../plan|run|status|confirm`.
+
 ## Documentation
 
 - `PRD.md` — product requirements and MVP specification
@@ -214,15 +247,20 @@ fail — but the failure is now visible in the host logs instead of silent. For 
 HTTPS transport the provider's own reason is surfaced too: an `HTTP 403` from
 Resend/Brevo is reported together with the response body (see the checklist).
 
-The app does **not** read a `.env` file — there is no `python-dotenv`; it reads
-real OS environment variables. [`.env.example`](.env.example) is a template you
-can copy to `.env`, fill in and `source` before starting:
+The app reads a local `.env` on import (`python-dotenv` in
+[`requirements.txt`](requirements.txt)) and falls back to real OS environment
+variables — on a cloud host (Render/Docker) there is simply no `.env`, so the
+variables from the dashboard are used. A missing `python-dotenv` or an `.env`
+without any transport prints a warning on stderr instead of silently staying in
+the sandbox. [`.env.example`](.env.example) is the template:
 
 ```bash
 cp .env.example .env          # then edit .env
-set -a && . ./.env && set +a  # export the values into the shell
-python3 -m app.server
+python3 -m app.server         # .env is picked up automatically
 ```
+
+Without a read `.env` the app still starts, but `GET /api/health` reports
+`"mail": "sandbox"` and nothing leaves the process.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -271,6 +309,51 @@ If nobody receives the code, check in order:
    Resend and set `SMTP_FROM` to an address on it. With Brevo, confirm the
    account is activated and the sender is verified. The mailer logs the
    provider's JSON message together with the 403.
+
+## Reminder letters (schedule)
+
+Missed-day reminders (PRD §28, §30) go out on their own schedule. The rules are
+pure and live in [`csca_engine/reminders.py`](csca_engine/reminders.py) (ladder of
+1 / 3 / 7 silent days, nothing two letters in one day, nothing past 14 days); the
+CLI that actually reads accounts, sessions and the ledger is
+[`tools/send_reminders.py`](tools/send_reminders.py):
+
+```bash
+python3 tools/send_reminders.py            # dry run: says why each letter exists
+python3 tools/send_reminders.py --send     # deliver what is due today
+python3 tools/send_reminders.py --show-opt-out   # who asked to be left alone
+```
+
+Two guards matter for who *receives* a letter:
+
+- **only a confirmed address** — an account whose `email_verified` is false is
+ skipped in `review()`;
+- **only a live address** — `is_live_address()` drops documentation and test
+ domains (`example.com`, `.test`, `invalid`, `localhost`, …), because those are
+ never real inboxes. `--allow-example` keeps them for a rehearsal.
+
+The schedule runs **inside the web process** ([`app/reminders_runner.py`](app/reminders_runner.py),
+started by the FastAPI lifespan): the daily batch depends on `data/`, and on
+Render the persistent disk is mounted only on the web service — a separate cron
+service would see an empty directory and send nothing. The runner wakes every
+15 minutes and posts once a day, after `REMINDERS_HOUR`:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `REMINDERS_HOUR` | `9` | Local hour (0–23) after which the daily batch may run |
+| `REMINDERS_ENABLED` | `1` | `0`/`false`/`off`/`no` switches the schedule off |
+
+`GET /api/reminders` answers `{"enabled", "hour", "lastRunDay", "lastReport"}` so
+a deploy can be checked without reading logs. Re-running is safe: the ledger
+(`data/reminders.json`) records a date, so a restart mid-day never sends twice.
+
+On a host without a long-lived process, `tools/reminders_cron.sh` does the same
+from cron (it loads `.env` first, otherwise the transporter would fall back to
+sandbox):
+
+```cron
+0 9 * * * cd /srv/exam-ace && ./tools/reminders_cron.sh >> factory/work/reminders.log 2>&1
+```
 
 ## Deployment
 

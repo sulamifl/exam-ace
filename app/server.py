@@ -18,6 +18,8 @@ import argparse
 import json
 import logging
 import os
+import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -26,10 +28,19 @@ from pydantic import BaseModel, ConfigDict, Field
 
 try:
     from dotenv import load_dotenv
-
+except ImportError:  # без пакета .env не читается, и почта молча уходит в sandbox
+    load_dotenv = None
+    print(
+        "python-dotenv is not installed: .env was not loaded, mail stays in the sandbox",
+        file=sys.stderr,
+    )
+else:
     load_dotenv()
-except Exception:
-    pass
+    if not any(os.getenv(name) for name in ("SMTP_HOST", "GMAIL_WEBHOOK_URL", "RESEND_API_KEY", "BREVO_API_KEY", "MAILJET_API_KEY")):
+        print(
+            ".env was loaded but no mail transport is configured: mail stays in the sandbox",
+            file=sys.stderr,
+        )
 
 from . import (
     admissions,
@@ -43,12 +54,16 @@ from . import (
     outbox,
     progress_router,
     pronunciation_router,
+    reminders_runner,
+    sprint_router,
     tracks,
+    tutor_router,
     universities,
 )
 from .accounts import AccountError, UserStore
 from .handoffs import HandoffLog
 from csca_engine import mocks as mock_engine
+from csca_engine.mockrun import RunError
 from csca_engine.content import ContentBank, exam_share, exam_share_percent
 from .gtag import snippet as analytics_tag
 from .gtag import with_analytics
@@ -74,7 +89,24 @@ SESSION_NOTE_HEADER = "X-Session-Note"
 
 log = logging.getLogger("app.server")
 
-app = FastAPI(title="CSCA Prep", version="0.1.0", description="Personalised CSCA preparation")
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    """Поднять расписание напоминаний вместе с сервером и погасить его на выходе.
+
+    Внутри процесса, а не отдельным cron-сервисом: аккаунты и сессии лежат на
+    диске ``/app/data``, который смонтирован только в этот сервис.
+    """
+    reminders_runner.start()
+    yield
+
+
+app = FastAPI(
+    title="CSCA Prep",
+    version="0.1.0",
+    description="Personalised CSCA preparation",
+    lifespan=_lifespan,
+)
 bank = ContentBank.load()
 store = SessionStore(bank)
 # Западный банк читается по требованию и один раз: он нужен только тем, кто
@@ -160,6 +192,11 @@ class MockDraft(BaseModel):
     elapsed: float = 0.0
     cursor: int = 0
     secondsLeft: float | None = None
+    # Режим прогона: `practice` (по умолчанию, как было) или `exam`. В экзамене
+    # пройденный вопрос уже не переоткрыть, а пауза одна и не длиннее 5 минут.
+    mode: str = "practice"
+    pausesUsed: int = 0
+    pauseSeconds: float = 0.0
 
 
 class DiscardDraft(BaseModel):
@@ -492,6 +529,17 @@ def health() -> dict:
     }
 
 
+@app.get("/api/reminders")
+def reminders_status() -> dict:
+    """Расписание напоминаний: включено ли и что отправил последний прогон.
+
+    Рассылка живёт в этом же процессе (диск с аккаунтами смонтирован только
+    сюда), поэтому ответ «а cron вообще был» должен приходить от сервиса, а не
+    от чужого лога.
+    """
+    return reminders_runner.status()
+
+
 # ------------------------------------- OpenMAIC: урок из контент-пака
 #
 # The mistake loop explains one question. "Teach the whole topic" is a lesson
@@ -519,18 +567,56 @@ app.include_router(grill_router.create_router())
 # ничего не отправляет, — и тогда согласие человека вернёт 409, а не ложное
 # «отправлено».
 def _issut_live_driver(url: str) -> object:
-    """Открыть настоящий браузер и вернуть драйвер ISSUT для этого адреса."""
-    from .issut.executor import PlaywrightDriver
+    """Открыть настоящий браузер и вернуть драйвер ISSUT для этого адреса.
 
+    Сначала Playwright: он умеет больше всего. Если пакета нет (он тянет ~100 МБ
+    и на машине студента может не встать), берём системный Chrome напрямую по
+    DevTools-протоколу — заполнять поля и нажимать кнопки он умеет так же.
+    """
     headless = str(os.getenv("ISSUT_HEADLESS", "1")).strip().lower() not in ("0", "false", "no")
-    # Встроенный chromium Playwright не ставится на часть сборок macOS, поэтому
-    # браузер можно взять из системы: ISSUT_BROWSER_CHANNEL=chrome.
-    channel = str(os.getenv("ISSUT_BROWSER_CHANNEL", "")).strip()
-    return PlaywrightDriver(headless=headless, channel=channel).open(url)
+    try:
+        from .issut.executor import PlaywrightDriver  # noqa: PLC0415 - ленивый
+    except Exception:  # noqa: BLE001 - пакета может не быть вовсе
+        PlaywrightDriver = None  # type: ignore[assignment]
+    if PlaywrightDriver is not None:
+        # Встроенный chromium Playwright не ставится на часть сборок macOS,
+        # поэтому браузер можно взять из системы: ISSUT_BROWSER_CHANNEL=chrome.
+        channel = str(os.getenv("ISSUT_BROWSER_CHANNEL", "")).strip()
+        driver = None
+        try:
+            driver = PlaywrightDriver(headless=headless, channel=channel).open(url)
+            return driver
+        except Exception:  # noqa: BLE001 - пакета нет или браузер не поставился
+            # Класс импортируется всегда (импорт ленивый внутри), поэтому «пакет
+            # есть» — не повод считать, что он работает: падение здесь означает,
+            # что живой прогон надо продолжать системным Chrome, а не отдавать 409.
+            if driver is not None:
+                try:
+                    driver.close()
+                except Exception:  # noqa: BLE001 - закрытие не должно мешать
+                    pass
+    from .issut.cdp import ChromeDriver  # noqa: PLC0415 - ленивый
+
+    try:
+        return ChromeDriver(headless=headless).open(url)
+    except Exception as error:  # noqa: BLE001 - оба драйвера не поднялись
+        raise RuntimeError(f"ни Playwright, ни Chrome не открылись: {error}") from error
 
 
 def _issut_live_enabled() -> bool:
-    return str(os.getenv("ISSUT_LIVE_BROWSER", "")).strip().lower() in ("1", "true", "yes", "on")
+    """Живой браузер включён, если он есть; выключается явным `ISSUT_LIVE_BROWSER=0`."""
+    flag = str(os.getenv("ISSUT_LIVE_BROWSER", "auto")).strip().lower()
+    if flag in ("0", "false", "no", "off"):
+        return False
+    if flag in ("1", "true", "yes", "on"):
+        return True
+    from .issut import cdp  # noqa: PLC0415 - ленивый
+
+    try:
+        import playwright  # noqa: F401,PLC0415 - проверка наличия пакета
+    except ImportError:
+        return cdp.available()
+    return True
 
 
 def admissions_viewer(session: Session = Depends(get_session)) -> str:
@@ -583,12 +669,14 @@ try:
 except Exception as error:  # noqa: BLE001 - приём не должен валить старт сервера
     logging.getLogger("eduos.server").warning("Кампания приёма не открылась: %s", error)
 
+_issut_live = _issut_live_enabled()
 app.include_router(
     admissions_router.create_router(
         admissions_store,
-        driver_factory=_issut_live_driver if _issut_live_enabled() else None,
+        driver_factory=_issut_live_driver if _issut_live else None,
         catalog=admissions_catalog,
         viewer_of=admissions_viewer,
+        live_browser=_issut_live,
     )
 )
 
@@ -596,6 +684,14 @@ app.include_router(
 # Проверка ответов и таблицы перевода живут в `exampacks`, поэтому один и тот
 # же набор даёт один и тот же балл без обращения к модели.
 app.include_router(exams_router.create_router())
+
+# Спринт — единственная дверь без cookie-сессии и без плана: 12 вопросов из
+# того же банка, прогон выводится из seed, поэтому сервер ничего не помнит.
+app.include_router(sprint_router.create_router(bank))
+
+# Разбор ошибки диалогом. Модель — необязательная деталь: без ключа разбор
+# идёт по сценарию из авторского решения, а `source` в ответе это называет.
+app.include_router(tutor_router.create_router(bank, tutor_router.default_ask()))
 
 # Два направления подготовки: Китай (CSCA/HSK) и Запад (IELTS/TOEFL/SAT).
 # Трек — не раздел меню, а набор экзаменов, практики и приёмки; числа в ответе
@@ -1118,9 +1214,16 @@ def mock_review(attempt_id: str, session: Session = Depends(get_session)) -> dic
 
 
 @app.get("/api/mocks/{paper_id}")
-def mock_paper(paper_id: str, session: Session = Depends(get_session)) -> dict:
+def mock_paper(paper_id: str, mode: str | None = None, session: Session = Depends(get_session)) -> dict:
+    """Начать пробник. `?mode=exam` включает правила экзамена (см. `mockrun`).
+
+    Без параметра режим берётся из незакрытого черновика: начатый экзамен
+    нельзя «перезагрузить» в учебный, просто убрав query-строку.
+    """
     try:
-        return session.start_mock(paper_id)
+        return session.start_mock(paper_id, mode=mode)
+    except RunError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
 
@@ -1142,7 +1245,15 @@ def save_mock_draft(paper_id: str, payload: MockDraft, session: Session = Depend
             [answer.model_dump() for answer in payload.answers],
             payload.elapsed,
             payload.cursor,
+            mode=payload.mode,
+            pauses_used=payload.pausesUsed,
+            pause_seconds=payload.pauseSeconds,
         )
+    except RunError as error:
+        # 409, а не 400: запрос синтаксически верный, он просто пришёл после
+        # того, как часть экзамена уже закрылась. Страница по этому коду
+        # перечитывает прогон, а не показывает «ошибка ввода».
+        raise HTTPException(status_code=409, detail=str(error)) from error
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     _save(session)
@@ -1212,14 +1323,20 @@ def main() -> None:  # pragma: no cover - CLI entry point
 
     import uvicorn
 
-    if mailer.smtp_configured():
-        log.info("Outbound email mode: SMTP (real messages will be delivered).")
-    else:
+    if not logging.getLogger().handlers:  # без этого log.info/log.warning уходят в никуда
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+
+    # ``smtp_configured()`` used to decide this line, so a working HTTPS transport
+    # (webhook/Brevo/Resend/Mailjet) still logged "sandbox" and looked broken.
+    transport = mailer.active_transport()
+    if transport == "sandbox":
         log.warning(
-            "Outbound email mode: sandbox — SMTP_HOST is not set, so confirmation "
+            "Outbound email mode: sandbox — no transport is configured, so confirmation "
             "emails are NOT sent for real (the code is shown on screen instead). "
-            "Set SMTP_HOST/SMTP_USER/SMTP_PASSWORD to deliver mail."
+            "Set GMAIL_WEBHOOK_URL, BREVO_API_KEY, RESEND_API_KEY or SMTP_HOST to deliver mail."
         )
+    else:
+        log.info("Outbound email mode: %s (real messages will be delivered).", transport)
 
     uvicorn.run("app.server:app", host=args.host, port=args.port, reload=args.reload)
 

@@ -1317,6 +1317,63 @@ const state = {
   roadmapExpanded: false,
 };
 
+/* ------------------------------------------------------- analytics bridge
+   Экраны переключаются вызовом show*(), а не сменой hash, поэтому GA4 видел
+   одну страницу "/" за весь визит: ни воронки, ни глубины. Единственная точка,
+   через которую проходит любая смена экрана, — это state.currentView, поэтому
+   её перехватывает сеттер ниже: и текущие 26 присваиваний, и все будущие
+   автоматически дают page_view со screen. Пока поток не настроен и тега нет,
+   обе функции — no-op, и ошибка аналитики никогда не ломает интерфейс. */
+function gtagEvent(name, params) {
+  try {
+    // Тег объявляет window.gtag в <head>; пока его нет, вызов пропускается.
+    const sender = window['gtag'];
+    if (typeof sender === 'function') sender('event', name, params || {});
+  } catch (error) {
+    /* аналитика не имеет права ломать интерфейс */
+  }
+}
+
+// Номер шага воронки: где человек находится между визитом и возвращением.
+// Неизвестный экран получает 0, а не выпадает из отчёта.
+const FUNNEL_STEPS = {
+  landing: 1,
+  onboarding: 2, auth: 2, topics: 2, mocks: 2, diagnostic: 2, planGate: 2,
+  practiceQuestion: 3, drillQuestion: 3, mockQuestion: 3, topicSetup: 3,
+  results: 4, mockResult: 4, correct: 4, feedback: 4, twinResult: 4, drillSummary: 4,
+  home: 5, progress: 5, roadmap: 5, lessons: 5, lesson: 5, account: 5,
+};
+const FUNNEL_NAMES = [0, 'landing', 'explore', 'answer', 'finish', 'return'];
+
+let currentView = 'landing';
+let currentViewReported = false;
+
+function trackView(view) {
+  currentViewReported = true;
+  const step = FUNNEL_STEPS[view] || 0;
+  // page_view с реальным экраном — это глубина: GA4 раскладывает визит по
+  // screen, а не схлопывает его в единственный "/".
+  gtagEvent('page_view', { page_path: `/#${view}`, page_title: view, screen: view });
+  gtagEvent('screen_view', {
+    screen: view,
+    funnel_step: step,
+    funnel_name: FUNNEL_NAMES[step] || 'other',
+  });
+}
+
+Object.defineProperty(state, 'currentView', {
+  configurable: true,
+  enumerable: true,
+  get() { return currentView; },
+  set(view) {
+    // Повторный показ того же экрана (перерисовка, возврат по «назад») не
+    // должен раздувать глубину: считаем только смену экрана.
+    if (view === currentView && currentViewReported) return;
+    currentView = view;
+    trackView(view);
+  },
+});
+
 /* ------------------------------------------------------------- i18n system */
 
 let RU_DATA = null;
@@ -2592,6 +2649,7 @@ async function showLanding() {
         <a class="nav-link" onclick="document.getElementById('sec-diagnostic').scrollIntoView({behavior:'smooth'})">${isRu ? 'Диагностика' : 'Diagnostic'}</a>
         <a class="nav-link" onclick="showMocks()">${isRu ? 'Пробные тесты' : 'Mock Tests'}</a>
         <a class="nav-link" onclick="document.getElementById('sec-how').scrollIntoView({behavior:'smooth'})">${isRu ? 'Как это работает' : 'How It Works'}</a>
+        <a class="nav-link" onclick="showAdmissions()" style="color:var(--accent); font-weight:700;">🤖 ${isRu ? 'AI-подача в вузы' : 'AI application'}</a>
         <a class="nav-link" onclick="document.getElementById('sec-mistakes').scrollIntoView({behavior:'smooth'})">${isRu ? 'Ошибки' : 'Methodology'}</a>
       </div>
       <div class="nav-actions">
@@ -2616,9 +2674,11 @@ async function showLanding() {
     <!-- 4.1 HERO SECTION WITH BALANCED 2-COLUMN WIDE LAYOUT -->
     <div class="landing-hero-grid">
       <div class="landing-hero-left">
-        <div class="landing-hero-badge">${isRu ? '⚡ Два направления: Китай и Запад' : '⚡ Two tracks: China and the West'}</div>
-        <h1>${isRu ? 'Готовьтесь к своему экзамену: CSCA и HSK или IELTS, TOEFL и SAT.' : 'Prepare for your exam: CSCA and HSK, or IELTS, TOEFL, and SAT.'}</h1>
-        <p>${isRu ? 'Один план, одна практика и один каталог вузов — для китайского и западного направления. Ошибка разбирается одинаково подробно в обоих.' : 'One plan, one practice loop and one university catalogue for both the China track and the West track. A mistake is explained the same way in either.'}</p>
+        <div class="landing-hero-badge">🤖 ${isRu ? 'AI-подача в вузы: советник, план и заполнение анкеты' : 'AI application: counsellor, plan, and a filled-in form'}</div>
+        <h1>${isRu ? 'Экзамен сдан — документы в вуз подаёт ИИ-агент.' : 'You pass the exam; our AI agent handles the application.'}</h1>
+        <p>${isRu
+          ? 'Один план, одна практика и один каталог вузов — для Китая и Запада. ИИ-советник говорит, куда реально подаваться и каких документов не хватает, а агент ISSUT заполняет анкету вуза по смыслу полей и останавливается перед кнопкой «Отправить»: отправку подтверждает человек.'
+          : 'One plan, one practice loop and one university catalogue for both the China track and the West track. The AI counsellor says where you realistically stand and which documents are missing, and the ISSUT agent fills the university form by field meaning, stopping before “Submit” so a human confirms the sending.'}</p>
         
         <div class="landing-hero-ctas">
           <button class="dash-cta-btn" onclick="startFreePracticeLanding(firstTopicOfTrack('Sets and Inequalities'))">
@@ -2627,11 +2687,22 @@ async function showLanding() {
           <button class="ghost" style="border: 1px solid var(--line-light); text-align:center; font-weight:600; justify-content:center;" onclick="startFreeDiagnosticLanding()">
             ${isRu ? 'Пройти бесплатную диагностику' : 'Take free diagnostic test'}
           </button>
+          <!-- Спринт: третий вход, но с другим обещанием — 90 секунд на время,
+               без сессии и без диагностики. Тот же банк вопросов. -->
+          <a class="ghost" href="/api/sprint/page" target="_blank" rel="noopener"
+             style="border: 1px solid var(--line-light); text-align:center; font-weight:600; padding:10px 14px; border-radius:10px; color:inherit; text-decoration:none; display:inline-flex; align-items:center; justify-content:center;"
+             title="${isRu ? 'Спринт: 12 вопросов за 90 секунд. Балл ЦТ не считается.' : 'Sprint: 12 questions in 90 seconds. No band score claimed.'}">
+            ${isRu ? '⚡ Спринт: 90 секунд' : '⚡ 90-second sprint'}
+          </a>
+          <button class="dash-cta-btn" style="background:linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);" onclick="showAdmissions()">
+            🤖 ${isRu ? 'AI-подача в вузы →' : 'AI university application →'}
+          </button>
         </div>
 
         <div class="landing-hero-trust">
           <span>${isRu ? '✓ 100% бесплатно' : '✓ 100% free'}</span>
           <span>${isRu ? '✓ Без регистрации' : '✓ Instant guest access'}</span>
+          <span style="color:#A5B4FC; font-weight:700;">${isRu ? '✓ ИИ заполняет анкету сам' : '✓ The AI fills the form for you'}</span>
           <span>${isRu
             ? (trackKey() === 'west' ? '✓ IELTS, TOEFL iBT и Digital SAT' : '✓ Все 4 модуля экзамена')
             : (trackKey() === 'west' ? '✓ IELTS, TOEFL iBT and Digital SAT' : '✓ Full syllabus coverage')}</span>
@@ -4389,6 +4460,15 @@ async function submitAnswer(question) {
     body: JSON.stringify({ questionId: question.id, chosen: state.currentChoice ?? null, elapsed }),
   });
   recordSessionAnswer(question, outcome);
+  // Ядро воронки: без этого события видно только «зашёл и ушёл», а не то,
+  // доходит ли человек до ответа и насколько успешно.
+  gtagEvent('question_answered', {
+    mode: state.mode || 'practice',
+    question_id: question.id,
+    topic: (question.topic || 'unknown'),
+    correct: Boolean(outcome.correct),
+    elapsed_seconds: elapsed,
+  });
   if (outcome.twinResult) return showTwinResult(outcome);
   if (outcome.correct) return showCorrect(outcome, question);
   showFeedback(outcome, question);
@@ -4498,7 +4578,117 @@ function showFeedback(outcome, question) {
   const buttons = [];
   if (outcome.microLesson) buttons.push({ label: isRu ? 'Изучить микроурок →' : 'Open micro-lesson →', variant: 'primary', onClick: () => showLesson(outcome, question) });
   else buttons.push({ label: nextStepLabel(), variant: 'primary', onClick: nextPracticeStep });
+  // Разбор уже собран правилами; тьютор не пересчитывает его, а обсуждает.
+  buttons.push({ label: isRu ? '💬 Разобрать с тьютором' : '💬 Walk it through with a tutor', variant: 'secondary', onClick: () => startTutor(outcome, question) });
   setActions(buttons);
+}
+
+/* --------------------------------------------------------------- tutor */
+
+/* Три хода и итог: вопрос обратно → подсказка → метод. Ход считает сервер по
+   числу наших реплик, поэтому «перепрыгнуть» к ответу нельзя, сколько бы ни
+   просили. Если ключа модели нет, приходит сценарий из авторского решения, и
+   это видно в подписи — обещать живой разговор, которого не было, нельзя. */
+async function startTutor(outcome, question) {
+  const pattern = (outcome.feedback && outcome.feedback.likelyMistakePattern) || {};
+  state.currentView = 'tutor';
+  state.tutor = {
+    questionId: question.id,
+    chosen: outcome.chosen,
+    elapsed: outcome.elapsed || 0,
+    mistakeType: pattern.type || null,
+    mistakeReason: pattern.reason || null,
+    said: [],
+    bubbles: [],
+    turn: null,
+    error: '',
+    busy: true,
+  };
+  renderTutor();
+  await tutorRequest('/api/tutor/start', () => ({
+    questionId: question.id,
+    chosen: outcome.chosen,
+    elapsed: outcome.elapsed || 0,
+    mistakeType: pattern.type || null,
+    mistakeReason: pattern.reason || null,
+  }));
+}
+
+async function tutorSay() {
+  const tutor = state.tutor;
+  if (!tutor || tutor.busy || (tutor.turn && tutor.turn.finished)) return;
+  const input = document.getElementById('tutorInput');
+  const text = ((input && input.value) || '').trim();
+  if (!text) return;
+  tutor.said.push(text);
+  tutor.bubbles.push({ role: 'me', text });
+  tutor.busy = true;
+  renderTutor();
+  await tutorRequest('/api/tutor/say', () => ({
+    questionId: tutor.questionId,
+    chosen: tutor.chosen,
+    elapsed: tutor.elapsed,
+    mistakeType: tutor.mistakeType,
+    mistakeReason: tutor.mistakeReason,
+    said: tutor.said.slice(),
+  }));
+}
+
+async function tutorRequest(path, body) {
+  const tutor = state.tutor;
+  try {
+    const data = await api(path, { method: 'POST', body: JSON.stringify(body()) });
+    tutor.turn = data.turn;
+    tutor.bubbles.push({ role: 'tutor', text: data.turn.reply });
+  } catch (error) {
+    tutor.error = String((error && error.message) || error);
+  }
+  tutor.busy = false;
+  renderTutor();
+}
+
+function renderTutor() {
+  const tutor = state.tutor;
+  if (!tutor) return;
+  const isRu = state.lang === 'ru';
+  const turn = tutor.turn || {};
+  const over = Boolean(turn.finished);
+  const meta = [];
+  if (turn.stageLabel) meta.push(escapeAttr(turn.stageLabel));
+  if (turn.source === 'script') meta.push(isRu ? 'по сценарию' : 'script fallback');
+  if (turn.guarded) meta.push(isRu ? 'ответ придержан' : 'answer withheld');
+  const bubbles = tutor.bubbles.map((bubble) => `
+    <div style="display:flex; justify-content:${bubble.role === 'me' ? 'flex-end' : 'flex-start'}; margin:10px 0;">
+      <div style="max-width:88%; padding:10px 13px; border-radius:14px; font-size:14.5px; line-height:1.55; white-space:pre-line; border:1px solid var(--line); background:${bubble.role === 'me' ? 'var(--accent-soft)' : 'transparent'};">${escapeAttr(bubble.text)}</div>
+    </div>`).join('');
+
+  app.innerHTML = html`
+    <div class="app-inner">
+      <div class="card">
+        <div class="row">
+          <h2>${isRu ? '💬 Разбор с тьютором' : '💬 Review with a tutor'}</h2>
+          <span class="pill">${meta.join(' · ') || '…'}</span>
+        </div>
+        <p class="muted">${isRu
+          ? 'Тьютор не даёт ответ сразу: сначала вопрос к вам, потом подсказка, потом метод. Отвечайте своими словами — разбор от этого и работает.'
+          : 'The tutor will not hand you the answer: first a question, then a hint, then the method. Answer in your own words — that is what makes the review work.'}</p>
+        ${bubbles}
+        ${tutor.busy ? `<p class="muted">${isRu ? 'Тьютор думает…' : 'The tutor is thinking…'}</p>` : ''}
+        ${tutor.error ? `<p class="meta note-error">${escapeAttr(tutor.error)}</p>` : ''}
+        ${over ? '' : `<input id="tutorInput" type="text" placeholder="${isRu ? 'Ваш ответ…' : 'Your answer…'}"
+          onkeydown="if(event.key==='Enter') tutorSay()"
+          style="width:100%; margin-top:8px; padding:11px 13px; border-radius:12px; border:1px solid var(--line); background:transparent; color:var(--ink);" />`}
+      </div>
+    </div>`;
+
+  const buttons = [];
+  if (!over) buttons.push({ label: isRu ? 'Ответить тьютору' : 'Send to the tutor', variant: 'primary', onClick: () => tutorSay() });
+  buttons.push({ label: isRu ? '← Вернуться к разбору' : '← Back to the review', variant: 'secondary', onClick: () => showFeedback(state.lastOutcome, state.lastQuestion) });
+  setActions(buttons);
+  if (!over && !tutor.busy) {
+    const input = document.getElementById('tutorInput');
+    if (input) input.focus();
+  }
 }
 
 /* Одна карточка урока на все входы: и после ошибки, и из библиотеки. */
@@ -5131,7 +5321,8 @@ async function showMocks() {
             ${paper.draft.expired ? (isRu ? 'время истекло' : 'time ran out') : (isRu ? `осталось ${clockLabel(paper.draft.secondsLeft)}` : `${clockLabel(paper.draft.secondsLeft)} left`)}</div>` : ''}
           <button type="button" class="start-mock-btn" onclick="startMock('${paper.id}')">
             ${paper.draft ? (isRu ? 'Продолжить экзамен' : 'Resume mock') : paper.attempts ? (isRu ? 'Пересдать экзамен' : 'Retake mock') : (isRu ? 'Начать экзамен' : 'Start mock test')}
-          </button>${paper.draft ? `
+          </button>
+          ${paper.draft ? '' : `<button type="button" class="ghost" style="margin-top:8px; border:1px solid var(--line); width:100%; text-align:center; padding:9px 12px; font-size:13px;" onclick="startMock('${paper.id}', 'exam')">${isRu ? '⚑ Как на экзамене: без возврата, одна пауза до 5 минут' : '⚑ Exam conditions: no going back, one pause up to 5 minutes'}</button>`}${paper.draft ? `
             <div style="display:flex; gap:8px; margin-top:8px;">
               <button type="button" class="ghost" style="border:1px solid var(--line); flex:1; margin:0; padding:9px 12px; font-size:13px;" onclick="discardMockDraft('${paper.id}', showMocks)">${isRu ? 'Удалить черновик' : 'Discard draft'}</button>
               <button type="button" class="ghost" style="border:1px solid var(--line); flex:1; margin:0; padding:9px 12px; font-size:13px;" onclick="restartMock('${paper.id}')">${isRu ? 'Начать заново' : 'Start over'}</button>
@@ -5156,16 +5347,26 @@ async function showMocks() {
 
 /* An interrupted mock lives on the server (PRD §30), so the run screen restores
    exactly what was answered and the clock keeps running where it stopped. */
-async function startMock(paperId) {
-  state.retry = () => startMock(paperId);
-  const data = await api(`/api/mocks/${paperId}`);
+async function startMock(paperId, mode) {
+  state.retry = () => startMock(paperId, mode);
+  // Режим называет страница, правила приходят с сервера: страница не решает,
+  // можно ли вернуться назад — она только показывает то, что решил движок.
+  const data = await api(`/api/mocks/${paperId}${mode === 'exam' ? '?mode=exam' : ''}`);
   if (!data.questions.length) return showMocks();
   const draft = data.draft;
+  const run = data.run || { mode: 'practice', reopen: true, closedBefore: 0, pause: { maxPauses: 0 } };
   state.mock = {
     paper: data.paper,
     questions: data.questions,
     choice: {},
     spent: {},
+    run,
+    mode: run.mode,
+    closedBefore: run.closedBefore || 0,
+    pausesUsed: (draft && draft.pausesUsed) || 0,
+    pauseSeconds: (draft && draft.pauseSeconds) || 0,
+    pausing: false,
+    pauseStart: null,
     cursor: draft ? Math.min(draft.cursor, data.questions.length - 1) : 0,
     left: draft ? draft.secondsLeft : data.paper.durationMinutes * 60,
     // the resumed clock is the server's wall clock, never a fresh hour
@@ -5177,6 +5378,11 @@ async function startMock(paperId) {
     state.mock.spent[answer.questionId] = answer.elapsed || 0;
   });
   state.mock.resumed = Boolean(draft);
+  gtagEvent('mock_start', {
+    paper_id: paperId,
+    question_count: data.questions.length,
+    resumed: Boolean(draft),
+  });
   setActiveNav('running');
   renderMockQuestion();
   stopMockTimer();
@@ -5260,6 +5466,11 @@ async function persistMockDraft(mock) {
         answers,
         elapsed: Math.max(1, Math.round((Date.now() - mock.startedAt) / 1000)),
         cursor: mock.cursor,
+        // Режим и пауза уезжают вместе с черновиком: сервер проверяет те же
+        // правила, что показывает экран, иначе запрет живёт только в браузере.
+        mode: mock.mode || 'practice',
+        pausesUsed: mock.pausesUsed || 0,
+        pauseSeconds: mock.pauseSeconds || 0,
       }),
     });
   } catch (error) {
@@ -5290,6 +5501,10 @@ function renderMockQuestion() {
   const resumed = Boolean(mock.resumed);
   const isRu = state.lang === 'ru';
   const isLast = mock.cursor + 1 === mock.questions.length;
+  // В экзамене пройденное закрыто. Сервер откажет и на сохранении, но странице
+  // незачем предлагать кнопку, которая гарантированно получит отказ.
+  const exam = mock.mode === 'exam';
+  const closedCount = exam ? Math.max(0, Math.max(mock.closedBefore || 0, mock.cursor)) : 0;
   mock.resumed = false;
   mock.questionStartedAt = Date.now();
   headerMeta.textContent = mock.paper.title;
@@ -5306,19 +5521,24 @@ function renderMockQuestion() {
         ${optionButtons(rawQ.options, { selected: chosen, displayOptions: question.options })}
       </div>
       <div class="mock-card-actions" style="margin: 16px 0 12px; display: flex; gap: 8px;">
-        ${mock.cursor > 0 ? `<button type="button" class="ghost" style="width: auto; flex: 1; margin: 0; border: 1px solid var(--line); padding: 10px 14px;" onclick="mockGoTo(${mock.cursor - 1})">${isRu ? '← Назад' : '← Previous'}</button>` : ''}
+        ${exam && !mock.pausesUsed ? `<button type="button" class="ghost" style="width: auto; flex: 1; margin: 0; border: 1px solid var(--line); padding: 10px 14px;" onclick="pauseExam()">${isRu ? '⏸ Пауза' : '⏸ Pause'}</button>` : ''}
+        ${mock.cursor > 0 && !exam ? `<button type="button" class="ghost" style="width: auto; flex: 1; margin: 0; border: 1px solid var(--line); padding: 10px 14px;" onclick="mockGoTo(${mock.cursor - 1})">${isRu ? '← Назад' : '← Previous'}</button>` : ''}
         ${isLast
           ? `<button type="button" class="primary" style="flex: 2; margin: 0; padding: 12px 14px; font-size: 15px; font-weight: 700; background: linear-gradient(135deg, #10B981 0%, #059669 100%); border-color: #059669; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);" onclick="submitMock(false)">${isRu ? 'Проверить ответ и завершить тест →' : 'Check answer & submit test →'}</button>`
           : `<button type="button" class="primary" style="flex: 2; margin: 0; padding: 10px 14px;" onclick="mockGoTo(${mock.cursor + 1})">${isRu ? 'Следующий вопрос →' : 'Next question →'}</button>`
         }
       </div>
       <p class="muted" id="mockMeta">${mockProgressLabel()}</p>
+      ${exam ? `<p class="meta muted">${isRu
+        ? `Режим экзамена: к пройденному не вернуться${mock.pausesUsed ? '' : ' · одна пауза до 5 минут'}, часы идут без остановки.`
+        : `Exam conditions: no going back${mock.pausesUsed ? '' : ' · one pause up to 5 minutes'}, the clock never stops.`}</p>` : ''}
       <div class="label">${isRu ? 'Перейти к вопросу' : 'Jump to a question'}</div>
       <div class="jump">
         ${mock.questions.map((item, index) => `<button
           type="button"
           class="cell ${index === mock.cursor ? 'current' : ''} ${mock.choice[item.id] ? 'answered' : ''}"
-          onclick="mockGoTo(${index})">${index + 1}</button>`).join('')}
+          style="${closedCount > index ? 'opacity:.45;' : ''}"
+          ${closedCount > index ? 'disabled title="' + (isRu ? 'Вопрос закрыт: в экзамене к пройденному не возвращаются' : 'Closed: exam runs do not go back') + '"' : `onclick="mockGoTo(${index})"`}>${index + 1}</button>`).join('')}
       </div>
       <p class="muted">${resumed ? (isRu ? 'Восстановлено из сохраненных ответов — таймер продолжал идти. ' : 'Resumed from your saved answers — the clock kept running. ') : ''}${isRu ? 'Условия экзамена: таймер идет непрерывно во время перемещения по вопросам' : 'Exam conditions: the timer keeps running while you navigate'}${chosen ? (isRu ? ' · нажмите другой вариант, чтобы изменить ответ' : ' · tap another option to change your answer') : ''}.</p>
     </div>`;
@@ -5336,7 +5556,7 @@ function renderMockQuestion() {
     };
   });
   const buttons = [
-    { label: isRu ? 'Назад' : 'Previous', onClick: () => mockGoTo(mock.cursor - 1), disabled: mock.cursor === 0 },
+    { label: isRu ? 'Назад' : 'Previous', onClick: () => mockGoTo(mock.cursor - 1), disabled: mock.cursor === 0 || exam },
   ];
   if (!isLast) {
     buttons.push({ label: isRu ? 'Далее →' : 'Next →', variant: 'primary', onClick: () => mockGoTo(mock.cursor + 1) });
@@ -5356,11 +5576,65 @@ function renderMockQuestion() {
 
 function mockGoTo(index) {
   const mock = state.mock;
-  if (!mock || index < 0 || index >= mock.questions.length) return;
+  if (!mock || mock.pausing || index < 0 || index >= mock.questions.length) return;
+  // В экзамене курсор только растёт; учебный режим ходит куда угодно.
+  if (mock.mode === 'exam' && index < (mock.closedBefore || 0)) return;
   flushCurrentQuestion();
+  if (mock.mode === 'exam') mock.closedBefore = Math.max(mock.closedBefore || 0, mock.cursor);
   mock.cursor = index;
   renderMockQuestion();
   scheduleMockDraftSave(300);
+}
+
+/* Пауза — это «отойти», а не «взять ещё времени»: вопрос скрывается, часы идут.
+   Одна пауза за прогон, не дольше пяти минут; сервер проверяет те же числа. */
+function pauseExam() {
+  const mock = state.mock;
+  if (!mock || mock.mode !== 'exam' || mock.pausesUsed || mock.pausing) return;
+  const isRu = state.lang === 'ru';
+  flushCurrentQuestion();
+  mock.pausing = true;
+  mock.pauseStart = Date.now();
+  app.innerHTML = html`
+    <div class="card">
+      <div class="row">
+        <h2>${isRu ? 'Пауза' : 'Paused'}</h2>
+        <span class="timer" id="clock">${clockLabel(mock.left)}</span>
+      </div>
+      <p class="muted">${isRu ? 'Вопрос скрыт, чтобы пауза была паузой. Часы экзамена продолжают идти: времени пауза не добавляет.' : 'The question is hidden so the pause is a pause. The exam clock keeps running: a pause adds no time.'}</p>
+      <p class="timer" id="pauseClock">5:00</p>
+      <button type="button" class="primary" onclick="resumeExam()">${isRu ? 'Вернуться к экзамену →' : 'Back to the exam →'}</button>
+    </div>`;
+  setActions([]);
+  if (state.pauseTimer) clearInterval(state.pauseTimer);
+  const tick = () => {
+    const left = Math.max(0, 300 - Math.floor((Date.now() - mock.pauseStart) / 1000));
+    const label = document.getElementById('pauseClock');
+    if (label) label.textContent = clockLabel(left);
+    if (left <= 0) resumeExam();
+  };
+  tick();
+  state.pauseTimer = setInterval(tick, 1000);
+}
+
+function resumeExam() {
+  const mock = state.mock;
+  if (!mock || !mock.pausing) return;
+  if (state.pauseTimer) {
+    clearInterval(state.pauseTimer);
+    state.pauseTimer = null;
+  }
+  const spent = Math.min(300, Math.max(0, Math.round((Date.now() - mock.pauseStart) / 1000)));
+  mock.pausing = false;
+  mock.pauseStart = null;
+  mock.pausesUsed = (mock.pausesUsed || 0) + 1;
+  mock.pauseSeconds = (mock.pauseSeconds || 0) + spent;
+  if (!mock.left || mock.left <= 0) {
+    // Пауза съела остаток бумаги — честный конец, а не тихое продолжение.
+    return submitMock(true);
+  }
+  renderMockQuestion();
+  scheduleMockDraftSave(0);
 }
 
 async function submitMock(auto) {
@@ -5416,6 +5690,12 @@ async function submitMock(auto) {
 
 async function showMockResult(data) {
   state.currentView = 'mockResult';
+  const completed = (data && data.result) || {};
+  gtagEvent('mock_completed', {
+    paper_id: (state.mock && state.mock.paper && state.mock.paper.id) || 'unknown',
+    score: completed.score ?? null,
+    max_score: completed.maxScore ?? null,
+  });
   setActiveNav('mocks');
   state.lastMockResultData = data;
   stopMockTimer();
@@ -5469,6 +5749,9 @@ function renderMockResultView(data, reviewData, filter = 'all') {
           ? (isRu ? `На уровне лучшего результата (${result.previousBest}).` : `Same as your best mock (${result.previousBest}).`)
           : (isRu ? `На ${Math.abs(result.improvement)} ниже лучшего результата (${result.previousBest}).` : `${Math.abs(result.improvement)} below your best mock (${result.previousBest}).`)}</p>`}
       ${result.unanswered ? `<p class="muted">${result.unanswered} ${isRu ? 'без ответа — они засчитаны как ошибки.' : 'unanswered — those are counted as mistakes.'}</p>` : ''}
+      ${(data.partial && data.partial.provisional) ? `<p class="meta" style="margin:10px 0; padding:8px 10px; border:1px solid var(--line); border-radius:10px;">${isRu
+        ? `Это прогноз, а не измерение: отвечено ${data.partial.answered} из ${data.partial.total}, остаток засчитан ошибками.${data.partial.timeUp ? ' Время истекло.' : ''}`
+        : `This is a forecast, not a measurement: ${data.partial.answered} of ${data.partial.total} answered, the rest counted as mistakes.${data.partial.timeUp ? ' Time ran out.' : ''}`}</p>` : ''}
       ${result.examScale ? `<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);">
         <div class="label">${isRu ? 'Балл по шкале экзамена' : 'Exam-scale score'}</div>
         <div class="big">${result.examScale.label}</div>
@@ -5690,11 +5973,32 @@ const admState = {
   applicant: null,
   applications: [],
   error: '',
+  // 🤖 AI-подача: витрина советника, совет, план агента и отчёт прогона.
+  counselor: null,
+  advice: null,
+  adviceFor: '',
+  plan: null,
+  planFor: '',
+  run: null,
+  // Живой прогон: браузер открывает сервер, отправку человек разрешает галочкой.
+  liveBrowser: false,
+  portal: '',
+  portalFor: '',
+  consent: false,
+  busy: false,
 };
 const ADM_STATUS_RU = { draft: 'черновик', submitted: 'подано', decided: 'решение', withdrawn: 'отозвано' };
 const ADM_STATUS_EN = { draft: 'draft', submitted: 'submitted', decided: 'decided', withdrawn: 'withdrawn' };
 const ADM_DOC_RU = { passport: 'паспорт', diploma: 'аттестат/диплом', transcript: 'выписка оценок' };
 const ADM_DOC_EN = { passport: 'passport', diploma: 'diploma', transcript: 'transcript' };
+// ISSUT говорит кодами (needs_user, awaiting_confirmation, fill → ok).
+// Студент читает экран глазами: код остаётся в API и журнале, на экран идёт язык.
+const ISSUT_STATUS_RU = { needs_user: 'нужны данные', ready: 'готов к прогону', blocked: 'заблокирован', running: 'идёт', awaiting_confirmation: 'ждёт подтверждения', confirmed: 'отправлено', failed: 'сбой' };
+const ISSUT_STATUS_EN = { needs_user: 'needs your data', ready: 'ready to run', blocked: 'blocked', running: 'running', awaiting_confirmation: 'awaiting your confirmation', confirmed: 'sent', failed: 'failed' };
+const ISSUT_STEP_RU = { fill: 'заполнить', upload: 'загрузить', submit: 'отправить', click: 'нажать' };
+const ISSUT_STEP_EN = { fill: 'fill', upload: 'upload', submit: 'submit', click: 'click' };
+const ISSUT_STATE_RU = { ok: 'готово', awaiting: 'ждёт человека', skipped: 'пропущено', error: 'ошибка' };
+const ISSUT_STATE_EN = { ok: 'done', awaiting: 'waiting for you', skipped: 'skipped', error: 'error' };
 
 function admEmail() {
   const account = state.account || {};
@@ -5705,6 +6009,29 @@ function admDocLabel(kind, isRu) {
 }
 function admStatusLabel(status, isRu) {
   return (isRu ? ADM_STATUS_RU : ADM_STATUS_EN)[status] || status;
+}
+function admIssutStatus(status, isRu) {
+  return (isRu ? ISSUT_STATUS_RU : ISSUT_STATUS_EN)[status] || status;
+}
+function admRunStep(step, isRu) {
+  const action = (isRu ? ISSUT_STEP_RU : ISSUT_STEP_EN)[step.action] || step.action || '';
+  const result = (isRu ? ISSUT_STATE_RU : ISSUT_STATE_EN)[step.status] || step.status || '';
+  return `${action}${step.intent ? ' · ' + step.intent : ''} → ${result}`;
+}
+// Задачи плана и строка `describe` тоже говорят кодами: `нет значения: full_name`,
+// `статус needs_user`. Коды остаются в API, а на экран идёт понятный текст.
+const ISSUT_FIELD_RU = { full_name: 'ФИО', snils: 'СНИЛС', email: 'эл. почта', phone: 'телефон', program: 'программа', exam_score: 'балл экзамена', consent: 'согласие', birth_date: 'дата рождения' };
+function admIssutTask(task, isRu) {
+  const text = String(task || '');
+  if (!isRu) return text;
+  return text.replace(/\b[a-z_]{3,}\b/g, (code) => ISSUT_FIELD_RU[code] || code);
+}
+function admIssutDescribe(describe, isRu) {
+  const map = isRu ? ISSUT_STATUS_RU : ISSUT_STATUS_EN;
+  return String(describe || '')
+    .replace(/^(план|прогон|plan|run) [^:]*: /, '')
+    .replace(/(статус|status) ([a-z_]+)/i, (all, word, code) => `${word}: ${map[code] || code}`)
+    .replace(/\b[a-z_]{4,}\b/g, (word) => map[word] || word);
 }
 
 /* Заявления ищем только чтением: `GET /applicants?email=` не заводит
@@ -5745,11 +6072,30 @@ function admApply(programId) {
     });
   });
 }
-function admAddDoc(applicationId, kind) {
-  return admAct(() => api(`/api/admissions/applications/${applicationId}/documents`, {
-    method: 'POST',
-    body: JSON.stringify({ kind, name: `${kind}.pdf` }),
-  }));
+function admAddDoc(applicationId, kind, file) {
+  return admAct(async () => {
+    let payload = { kind, name: `${kind}.pdf` };
+    if (file) {
+      // Файл уходит base64: исполнителю нужен путь к настоящему документу,
+      // иначе шаг «загрузить» нечего прикреплять к анкете вуза.
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('файл не прочитан'));
+        reader.readAsDataURL(file);
+      });
+      payload = {
+        kind,
+        name: file.name || `${kind}.pdf`,
+        filename: file.name || `${kind}.pdf`,
+        content_base64: String(dataUrl).split(',')[1] || '',
+      };
+    }
+    await api(`/api/admissions/applications/${applicationId}/documents`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  });
 }
 function admSubmit(applicationId) {
   return admAct(() => api(`/api/admissions/applications/${applicationId}/submit`, { method: 'POST' }));
@@ -5763,6 +6109,219 @@ function admWithdraw(applicationId) {
 function admFilter(patch) {
   Object.assign(admState, patch);
   return showAdmissions();
+}
+
+/* ---- 🤖 AI-подача: советник + агент ISSUT --------------------------------
+   Советник объясняет план словами, агент выполняет шаги. Экран ничего не
+   сочиняет: совет, план и журнал приходят с сервера. Если ключа LLM нет,
+   ответ помечен source="rules", и заголовок честно пишет «правила» — продукт
+   не выдаёт детерминированный текст за работу модели. */
+async function admLoadCounselor() {
+  if (admState.counselor) return;
+  try {
+    admState.counselor = await api('/api/admissions/counselor');
+  } catch (error) {
+    admState.counselor = null;
+  }
+}
+
+function admTargetId() {
+  if (admState.adviceFor) return admState.adviceFor;
+  if (admState.planFor) return admState.planFor;
+  return (admState.applications[0] && admState.applications[0].id) || '';
+}
+
+function admAsk(applicationId) {
+  const target = applicationId || admTargetId();
+  if (!target) return Promise.resolve();
+  return admAct(async () => {
+    admState.advice = await api(`/api/admissions/applications/${target}/advice`, {
+      method: 'POST',
+      body: JSON.stringify({ language: state.lang }),
+    });
+    admState.adviceFor = target;
+  });
+}
+
+function admBuildPlan(applicationId) {
+  const target = applicationId || admTargetId();
+  if (!target) return Promise.resolve();
+  return admAct(async () => {
+    const profile = (admState.applicant && admState.applicant.profile) || {};
+    const portal = String(admState.portal || '').trim();
+    admState.plan = await api(`/api/admissions/applications/${target}/plan`, {
+      method: 'POST',
+      // Адрес настоящей анкеты важнее демо-формы: по нему агент читает
+      // живую страницу, а дерево разметки присылать не нужно.
+      body: JSON.stringify(portal
+        ? { url: portal, profile }
+        : { demo: true, url: '/api/admissions/demo-form', title: 'Демо-анкета вуза', profile }),
+    });
+    admState.planFor = target;
+    admState.run = null;
+  });
+}
+
+/* Прогон в двух режимах: `live` — настоящий браузер и согласие человека на
+   отправку, без него — снимок экрана, который ничего не отправляет. */
+function admRunAgent(applicationId, live) {
+  const target = applicationId || admTargetId();
+  if (!target) return Promise.resolve();
+  return admAct(async () => {
+    if (live && !admState.consent) {
+      throw new Error(state.lang === 'ru'
+        ? 'Поставьте галочку согласия: без неё агент заполняет и останавливается.'
+        : 'Tick the consent box first: without it the agent only fills the form.');
+    }
+    const portal = String(admState.portal || '').trim();
+    admState.run = await api(`/api/admissions/applications/${target}/run`, {
+      method: 'POST',
+      body: JSON.stringify({
+        driver: live ? 'playwright' : 'replay',
+        url: live ? portal : '/api/admissions/demo-form',
+        user_consent: Boolean(live),
+      }),
+    });
+    admState.adviceFor = admState.adviceFor || target;
+    // Согласие одноразовое: следующая отправка снова спросит человека.
+    admState.consent = false;
+  });
+}
+
+function admSavePortal(applicationId) {
+  const target = applicationId || admTargetId();
+  if (!target) return Promise.resolve();
+  const field = document.getElementById('adm-portal');
+  const url = String((field && field.value) || '').trim();
+  return admAct(async () => {
+    const saved = await api(`/api/admissions/applications/${target}/portal`, {
+      method: 'POST',
+      body: JSON.stringify({ url }),
+    });
+    admState.portal = String(saved.portal || url);
+    admState.portalFor = target;
+    // Адрес сменился — прежний план и отчёт относились к другой странице.
+    admState.plan = null;
+    admState.run = null;
+  });
+}
+
+function admSetConsent(checked) {
+  admState.consent = Boolean(checked);
+  // Экран не перерисовываем: галочка должна остаться на месте.
+  const button = document.getElementById('adm-live-run');
+  if (button) button.disabled = !(admState.consent && admState.liveBrowser && admState.plan);
+  return Promise.resolve();
+}
+
+function admConfirmAgent(applicationId, token) {
+  const target = applicationId || admTargetId();
+  return admAct(async () => {
+    try {
+      admState.run = await api(`/api/admissions/applications/${target}/confirm`, {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      });
+    } catch (error) {
+      // 409 — не сбой, а правило: без живого браузера отправляет человек.
+      if (error.status === 409) {
+        throw new Error(state.lang === 'ru'
+          ? 'Отправку делает человек на своём экране: агент заполнил анкету и остановился перед кнопкой «Отправить».'
+          : 'A human sends it on their own screen: the agent filled the form and stopped before “Submit”.');
+      }
+      throw error;
+    }
+  });
+}
+
+function admAiBlock(isRu) {
+  const counselor = admState.counselor || {};
+  const llm = counselor.llm || {};
+  const benefits = counselor.benefits || [];
+  const advice = admState.advice;
+  const plan = admState.plan;
+  const run = admState.run;
+  const target = admTargetId();
+  const byModel = advice && advice.source === 'llm';
+  const canRun = Boolean(plan);
+  const steps = (run && run.report && run.report.journal) || [];
+  return `<div class="card" style="border:1px solid var(--accent); background:var(--accent-soft);">
+    <div class="row">
+      <h2 style="margin:0;">🤖 ${isRu ? 'AI-подача в вузы' : 'AI university application'}</h2>
+      <span class="pill ${byModel ? 'strong' : ''}">${byModel
+        ? (isRu ? `совет модели · ${escapeAttr(advice.model || '')}` : `model · ${escapeAttr(advice.model || '')}`)
+        : (isRu ? 'правила агента' : 'agent rules')}</span>
+    </div>
+    <p class="muted">${isRu
+      ? 'Советник объясняет, куда реально подаваться и чего не хватает. Агент ISSUT открывает настоящую анкету вуза, заполняет поля по смыслу и загружает ваши документы. По умолчанию он останавливается перед кнопкой «Отправить»; с вашего согласия — отправляет сам.'
+      : 'The counsellor says where you realistically stand and what is missing. The ISSUT agent opens the real application form, fills the fields by meaning and uploads your documents. By default it stops before “Submit”; with your consent it sends the form itself.'}</p>
+    ${!llm.configured ? `<p class="meta muted">${isRu
+      ? 'LLM не подключён (ISSUT_LLM_API_KEY): советы собираются детерминированно по тому же плану.'
+      : 'No LLM key (ISSUT_LLM_API_KEY): advice is built deterministically from the same plan.'}</p>` : ''}
+    <ul class="meta" style="margin:8px 0 12px; padding-left:18px;">
+      ${benefits.map((line) => `<li>${escapeAttr(line)}</li>`).join('')}
+    </ul>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="start-mock-btn" style="margin:0;" ${target ? '' : 'disabled'} onclick="admAsk('${target}')">
+        🤖 ${isRu ? 'Спросить советника' : 'Ask the counsellor'}
+      </button>
+      <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" ${target ? '' : 'disabled'} onclick="admBuildPlan('${target}')">
+        ${isRu ? 'Построить план агента' : 'Build the agent plan'}
+      </button>
+      <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" ${canRun ? '' : 'disabled'} onclick="admRunAgent('${target}', false)">
+        ${isRu ? 'Прогнать (снимок, без отправки)' : 'Dry run (snapshot, no submit)'}
+      </button>
+    </div>
+    ${target ? `<div class="block" style="margin-top:12px;">
+      <div class="meta muted">${isRu
+        ? 'Адрес настоящей анкеты вуза — его откроет живой браузер. Пусто — план строится по демо-форме.'
+        : 'The real application form URL: the live browser opens it. Empty means the built-in demo form.'}</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+        <input id="adm-portal" type="url" value="${escapeAttr(admState.portal)}" placeholder="https://abiturient.example.ru/apply" style="flex:1; min-width:220px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--ink); font-size:13px;">
+        <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admSavePortal('${target}')">
+          ${isRu ? 'Сохранить адрес' : 'Save the address'}
+        </button>
+      </div>
+      <label class="meta" style="display:flex; gap:8px; align-items:flex-start; margin-top:10px;">
+        <input type="checkbox" ${admState.consent ? 'checked' : ''} onchange="admSetConsent(this.checked)" style="margin-top:3px;">
+        <span>${isRu
+          ? 'Человек разрешает агенту отправить заявление сам. Без галочки агент заполняет и останавливается перед кнопкой «Отправить».'
+          : 'The human allows the agent to submit the form itself. Without the box the agent fills it and stops before “Submit”.'}</span>
+      </label>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button id="adm-live-run" type="button" class="start-mock-btn" style="margin:0;" ${(admState.liveBrowser && admState.consent && canRun) ? '' : 'disabled'} onclick="admRunAgent('${target}', true)">
+          🚀 ${isRu ? 'Заполнить и отправить в браузере' : 'Fill and submit in the browser'}
+        </button>
+      </div>
+      ${admState.liveBrowser ? '' : `<div class="meta note-error">${isRu
+        ? 'Живой браузер на сервере не подключён (ISSUT_LIVE_BROWSER): доступен только прогон по снимку.'
+        : 'No live browser on the server (ISSUT_LIVE_BROWSER): only the snapshot run is available.'}</div>`}
+    </div>` : ''}
+    ${target ? '' : `<p class="meta muted" style="margin:10px 0 0;">${isRu
+      ? 'Советник и агент работают с конкретным заявлением: создайте его в блоке «Приём в вузы» ниже — и кнопки включатся.'
+      : 'The counsellor and the agent work on a specific application: create one in the block below and the buttons unlock.'}</p>`}
+    ${advice ? `<div class="block" style="white-space:pre-line; margin-top:12px;">
+      ${escapeAttr(advice.text || '')}
+      ${advice.degraded && advice.error && llm.configured ? `<div class="meta muted">${isRu ? 'Причина: ' : 'Reason: '}${escapeAttr(advice.error)}</div>` : ''}
+    </div>` : ''}
+    ${plan && plan.summary ? `<div class="block" style="margin-top:12px;">
+      <div class="row"><b>${isRu ? 'План агента' : 'Agent plan'}</b>
+        ${statusPill(plan.summary.status, admIssutStatus(plan.summary.status, isRu))}</div>
+      <div class="meta muted">${isRu ? 'полей к заполнению' : 'fields to fill'}: ${plan.summary.fills} · ${isRu ? 'файлов к загрузке' : 'files to upload'}: ${plan.summary.uploads} · ${isRu ? 'кнопка отправки' : 'submit button'}: ${plan.summary.submit ? '✓' : '—'}</div>
+      ${(plan.summary.tasks || []).length ? `<div class="meta">${isRu ? 'Что нужно от вас' : 'Needed from you'}: ${(plan.summary.tasks || []).map((task) => escapeAttr(admIssutTask(task, isRu))).join('; ')}</div>` : ''}
+      ${plan.describe ? `<div class="meta muted">${escapeAttr(admIssutDescribe(plan.describe, isRu))}</div>` : ''}
+    </div>` : ''}
+    ${run ? `<div class="block" style="margin-top:12px;">
+      <div class="row"><b>${isRu ? 'Прогон агента' : 'Agent run'}</b>${statusPill(run.status || '', admIssutStatus(run.status || '', isRu))}</div>
+      ${run.describe ? `<div class="meta muted">${escapeAttr(admIssutDescribe(run.describe, isRu))}</div>` : ''}
+      ${steps.length ? `<div class="meta muted">${steps.slice(0, 8).map((step) => escapeAttr(admRunStep(step, isRu))).join('<br>')}</div>` : ''}
+      ${run.confirmation ? `<div class="meta" style="margin-top:8px;">${isRu
+        ? 'Агент остановился перед отправкой. Отправку подтверждает человек:'
+        : 'The agent stopped before submit. A human confirms the sending:'} <code>${escapeAttr(run.confirmation.token || '')}</code>
+        <button type="button" class="ghost" style="border:1px solid var(--line); margin:6px 0 0; padding:8px 12px; font-size:13px;" onclick="admConfirmAgent('${target}', '${escapeAttr(run.confirmation.token || '')}')">${isRu ? 'Подтвердить отправку' : 'Confirm submission'}</button>
+      </div>` : ''}
+    </div>` : ''}
+  </div>`;
 }
 
 function admSwitchTrack(key) {
@@ -5786,9 +6345,17 @@ function admApplicationBlock(item, programs, isRu) {
       <div class="meta muted">${isRu ? 'Документы' : 'Documents'}: ${admState.required
         .map((kind) => (have.includes(kind) ? '✓ ' : '— ') + admDocLabel(kind, isRu)).join(' · ')}</div>
       ${decision ? `<div class="meta"><b>${isRu ? 'Решение' : 'Decision'}: ${escapeAttr(decision.decision || '')}</b>${decision.reason ? ' — ' + escapeAttr(decision.reason) : ''}</div>` : ''}
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button type="button" class="ghost" style="border:1px solid var(--accent); margin:0; padding:8px 12px; font-size:13px; font-weight:600;" onclick="admAsk('${item.id}')">
+          🤖 ${isRu ? 'Советник по заявлению' : 'Counsellor on this one'}
+        </button>
+        <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:8px 12px; font-size:13px;" onclick="admBuildPlan('${item.id}')">
+          ${isRu ? 'План агента' : 'Agent plan'}
+        </button>
+      </div>
       ${item.status === 'draft' ? `
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-          ${missing.map((kind) => `<button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:8px 12px; font-size:13px;" onclick="admAddDoc('${item.id}','${kind}')">${isRu ? 'Добавить: ' : 'Add: '}${admDocLabel(kind, isRu)}</button>`).join('')}
+          ${missing.map((kind) => `<label class="ghost" style="border:1px solid var(--line); margin:0; padding:8px 12px; font-size:13px; cursor:pointer; display:inline-block;">${isRu ? 'Добавить: ' : 'Add: '}${admDocLabel(kind, isRu)}<input type="file" style="display:none;" onchange="admAddDoc('${item.id}','${kind}', this.files[0])"></label>`).join('')}
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
           <button type="button" class="start-mock-btn" style="margin:0;" ${missing.length ? 'disabled' : ''} onclick="admSubmit('${item.id}')">${isRu ? 'Подать заявление' : 'Submit application'}</button>
@@ -5813,6 +6380,9 @@ async function showAdmissions() {
     if (Array.isArray(config.required_documents) && config.required_documents.length) {
       admState.required = config.required_documents;
     }
+    // Без живого браузера кнопка «отправить сам» — обещание, которое нечем
+    // выполнить: сервер говорит об этом прямо, экран не догадывается.
+    admState.liveBrowser = Boolean(config.live_browser);
     campaigns = (await api('/api/admissions/campaigns')).campaigns || [];
     if (!admState.campaignId && campaigns.length) {
       const open = campaigns.find((item) => item.open) || campaigns[0];
@@ -5829,6 +6399,15 @@ async function showAdmissions() {
     if (admState.hskOnly) params.set('hsk', 'true');
     catalog = await api(`/api/admissions/universities?${params.toString()}`);
     await admLoadMine();
+    // Адрес анкеты живёт в заявлении на сервере, а не в состоянии экрана.
+    const current = admState.applications.find((item) => item.id === admTargetId());
+    if (current && admState.portalFor !== current.id) {
+      admState.portal = String(current.portal || '');
+      admState.portalFor = current.id;
+    }
+    // Витрина советника нужна до отрисовки: в ней живут подсказки и признаки
+    // «LLM подключён / работает на правилах».
+    await admLoadCounselor();
   } catch (error) {
     admState.error = admState.error || error.message;
   }
@@ -5839,6 +6418,7 @@ async function showAdmissions() {
   // Требования Китая (HSK, CSCA) на западном треке — шум: там отбор по языку.
   const onWest = trackKey() === 'west';
   app.innerHTML = html`
+    ${admAiBlock(isRu)}
     <div class="card">
       <div class="row">
         <h2>${isRu ? 'Приём в вузы' : 'University admission'}</h2>
@@ -6257,6 +6837,10 @@ function toggleRoadmapWeeks() {
       showLessons();
     } else if (hash === '#roadmap') {
       showRoadmap();
+    } else if (hash === '#admissions') {
+      // Флагманский модуль должен открываться ссылкой: без этой ветки
+      // `/#admissions` оставлял на экране предыдущую отрисовку.
+      showAdmissions();
     } else if (hash === '#account') {
       showAccount();
     } else if (hash === '#onboarding') {
@@ -6286,6 +6870,7 @@ window.addEventListener('hashchange', () => {
   else if (hash === '#mocks') showMocks();
   else if (hash === '#progress') showProgress();
   else if (hash === '#roadmap') showRoadmap();
+  else if (hash === '#admissions') showAdmissions();
   else if (hash === '#account') showAccount();
   else if (hash === '#onboarding') showOnboarding();
   else if (hash === '#plan') loadHome();

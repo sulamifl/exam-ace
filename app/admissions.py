@@ -328,6 +328,7 @@ class AdmissionStore:
         *,
         profile: Optional[Dict[str, Any]] = None,
         note: str = "",
+        portal: str = "",
     ) -> Dict[str, Any]:
         applicant = self.get_applicant(applicant_id)
         if applicant is None:
@@ -355,6 +356,9 @@ class AdmissionStore:
             "history": [{"at": _now(), "status": STATUS_DRAFT, "note": "заявление создано"}],
             "profile": dict(profile or applicant.get("profile") or {}),
             "note": str(note or ""),
+            # Адрес настоящей анкеты вуза: агент заполняет ту страницу, которую
+            # открыл человек, а не встроенную демо-форму.
+            "portal": str(portal or ""),
             "decision": None,
             "created_at": _now(),
         }
@@ -364,6 +368,18 @@ class AdmissionStore:
 
     def get_application(self, application_id: str) -> Optional[Dict[str, Any]]:
         return self._read()["applications"].get(str(application_id or ""))
+
+    def set_portal(self, application_id: str, url: str) -> Dict[str, Any]:
+        """Запомнить адрес настоящей анкеты: его откроет живой браузер."""
+        application = self._require_application(application_id)
+        data = self._read()
+        stored = data["applications"].get(application["id"])
+        if stored is None:
+            raise AdmissionError("заявление исчезло между чтением и записью")
+        stored["portal"] = str(url or "").strip()
+        data["applications"][application["id"]] = stored
+        self._write(data)
+        return stored
 
     def list_applications(
         self,

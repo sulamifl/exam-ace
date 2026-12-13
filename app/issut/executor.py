@@ -37,6 +37,10 @@ STATUS_FAILED = "failed"
 #: План не запускался вовсе.
 STATUS_SKIPPED = "skipped"
 
+#: Сколько экранов многошаговой анкеты агент проходит за один прогон.
+#: Больше — это уже сайт, а не анкета: там человек нужен рядом.
+MAX_SCREENS = 5
+
 
 class ExecutorError(ValueError):
     """Прогон невозможен: нет драйвера, сломан план."""
@@ -117,51 +121,84 @@ def run(
     host = memory_seam.domain_of(url) or memory_seam.domain_of(graph.get("url") or "")
     error = ""
     status = STATUS_AWAITING
+    screens = 1
+    current = plan_value
 
-    for step in strategy.fills(plan_value):
-        intent = str(step.get("intent") or "")
-        try:
-            guard.before_step(intent)
-        except guardrails.Refused as refusal:
-            guard.record("step", intent=intent, status="refused")
-            error = str(refusal)
-            status = STATUS_FAILED
-            break
+    while True:
+        for step in strategy.fills(current):
+            intent = str(step.get("intent") or "")
+            try:
+                guard.before_step(intent)
+            except guardrails.Refused as refusal:
+                guard.record("step", intent=intent, status="refused")
+                error = str(refusal)
+                status = STATUS_FAILED
+                break
 
-        node = perception.one(graph, intent)
-        if node is None:
-            guard.record("missing", intent=intent, status="missing")
+            node = perception.one(graph, intent)
+            if node is None:
+                guard.record("missing", intent=intent, status="missing")
+                if memory is not None and host:
+                    memory.invalidate(host, intent)
+                continue
+
+            action = str(step.get("action") or "")
+            try:
+                if action == "upload":
+                    guardrails.check_value(intent, step.get("source"), node.get("value_hint"))
+                    driver.upload(intent, str(step.get("source") or ""))
+                else:
+                    guardrails.check_value(intent, step.get("value"), node.get("value_hint"))
+                    driver.fill(intent, str(step.get("value") or ""))
+            except guardrails.Refused as refusal:
+                guard.record(action, intent=intent, status="refused",
+                             screenshot=_snapshot(driver))
+                error = str(refusal)
+                status = STATUS_FAILED
+                break
+            except Exception as failure:  # noqa: BLE001 - сбой сайта, а не логики
+                guard.record(action, intent=intent, status="error", screenshot=_snapshot(driver))
+                if memory is not None and host:
+                    memory.fail(host, intent)
+                error = f"{type(failure).__name__}: {failure}"
+                status = STATUS_FAILED
+                break
+
+            guard.record(action, intent=intent, status="ok",
+                         value=step.get("value") or step.get("source") or "")
             if memory is not None and host:
-                memory.invalidate(host, intent)
-            continue
+                memory.remember(host, intent, _selector(driver, node),
+                                role=str(node.get("role") or ""))
 
-        action = str(step.get("action") or "")
+        if status == STATUS_FAILED or strategy.submit_step(current) is not None:
+            break
+        # Портал вуза режет анкету на экраны: без перехода агент вставал бы на
+        # первом же «Далее» и отчёт говорил бы «нет кнопки отправки». Идём
+        # дальше только в живом браузере: снимок экрана переходить не может.
+        nxt = perception.find(graph, "action:next")
+        if not nxt or screens >= MAX_SCREENS or not bool(getattr(driver, "live", False)):
+            break
         try:
-            if action == "upload":
-                guardrails.check_value(intent, step.get("source"), node.get("value_hint"))
-                driver.upload(intent, str(step.get("source") or ""))
-            else:
-                guardrails.check_value(intent, step.get("value"), node.get("value_hint"))
-                driver.fill(intent, str(step.get("value") or ""))
-        except guardrails.Refused as refusal:
-            guard.record(action, intent=intent, status="refused",
+            driver.click("action:next")
+        except Exception as failure:  # noqa: BLE001 - сайт не пустил дальше
+            guard.record("next", intent="action:next", status="error",
                          screenshot=_snapshot(driver))
-            error = str(refusal)
-            status = STATUS_FAILED
-            break
-        except Exception as failure:  # noqa: BLE001 - сбой сайта, а не логики
-            guard.record(action, intent=intent, status="error", screenshot=_snapshot(driver))
-            if memory is not None and host:
-                memory.fail(host, intent)
             error = f"{type(failure).__name__}: {failure}"
             status = STATUS_FAILED
             break
+        guard.record("next", intent="action:next", status="ok", value=f"экран {screens + 1}")
+        screens += 1
+        graph = driver.graph()
+        # Новый экран — новый план: поля другие, значения те же (профиль из плана).
+        current = strategy.plan(
+            {"id": application_id, "profile": current.get("profile") or {}},
+            graph,
+            profile=current.get("profile") or {},
+            assets=current.get("assets") or {},
+        )
+    report_screens = screens
 
-        guard.record(action, intent=intent, status="ok", value=step.get("value") or step.get("source") or "")
-        if memory is not None and host:
-            memory.remember(host, intent, _selector(driver, node), role=str(node.get("role") or ""))
-
-    submit = strategy.submit_step(plan_value)
+    submit = strategy.submit_step(current)
     if status == STATUS_FAILED:
         pass
     elif submit is None:
@@ -228,6 +265,7 @@ def run(
         "journal": guard.journal,
         "summary": guard.summary(),
         "error": error,
+        "screens": report_screens,
     }
     if memory is not None:
         report["memory"] = memory.summary()

@@ -29,12 +29,56 @@ from fpdf import FPDF
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
-CONTENT_DIR = os.path.join(ROOT, "content")
-OUT_DIR = os.path.join(ROOT, "pdf")
+# Каталоги переопределяются окружением: фабрика собирает PDF из предпросмотра
+# банка во временном каталоге и не должна трогать настоящие content/ и pdf/.
+CONTENT_DIR = os.environ.get("CSCA_CONTENT_DIR") or os.path.join(ROOT, "content")
+OUT_DIR = os.environ.get("CSCA_PDF_DIR") or os.path.join(ROOT, "pdf")
 
-FONT_REGULAR = "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
-FONT_HEAD = "/System/Library/Fonts/Supplemental/Arial Bold.ttf"
-FONT_FALLBACK = "/System/Library/Fonts/Apple Symbols.ttf"
+# Шрифты не зашиты в macOS: CI собирает те же PDF на Ubuntu, и молчаливое
+# падение на отсутствующем файле выдавало бы «PDF не собрались» вместо
+# «нет шрифта». Порядок — сначала то, что просил вызывающий, потом своё.
+FONT_REGULAR_CANDIDATES = (
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+)
+FONT_HEAD_CANDIDATES = (
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+)
+FONT_FALLBACK_CANDIDATES = (
+    "/System/Library/Fonts/Apple Symbols.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+)
+
+
+def pick_font(env_name: str, candidates) -> str:
+    """Путь к шрифту: переменная окружения важнее списка кандидатов."""
+    explicit = os.environ.get(env_name)
+    if explicit:
+        if not os.path.exists(explicit):
+            raise SystemExit(f"{env_name}={explicit}: файла нет")
+        return explicit
+    for path in candidates:
+        if os.path.exists(path):
+            return path
+    raise SystemExit(
+        f"нет шрифта {env_name or ''}: искал {', '.join(candidates)}; "
+        f"укажите путь через {env_name}"
+    )
+
+
+def font_regular() -> str:
+    return pick_font("CSCA_PDF_FONT", FONT_REGULAR_CANDIDATES)
+
+
+def font_head() -> str:
+    return pick_font("CSCA_PDF_FONT_HEAD", FONT_HEAD_CANDIDATES)
+
+
+def font_fallback() -> str:
+    return pick_font("CSCA_PDF_FONT_FALLBACK", FONT_FALLBACK_CANDIDATES)
 
 LETTERS = "ABCD"
 MINUS = "\u2212"
@@ -49,6 +93,27 @@ SUBSCRIPT = {
     "\u2085": "5", "\u2086": "6", "\u2087": "7", "\u2088": "8", "\u2089": "9",
     "\u208a": "+", "\u208b": MINUS, "\u2099": "n",
 }
+
+#: Буквы-показатели. Их нет ни в `Arial Unicode`, ни в `Apple Symbols`, поэтому
+#: непереведённый знак не рисуется и **выпадает** из текста PDF — сверка тогда
+#: честно называет вопрос пропущенным. Ловилось на `fx-evaluate-logarithms`
+#: («logₐ b = c означает aᶜ = b»): попало в гейт публикации (§18.1).
+SUPERSCRIPT_LETTERS = {
+    "\u207a": "+", "\u2071": "i",
+    "\u02b0": "h", "\u02b2": "j", "\u02b3": "r", "\u02b7": "w", "\u02b8": "y",
+    "\u02e1": "l", "\u02e2": "s", "\u1d43": "a", "\u1d47": "b", "\u1d48": "d",
+    "\u1d49": "e", "\u1d4d": "g", "\u1d4f": "k", "\u1d50": "m", "\u1d52": "o",
+    "\u1d56": "p", "\u1d57": "t", "\u1d58": "u", "\u1d5b": "v", "\u1d9c": "c",
+    "\u1da0": "f", "\u1dbb": "z",
+}
+SUBSCRIPT_LETTERS = {
+    "\u1d62": "i", "\u1d63": "r", "\u1d64": "u", "\u1d65": "v", "\u2c7c": "j",
+    "\u2090": "a", "\u2091": "e", "\u2092": "o", "\u2093": "x", "\u2095": "h",
+    "\u2096": "k", "\u2097": "l", "\u2098": "m", "\u2099": "n", "\u209a": "p",
+    "\u209b": "s", "\u209c": "t",
+}
+SUPERSCRIPT.update(SUPERSCRIPT_LETTERS)
+SUBSCRIPT.update(SUBSCRIPT_LETTERS)
 
 CARET_RE = re.compile(r"\^(?:\u2212?\([^)]*\)|\u2212?[A-Za-z0-9.]+)")
 
@@ -87,10 +152,11 @@ class Paper(FPDF):
         self.set_title(doc_title)
         self.set_author("CSCA Prep")
         self.set_creator("CSCA Prep PDF builder")
-        self.add_font("Body", "", FONT_REGULAR)
-        self.add_font("Head", "", FONT_HEAD)
-        if os.path.exists(FONT_FALLBACK):
-            self.add_font("Sym", "", FONT_FALLBACK)
+        self.add_font("Body", "", font_regular())
+        self.add_font("Head", "", font_head())
+        fallback = font_fallback()
+        if fallback not in (font_regular(), font_head()):
+            self.add_font("Sym", "", fallback)
             self.set_fallback_fonts(["Sym"])
 
     # -- text helpers ----------------------------------------------------
@@ -298,6 +364,8 @@ JOBS = [
     ("mock-test-2.json", "mock-test-2.pdf",
      "Full-length exam simulation matching the real CSCA Mathematics structure."),
     ("mock-test-3.json", "mock-test-3.pdf",
+     "Full-length exam simulation matching the real CSCA Mathematics structure."),
+    ("mock-test-4.json", "mock-test-4.pdf",
      "Full-length exam simulation matching the real CSCA Mathematics structure."),
 ]
 

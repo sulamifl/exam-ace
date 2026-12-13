@@ -45,11 +45,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CONTENT_DIR = ROOT / "content"
+
+#: Каталог контента можно подменить переменной окружения: фабрика проверяет
+#: предпросмотр во временном каталоге тем же кодом, что CI проверяет настоящий.
+CONTENT_DIR = Path(os.environ.get("CSCA_CONTENT_DIR") or ROOT / "content")
+
+#: Файлы `content/*.json`, которые не являются банком вопросов: у них своя
+#: структура и своя проверка. Глоб `*.json` их подхватывает, поэтому список
+#: задан явно — иначе валидатор требует `id/title/questions` от блюпринта.
+NON_BANK_FILES = frozenset({"micro-lessons.json", "exam-blueprint.json"})
 
 # The step-by-step solution is derived by the same function the app serves
 # (ТЗ §3), so the check below cannot drift from what a student actually sees.
@@ -124,12 +133,23 @@ SUBTOTALS = {
         "Normal distribution (basic)",
     },
 }
-MOCK_BLUEPRINT = {
-    "Sets and Inequalities": 6,
-    "Functions": 23,
-    "Geometry and Algebra": 17,
-    "Probability and Statistics": 2,
-}
+def mock_blueprint() -> dict[str, int]:
+    """Структура мока — счёт по официальным вариантам, а не своя копия чисел.
+
+    Здесь лежала вторая копия плана (23/2), пока `exam-blueprint.json` говорил
+    24/1: копия разъехалась с источником, и мок №4, собранный строго по файлу,
+    получал предупреждение о собственной правильности (§18.1). Один источник
+    правды лучше двух: счёт по бумагам — в файле, валидатор его читает.
+    """
+    path = CONTENT_DIR / "exam-blueprint.json"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    modules = payload.get("modules")
+    if not isinstance(modules, dict) or not modules:
+        return {}
+    return {str(module): int(count) for module, count in modules.items()}
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -149,7 +169,11 @@ def load_files() -> dict[str, dict]:
         error(f"content directory not found: {CONTENT_DIR}")
         return files
     for path in sorted(CONTENT_DIR.glob("*.json")):
-        if path.name == "micro-lessons.json":
+        if path.name in NON_BANK_FILES:
+            # Не банк вопросов: микророуроки и блюпринт экзамена проверяются
+            # своими функциями (`check_micro_lessons`, `csca_engine.content`),
+            # и требовать от них `id/title/questions` — значит валидировать
+            # не тот контракт.
             continue
         try:
             files[path.name] = json.loads(path.read_text(encoding="utf-8"))
@@ -278,7 +302,10 @@ def check_blueprint(name: str, data: dict) -> None:
         for q in questions:
             if q.get("topic") in distribution:
                 distribution[q["topic"]] += 1
-        for module, expected in MOCK_BLUEPRINT.items():
+        blueprint = mock_blueprint()
+        if not blueprint:
+            error("exam-blueprint.json: модули не читаются — структуру мока нечем сверить")
+        for module, expected in blueprint.items():
             if distribution[module] != expected:
                 warn(f"{name}: module '{module}' has {distribution[module]} questions, blueprint expects {expected}")
 
@@ -401,6 +428,60 @@ def check_past_paper_reference() -> None:
         warn("content/past-paper-reference.md does not name the past paper it quotes")
 
 
+#: Русский слой живёт вне `content/` — он про интерфейс, а не про банк. Поэтому
+#: путь от корня, а не от каталога контента: фабрика гоняет валидатор на копии
+#: `content/`, но перевод у неё всё равно один.
+TRANSLATIONS_FILE = ROOT / "app" / "web" / "translations_ru.json"
+
+
+def check_translations(questions: dict[str, dict]) -> None:
+    """Сверить русский слой с банком: призрак — ошибка, пробел — поток.
+
+    Разделение намеренное. Новый вопрос приходит из фабрики по-английски и
+    ждёт перевода; требовать перевод в ту же секунду — значит блокировать
+    публикацию, ведь `publish`, `lesson` и `build_mock` проверяют банк на копии.
+    А запись ru, которой в банке уже нет, — это дрейф: ученик увидит перевод
+    вопроса, которого не существует. Ровно так 28 записей от прежней версии
+    диагностики (`diag-001…diag-028`) прожили незамеченными.
+    """
+    if not TRANSLATIONS_FILE.exists():
+        return
+    try:
+        payload = json.loads(TRANSLATIONS_FILE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        error(f"app/web/translations_ru.json: not valid JSON ({exc})")
+        return
+    russian = payload.get("questions")
+    if not isinstance(russian, dict):
+        error("app/web/translations_ru.json: 'questions' must map id → перевод")
+        return
+
+    ghosts = sorted(set(russian) - set(questions))
+    for qid in ghosts[:5]:
+        error(f"translations_ru.json [{qid}]: вопроса нет в банке — перевод в пустоту")
+    if len(ghosts) > 5:
+        error(f"translations_ru.json: ещё {len(ghosts) - 5} переводов без вопроса в банке")
+
+    missing = sorted(set(questions) - set(russian))
+    if missing:
+        warn(
+            f"{len(missing)} questions without ru translation "
+            f"(first: {', '.join(missing[:3])})"
+        )
+
+    for qid, record in russian.items():
+        bank = questions.get(qid)
+        if not isinstance(record, dict) or bank is None:
+            continue
+        expected = len(bank.get("options") or [])
+        found = len(record.get("options") or [])
+        if expected != found:
+            error(
+                f"translations_ru.json [{qid}]: {found} вариантов против "
+                f"{expected} в банке — варианты разъехались"
+            )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate the CSCA question bank.")
     parser.add_argument("--quiet", action="store_true", help="print only the summary")
@@ -438,6 +519,7 @@ def main() -> int:
 
     check_syllabus_coverage(all_questions)
     check_micro_lessons(all_questions)
+    check_translations(all_questions)
     check_past_paper_reference()
 
     print(f"files: {len(files)} | questions: {len(all_questions)}")

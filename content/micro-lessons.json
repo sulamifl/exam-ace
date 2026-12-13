@@ -409,7 +409,7 @@
       "trap": "Reporting the squared value without the root.",
       "rememberThis": "Magnitude is a length, so it is never negative.",
       "durationSeconds": 45,
-      "exampleQuestionIds": ["pr-geo-011"]
+      "exampleQuestionIds": ["pr-geo-011", "pr-geo-035"]
     },
     {
       "id": "ml-describe_trig_function_properties",
@@ -583,15 +583,15 @@
       "id": "ml-find_parabola_focus",
       "skill": "find_parabola_focus",
       "topic": "Geometry and Algebra",
-      "concept": "Focus of a parabola y² = 2px",
+      "concept": "Focus of a parabola y² = 4ax",
       "title": "Focus of a parabola",
-      "keyIdea": "Halve the coefficient of x.",
-      "formula": "y² = 2px ⇒ focus (p/2, 0)",
-      "example": "y² = 8x has focus (2, 0).",
-      "trap": "Reading p = 8 as the focus.",
-      "rememberThis": "Halve the coefficient that stands next to x.",
+      "keyIdea": "Divide the coefficient of x by four.",
+      "formula": "y² = 4ax ⇒ focus (a, 0), directrix x = −a",
+      "example": "y² = 8x gives a = 8 / 4 = 2, so the focus is (2, 0).",
+      "trap": "Reading the coefficient 8 itself as the focal distance.",
+      "rememberThis": "Focal distance = coefficient of x divided by four.",
       "durationSeconds": 50,
-      "exampleQuestionIds": ["diag-june26-021", "m3-036"]
+      "exampleQuestionIds": ["m3-036", "pr-geo-036"]
     },
     {
       "id": "ml-find_sequence_general_term",
@@ -647,7 +647,7 @@
       "trap": "Calling √2 rational because it can be written as a fraction.",
       "rememberThis": "Climb the ladder: every natural number is also an integer, rational and real.",
       "durationSeconds": 45,
-      "exampleQuestionIds": ["diag-june26-001"]
+      "exampleQuestionIds": ["pr-sets-014", "pr-sets-015"]
     },
     {
       "id": "ml-identify_quadrant",

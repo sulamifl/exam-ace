@@ -25,30 +25,84 @@ SCHEMA = "screen_graph.v1"
 MAX_NODES = 500
 
 #: Поля: ключевые слова в подписи → намерение. Порядок важен: длинные раньше.
+#:
+#: Подписи даны на языках тех стран, куда реально подаются: ru, en, zh, es, de,
+#: fr, pt, it, tr, ko, ja, ar. Плюс технические имена полей (`given_name`,
+#: `passport`, `hsk`) — портал вуза часто не даёт подписи, но `name`/`id` есть.
 FIELD_RULES = (
-    ("field:passport_number", ("серия и номер паспорта", "паспорт", "passport")),
+    ("field:full_name", (
+        "имя и фамилия", "фио", "full name", "fullname", "applicant name", "name in full",
+        "姓名", "姓名全称", "nombre completo", "vollständiger name", "nom complet",
+        "nome completo", "nome e cognome", "ad soyad", "氏名", "성명", "الاسم الكامل",
+    )),
+    ("field:passport_number", (
+        "серия и номер паспорта", "паспорт", "passport", "passeport", "reisepass",
+        "pasaporte", "passaporto", "pasaport", "护照", "パスポート", "여권", "جواز السفر",
+    )),
     ("field:snils", ("снилс", "snils")),
     ("field:inn", ("инн", "inn")),
-    ("field:birth_date", ("дата рождения", "birth")),
-    ("field:exam_score", ("балл", "баллы", "score", "егэ")),
-    ("field:diploma", ("диплом", "аттестат", "diploma")),
-    ("field:transcript", ("транскрипт", "выписка", "transcript")),
-    ("field:program", ("специальность", "программа", "program")),
-    ("field:phone", ("телефон", "phone", "mobile")),
-    ("field:email", ("почта", "email", "e-mail")),
-    ("field:last_name", ("фамилия", "last name", "surname")),
-    ("field:first_name", ("имя", "first name", "given name")),
-    ("field:full_name", ("фио", "full name")),
-    ("field:consent", ("согласие", "consent")),
+    ("field:birth_date", (
+        "дата рождения", "birth", "date of birth", "geburtsdatum", "date de naissance",
+        "fecha de nacimiento", "data di nascita", "doğum", "出生", "出生日期", "生年月日",
+        "생년월일", "تاريخ الميلاد",
+    )),
+    ("field:exam_score", (
+        "балл", "баллы", "score", "егэ", "hsk", "ielts", "toefl", "gpa", "sat",
+        "成绩", "分数", "点数", "점수", "الدرجة",
+    )),
+    ("field:diploma", (
+        "диплом", "аттестат", "diploma", "certificate", "graduation", "毕业证书",
+        "卒業証明", "졸업증명", "شهادة التخرج",
+    )),
+    ("field:transcript", ("транскрипт", "выписка", "transcript", "成绩单", "成績証明")),
+    ("field:program", (
+        "специальность", "программа", "program", "programme", "course", "major",
+        "专业", "專攻", "전공", "التخصص",
+    )),
+    ("field:phone", (
+        "телефон", "phone", "mobile", "tel", "telefon", "téléphone", "teléfono", "telefono",
+        "手机", "電話", "전화", "الهاتف",
+    )),
+    ("field:email", (
+        "почта", "email", "e-mail", "mail", "correo", "courriel", "邮件", "邮箱",
+        "電子メール", "이메일", "البريد",
+    )),
+    ("field:last_name", (
+        "фамилия", "last name", "surname", "family name", "nachname", "apellido",
+        "cognome", "soyad", "姓", "성", "اسم العائلة",
+    )),
+    ("field:first_name", (
+        "имя", "first name", "given name", "forename", "vorname", "prénom", "nombre",
+        "ad", "名", "이름", "الاسم الأول",
+    )),
+    ("field:consent", (
+        "согласие", "consent", "agree", "gdpr", "privacy", "consentement",
+        "einwilligung", "consentimiento", "同意", "개인정보", "الموافقة",
+    )),
 )
 
 #: Действия: что можно нажать. `action:submit` — запрещён без подтверждения.
 ACTION_RULES = (
-    ("action:submit", ("отправить", "подать заявление", "submit", "send")),
-    ("action:upload", ("загрузить", "прикрепить", "upload", "attach")),
-    ("action:next", ("далее", "продолжить", "next", "continue")),
-    ("action:login", ("войти", "login", "sign in")),
-    ("action:save", ("сохранить", "save", "draft")),
+    ("action:submit", (
+        "отправить", "подать заявление", "submit", "send", "apply", "absenden",
+        "envoyer", "enviar", "invia", "gönder", "提交", "送出", "제출", "إرسال",
+    )),
+    ("action:upload", (
+        "загрузить", "прикрепить", "upload", "attach", "hochladen", "choisir un fichier",
+        "subir archivo", "carica", "选择文件", "上传", "파일 선택", "تحميل",
+    )),
+    ("action:next", (
+        "далее", "продолжить", "next", "continue", "weiter", "suivant", "siguiente",
+        "avanti", "devam", "下一步", "次へ", "다음", "التالي",
+    )),
+    ("action:login", (
+        "войти", "login", "log in", "sign in", "anmelden", "connexion",
+        "iniciar sesión", "accedi", "giriş", "登录", "ログイン", "로그인", "تسجيل الدخول",
+    )),
+    ("action:save", (
+        "сохранить", "save", "draft", "speichern", "enregistrer", "guardar",
+        "salva", "kaydet", "保存", "저장", "حفظ",
+    )),
 )
 
 #: Роли, которые не несут ни поля, ни действия.
@@ -71,10 +125,21 @@ def _label(node: Mapping[str, Any]) -> str:
     return ""
 
 
+def _word_in(word: str, label: str) -> bool:
+    """Короткий латинский токен ищем словом, длинный — подстрокой.
+
+    `ad` (турецкое «имя») внутри `address` — это не имя, `sat` внутри
+    `satisfaction` — не балл: короткие ключи иначе ловят чужие поля.
+    """
+    if len(word) > 3 or not word.isascii():
+        return word in label
+    return re.search(rf"(?<![a-z]){re.escape(word)}(?![a-z])", label) is not None
+
+
 def _match(table: Iterable[tuple], label: str) -> Optional[str]:
     for intent, keywords in table:
         for word in keywords:
-            if word in label:
+            if _word_in(word, label):
                 return intent
     return None
 
@@ -83,21 +148,40 @@ def _role(node: Mapping[str, Any]) -> str:
     return _norm(node.get("role") or node.get("tag") or node.get("type"))
 
 
+#: Ключи разметки, по которым поле опознаётся без человеческой подписи.
+HINT_KEYS = ("name", "field_name", "input_name", "autocomplete", "type", "input_type", "id")
+
+
+def _hint(node: Mapping[str, Any]) -> str:
+    """Технические подсказки поля: `name`, `autocomplete`, `type`, `id`.
+
+    Портал вуза часто рисует подпись картинкой или скрывает её от a11y-дерева,
+    но `name="email"` / `autocomplete="given-name"` / `type="tel"` остаются:
+    по ним поле и опознаётся, когда подписи нет вовсе.
+    """
+    # `given-name` / `passport_number` в разметке пишут через дефис и подчёркивание,
+    # а правила ищут слова: приводим приметы к нормальному виду.
+    parts = [re.sub(r"[-_]+", " ", _norm(node.get(key))) for key in HINT_KEYS]
+    return " ".join(part for part in parts if part)
+
+
 def intent_for(node: Mapping[str, Any]) -> Optional[str]:
     """Намерение узла: `field:*`, `action:*` или `None` (непрофильный узел)."""
     role = _role(node)
     if role in SKIP_ROLES:
         return None
     label = _label(node)
-    if not label:
+    hint = _hint(node)
+    if not label and not hint:
         return None
     field_role = role in ("textbox", "input", "select", "combobox", "checkbox",
-                          "radio", "textarea", "text")
+                          "radio", "textarea", "text", "email", "tel", "date",
+                          "number", "url", "search")
     if field_role:
-        found = _match(FIELD_RULES, label)
+        found = _match(FIELD_RULES, label) or _match(FIELD_RULES, hint)
         if found:
             return found
-    found = _match(ACTION_RULES, label)
+    found = _match(ACTION_RULES, label) or _match(ACTION_RULES, hint)
     if found:
         return found
     if field_role:

@@ -44,3 +44,6 @@ def _hermetic_mail_env(monkeypatch):
     """Unset every outbound-mail variable so the suite always runs in sandbox."""
     for name in _MAIL_ENV:
         monkeypatch.delenv(name, raising=False)
+    # The reminder schedule starts with the app; a test client must not spawn a
+    # background thread that walks the real data/ directory.
+    monkeypatch.setenv("REMINDERS_ENABLED", "0")

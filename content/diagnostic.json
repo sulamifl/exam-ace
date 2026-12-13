@@ -10,7 +10,57 @@
     {
       "id": "sec-1",
       "title": "Section 1: Core Mathematical Competencies",
-      "questionCount": 48
+      "questionCount": 48,
+      "questionIds": [
+        "diag-june26-001",
+        "diag-june26-002",
+        "diag-june26-003",
+        "diag-june26-004",
+        "diag-june26-005",
+        "diag-june26-006",
+        "diag-june26-007",
+        "diag-june26-008",
+        "diag-june26-009",
+        "diag-june26-010",
+        "diag-june26-011",
+        "diag-june26-012",
+        "diag-june26-013",
+        "diag-june26-014",
+        "diag-june26-015",
+        "diag-june26-016",
+        "diag-june26-017",
+        "diag-june26-018",
+        "diag-june26-019",
+        "diag-june26-020",
+        "diag-june26-021",
+        "diag-june26-022",
+        "diag-june26-023",
+        "diag-june26-024",
+        "diag-june26-025",
+        "diag-june26-026",
+        "diag-june26-027",
+        "diag-june26-028",
+        "diag-june26-029",
+        "diag-june26-030",
+        "diag-june26-031",
+        "diag-june26-032",
+        "diag-june26-033",
+        "diag-june26-034",
+        "diag-june26-035",
+        "diag-june26-036",
+        "diag-june26-037",
+        "diag-june26-038",
+        "diag-june26-039",
+        "diag-june26-040",
+        "diag-june26-041",
+        "diag-june26-042",
+        "diag-june26-043",
+        "diag-june26-044",
+        "diag-june26-045",
+        "diag-june26-046",
+        "diag-june26-047",
+        "diag-june26-048"
+      ]
     }
   ],
   "questions": [
@@ -18,7 +68,7 @@
       "id": "diag-june26-001",
       "subject": "mathematics",
       "topic": "Sets and Inequalities",
-      "subtopic": "Set representation",
+      "subtopic": "Set representation & membership",
       "difficulty": "easy",
       "skill": "represent_set_from_condition",
       "concept": "Set elements and subset notation",
@@ -45,7 +95,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-sets-001",
+        "m2-001"
+      ],
       "steps": [
         "Solve x² = 1 to find elements of set A: x = ±1.",
         "Write set A explicitly: A = {-1, 1}.",
@@ -56,7 +109,7 @@
       "id": "diag-june26-002",
       "subject": "mathematics",
       "topic": "Sets and Inequalities",
-      "subtopic": "Set operations",
+      "subtopic": "Set operations (union / intersection / subset)",
       "difficulty": "easy",
       "skill": "compute_intersection_and_union",
       "concept": "Intersection of sets",
@@ -83,7 +136,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-sets-007",
+        "pr-sets-012"
+      ],
       "steps": [
         "List elements of A: 1, 2, 3.",
         "Identify which of them are in B: 2 and 3.",
@@ -121,7 +177,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-sets-003",
+        "pr-sets-008"
+      ],
       "steps": [
         "Find the roots: x = -4 and x = 2.",
         "Draw the sign chart: positive on (-∞, -4), negative on (-4, 2), positive on (2, +∞).",
@@ -132,7 +191,7 @@
       "id": "diag-june26-004",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Domain of function",
+      "subtopic": "Domain and range",
       "difficulty": "medium",
       "skill": "find_function_domain",
       "concept": "Domain of rational functions",
@@ -158,7 +217,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-001",
+        "pr-fn-029"
+      ],
       "steps": [
         "Set denominators ≠ 0: x ≠ 1, x ≠ 2, x ≠ 3.",
         "Write the union of open intervals: (-∞, 1) ∪ (1, 2) ∪ (2, 3) ∪ (3, +∞)."
@@ -168,7 +230,7 @@
       "id": "diag-june26-005",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Coordinate plane",
+      "subtopic": "Coordinate system & quadrants",
       "difficulty": "easy",
       "skill": "identify_quadrant",
       "concept": "Signs of coordinates across quadrants",
@@ -195,7 +257,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-001",
+        "pr-geo-002"
+      ],
       "steps": [
         "Identify signs for quadrant II: x < 0, y > 0.",
         "Determine signs for Q: 2x < 0, 3y > 0.",
@@ -206,7 +271,7 @@
       "id": "diag-june26-006",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Trigonometric values",
+      "subtopic": "Trigonometric functions (values, identities, reduction)",
       "difficulty": "easy",
       "skill": "evaluate_trig_special_angle",
       "concept": "Special angle trigonometric values",
@@ -232,7 +297,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-005",
+        "m1-006"
+      ],
       "steps": [
         "Recall cos(π/3) = cos(60°) = 1/2.",
         "Verify other values: sin(π/3) = √3/2, tan(π/3) = √3, sin(π) = 0."
@@ -242,7 +310,7 @@
       "id": "diag-june26-007",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Function parity",
+      "subtopic": "Parity (even / odd)",
       "difficulty": "easy",
       "skill": "determine_function_parity",
       "concept": "Definition and properties of odd functions",
@@ -269,7 +337,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-002",
+        "pr-fn-027"
+      ],
       "steps": [
         "Recall definition of odd function: f(-x) = -f(x).",
         "Notice B asserts f(-x) = f(x), which defines an even function.",
@@ -308,7 +379,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-003",
+        "pr-fn-028"
+      ],
       "steps": [
         "Express x via y: x = y/2.",
         "Swap variables: y = x/2.",
@@ -347,7 +421,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-004",
+        "pr-fn-015"
+      ],
       "steps": [
         "Rewrite y = e^(-x) as (1/e)^x.",
         "Observe that base 1/e < 1.",
@@ -358,7 +435,7 @@
       "id": "diag-june26-010",
       "subject": "mathematics",
       "topic": "Sets and Inequalities",
-      "subtopic": "Rational inequalities",
+      "subtopic": "Rational (fractional) inequalities",
       "difficulty": "medium",
       "skill": "solve_rational_inequality",
       "concept": "Solving rational inequalities",
@@ -385,7 +462,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-sets-004",
+        "m1-011"
+      ],
       "steps": [
         "Divide by -2 and flip sign: 1/(x - 2) ≥ 0.",
         "Set denominator > 0: x - 2 > 0 ⇒ x > 2.",
@@ -396,7 +476,7 @@
       "id": "diag-june26-011",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Coordinate plane",
+      "subtopic": "Coordinate system & quadrants",
       "difficulty": "easy",
       "skill": "identify_quadrant",
       "concept": "Third quadrant coordinates",
@@ -422,7 +502,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-001",
+        "pr-geo-002"
+      ],
       "steps": [
         "Check sign rule for quadrant III: x < 0, y < 0.",
         "Identify (-1, -2) as the only point with both coordinates negative."
@@ -459,7 +542,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "m1-012",
+        "m2-012"
+      ],
       "steps": [
         "Apply property b² = ac.",
         "Substitute ac = 100: b² = 100.",
@@ -470,7 +556,7 @@
       "id": "diag-june26-013",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Angle of inclination",
+      "subtopic": "Lines (slope, angle, equation, parallel / perpendicular, intersection)",
       "difficulty": "medium",
       "skill": "find_angle_of_inclination",
       "concept": "Slope and angle of inclination",
@@ -496,7 +582,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "m1-014",
+        "m2-014"
+      ],
       "steps": [
         "Compute slope: k = (2 - 1) / (0 - (-1)) = 1.",
         "Solve tan(α) = 1 for 0° ≤ α < 180°: α = 45°."
@@ -506,7 +595,7 @@
       "id": "diag-june26-014",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Trigonometric definitions",
+      "subtopic": "Trigonometric functions (values, identities, reduction)",
       "difficulty": "medium",
       "skill": "trig_value_given_quadrant",
       "concept": "Trigonometric functions on terminal ray",
@@ -533,7 +622,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-006",
+        "m1-015"
+      ],
       "steps": [
         "Calculate r: r = √(1 + 4) = √5.",
         "Compute sin(α) = y/r = 2/√5.",
@@ -544,7 +636,7 @@
       "id": "diag-june26-015",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Slope of line",
+      "subtopic": "Lines (slope, angle, equation, parallel / perpendicular, intersection)",
       "difficulty": "easy",
       "skill": "compute_slope",
       "concept": "Slope between two points",
@@ -570,7 +662,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-004",
+        "m3-031"
+      ],
       "steps": [
         "Apply slope formula: k = (y₂ - y₁) / (x₂ - x₁).",
         "Substitute coordinates: (3 - 1) / (2 - (-1)) = 2 / 3."
@@ -580,7 +675,7 @@
       "id": "diag-june26-016",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Arithmetic sequence",
+      "subtopic": "Arithmetic sequences",
       "difficulty": "easy",
       "skill": "arithmetic_sequence_general_term",
       "concept": "N-th term of arithmetic progression",
@@ -606,7 +701,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-017",
+        "m1-013"
+      ],
       "steps": [
         "Use formula: a₉ = a₁ + 8d.",
         "Substitute: 1 + 8 · 2 = 17."
@@ -616,7 +714,7 @@
       "id": "diag-june26-017",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Distance formula",
+      "subtopic": "Distance & midpoint",
       "difficulty": "easy",
       "skill": "compute_distance_between_points",
       "concept": "Distance between points in the plane",
@@ -643,7 +741,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-002",
+        "m1-016"
+      ],
       "steps": [
         "Compute differences: Δx = 1, Δy = -1.",
         "Square and add: 1² + (-1)² = 2.",
@@ -654,7 +755,7 @@
       "id": "diag-june26-018",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Equations of lines",
+      "subtopic": "Lines (slope, angle, equation, parallel / perpendicular, intersection)",
       "difficulty": "easy",
       "skill": "write_line_equation",
       "concept": "Direct proportionality line equation",
@@ -680,7 +781,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-005",
+        "m1-017"
+      ],
       "steps": [
         "Identify origin line formula: y = kx.",
         "Substitute k = 2: y = 2x."
@@ -690,7 +794,7 @@
       "id": "diag-june26-019",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Circle equations",
+      "subtopic": "Circles",
       "difficulty": "easy",
       "skill": "write_circle_equation",
       "concept": "Standard equation of a circle",
@@ -716,7 +820,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-006",
+        "m1-018"
+      ],
       "steps": [
         "Recall circle formula: (x - h)² + (y - k)² = r².",
         "Substitute h = 2, k = 5, r = 5: (x - 2)² + (y - 5)² = 25."
@@ -726,7 +833,7 @@
       "id": "diag-june26-020",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Trigonometric identities",
+      "subtopic": "Trigonometric functions (values, identities, reduction)",
       "difficulty": "medium",
       "skill": "simplify_trig_expression",
       "concept": "Trigonometric relationship between cos and tan",
@@ -753,7 +860,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-010",
+        "m1-019"
+      ],
       "steps": [
         "Find sin²(α) = 1 - 1/2 = 1/2.",
         "Compute tan²(α) = 1/2 / 1/2 = 1.",
@@ -791,7 +901,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-021",
+        "m1-045"
+      ],
       "steps": [
         "Compute first terms: a₁ = 2, a₂ = -2.",
         "Notice pairs cancel: 2 + (-2) = 0.",
@@ -802,7 +915,7 @@
       "id": "diag-june26-022",
       "subject": "mathematics",
       "topic": "Sets and Inequalities",
-      "subtopic": "Inequality properties",
+      "subtopic": "Comparing values / basic inequalities",
       "difficulty": "easy",
       "skill": "apply_inequality_properties",
       "concept": "Inequality properties under addition",
@@ -828,7 +941,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-sets-006",
+        "pr-sets-010"
+      ],
       "steps": [
         "Recall the inequality addition theorem: a > b implies a + c > b + c for any real number c.",
         "Conclude that adding c preserves the strict inequality: a + c > b + c."
@@ -838,7 +954,7 @@
       "id": "diag-june26-023",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Quadratic function",
+      "subtopic": "Parity (even / odd)",
       "difficulty": "easy",
       "skill": "determine_function_parity",
       "concept": "Parabola symmetry",
@@ -864,7 +980,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-002",
+        "pr-fn-027"
+      ],
       "steps": [
         "Check f(-x) = f(x): even function.",
         "Even functions are symmetric about the y-axis."
@@ -874,7 +993,7 @@
       "id": "diag-june26-024",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Arithmetic sequence",
+      "subtopic": "Arithmetic sequences",
       "difficulty": "easy",
       "skill": "arithmetic_sequence_general_term",
       "concept": "Finding term of arithmetic sequence",
@@ -900,7 +1019,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-017",
+        "m1-013"
+      ],
       "steps": [
         "Find d = 3 - 1 = 2.",
         "Calculate a₅ = 1 + 4 · 2 = 9."
@@ -910,7 +1032,7 @@
       "id": "diag-june26-025",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Double angle formulas",
+      "subtopic": "Double / half angle",
       "difficulty": "medium",
       "skill": "apply_double_angle",
       "concept": "Double angle cosine identity",
@@ -936,7 +1058,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-008",
+        "m1-023"
+      ],
       "steps": [
         "Apply cos(2α) = 1 - 2sin²(α).",
         "Substitute sin²(α) = 1/4: 1 - 2(1/4) = 1/2."
@@ -946,7 +1071,7 @@
       "id": "diag-june26-026",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Line intersections",
+      "subtopic": "Lines (slope, angle, equation, parallel / perpendicular, intersection)",
       "difficulty": "medium",
       "skill": "find_intersection_of_lines",
       "concept": "Intersection of two straight lines",
@@ -974,7 +1099,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "m1-024",
+        "m2-024"
+      ],
       "steps": [
         "Write equation for l₂: y = 1 - x.",
         "Solve system: x + 3 = 1 - x ⇒ x = -1.",
@@ -986,7 +1114,7 @@
       "id": "diag-june26-027",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Circle equations",
+      "subtopic": "Circles",
       "difficulty": "easy",
       "skill": "write_circle_equation",
       "concept": "Circle passing through point",
@@ -1012,7 +1140,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-006",
+        "m1-018"
+      ],
       "steps": [
         "Calculate radius: r = 2.",
         "Form equation: (x - 2)² + (y - 0)² = 2² = 4."
@@ -1049,7 +1180,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-010",
+        "m1-025"
+      ],
       "steps": [
         "Calculate c² = a² + b² = 16 + 9 = 25.",
         "Take root: c = 5.",
@@ -1060,7 +1194,7 @@
       "id": "diag-june26-029",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Logarithms",
+      "subtopic": "Power, exponential & logarithmic functions",
       "difficulty": "medium",
       "skill": "evaluate_logarithms",
       "concept": "Base change and evaluation of logarithms",
@@ -1088,7 +1222,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-012",
+        "m1-026"
+      ],
       "steps": [
         "Evaluate log₅(1) = 0.",
         "Simplify denominator: log₂₅(4) = log₅(2).",
@@ -1100,7 +1237,7 @@
       "id": "diag-june26-030",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Sequences",
+      "subtopic": "Geometric sequences",
       "difficulty": "medium",
       "skill": "find_sequence_general_term",
       "concept": "General term of alternating geometric progression",
@@ -1126,7 +1263,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-019",
+        "m1-020"
+      ],
       "steps": [
         "Find q = (-1/4) / (1/2) = -1/2.",
         "Formula: a_n = (1/2)(-1/2)^(n - 1) = (-1)^(n - 1) / 2^n."
@@ -1136,7 +1276,7 @@
       "id": "diag-june26-031",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Trigonometric functions",
+      "subtopic": "Trigonometric functions (values, identities, reduction)",
       "difficulty": "easy",
       "skill": "describe_trig_function_properties",
       "concept": "Properties of cosine function",
@@ -1162,7 +1302,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-016",
+        "m1-027"
+      ],
       "steps": [
         "Recall cos(x) = 0 at x = π/2 + πk.",
         "Since k ∈ Z, there are infinitely many zeros."
@@ -1199,7 +1342,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-008",
+        "pr-geo-013"
+      ],
       "steps": [
         "Standard form: x² = 4y.",
         "Parameter: 2p = 4 ⇒ p = 2.",
@@ -1210,7 +1356,7 @@
       "id": "diag-june26-033",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Parallel and perpendicular lines",
+      "subtopic": "Lines (slope, angle, equation, parallel / perpendicular, intersection)",
       "difficulty": "medium",
       "skill": "apply_perpendicular_condition",
       "concept": "Perpendicularity of lines",
@@ -1237,7 +1383,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "m1-043",
+        "m2-030"
+      ],
       "steps": [
         "Extract normal vectors: n₁ = (1, 2), n₃ = (2, -1).",
         "Compute dot product: 1(2) + 2(-1) = 0.",
@@ -1248,7 +1397,7 @@
       "id": "diag-june26-034",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Angle subtraction formula",
+      "subtopic": "Double / half angle",
       "difficulty": "medium",
       "skill": "apply_angle_addition",
       "concept": "Tangent difference formula",
@@ -1275,7 +1424,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-011",
+        "pr-fn-023"
+      ],
       "steps": [
         "Express angle: π/12 = π/4 - π/6.",
         "Apply formula: (1 - √3/3)/(1 + √3/3).",
@@ -1286,7 +1438,7 @@
       "id": "diag-june26-035",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Domain of function",
+      "subtopic": "Domain and range",
       "difficulty": "medium",
       "skill": "find_function_domain",
       "concept": "Domain with square root and logarithm",
@@ -1314,7 +1466,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-001",
+        "pr-fn-029"
+      ],
       "steps": [
         "Condition 1: x ≥ -3.",
         "Condition 2: x ≠ 2.",
@@ -1326,7 +1481,7 @@
       "id": "diag-june26-036",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Half angle formula",
+      "subtopic": "Double / half angle",
       "difficulty": "medium",
       "skill": "apply_half_angle",
       "concept": "Half-angle formula and quadrant signs",
@@ -1353,7 +1508,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-009",
+        "m1-037"
+      ],
       "steps": [
         "Determine quadrant of α/2: (3π/4, π) ⇒ quadrant II ⇒ sin > 0.",
         "Apply formula: sin²(α/2) = (1 - 3/5)/2 = 1/5.",
@@ -1364,7 +1522,7 @@
       "id": "diag-june26-037",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Reduction formulas",
+      "subtopic": "Trigonometric functions (values, identities, reduction)",
       "difficulty": "easy",
       "skill": "apply_reduction_formulas",
       "concept": "Trigonometric reduction identities",
@@ -1391,7 +1549,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-007",
+        "pr-fn-024"
+      ],
       "steps": [
         "Apply 2π periodicity of cosine: cos(2π - α) = cos(-α).",
         "Apply the even property of cosine: cos(-α) = cos(α).",
@@ -1402,7 +1563,7 @@
       "id": "diag-june26-038",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Trigonometric evaluation",
+      "subtopic": "Trigonometric functions (values, identities, reduction)",
       "difficulty": "medium",
       "skill": "apply_half_angle",
       "concept": "Evaluating half-angle from known cosine",
@@ -1429,7 +1590,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-009",
+        "m1-037"
+      ],
       "steps": [
         "Find angle α: α = 2π/3.",
         "Half angle: α/2 = π/3.",
@@ -1440,7 +1604,7 @@
       "id": "diag-june26-039",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Tangent properties",
+      "subtopic": "Trigonometric functions (values, identities, reduction)",
       "difficulty": "medium",
       "skill": "describe_trig_function_properties",
       "concept": "Monotonicity and domain of tan(-2x)",
@@ -1467,7 +1631,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-016",
+        "m1-027"
+      ],
       "steps": [
         "Rewrite as y = -tan(2x).",
         "Check interval (-π/4, π/4): 2x ∈ (-π/2, π/2).",
@@ -1478,7 +1645,7 @@
       "id": "diag-june26-040",
       "subject": "mathematics",
       "topic": "Geometry and Algebra",
-      "subtopic": "Ellipse equations",
+      "subtopic": "Ellipse",
       "difficulty": "medium",
       "skill": "write_ellipse_equation",
       "concept": "Equation of vertical ellipse",
@@ -1506,7 +1673,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "m1-041",
+        "m2-041"
+      ],
       "steps": [
         "Find c = 2.",
         "Find a: e = c/a = 2/3 ⇒ a = 3.",
@@ -1518,7 +1688,7 @@
       "id": "diag-june26-041",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Sequences",
+      "subtopic": "Recursive sequences & sums",
       "difficulty": "hard",
       "skill": "find_sequence_general_term",
       "concept": "Finding general term from sum S_n",
@@ -1546,7 +1716,10 @@
         "diagnostic",
         "hard"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-019",
+        "m1-020"
+      ],
       "steps": [
         "Use a_n = S_n - S_{n-1}.",
         "Expand S_{n-1} = n³ - 2n² + 2n - 1.",
@@ -1558,7 +1731,7 @@
       "id": "diag-june26-042",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Logarithms",
+      "subtopic": "Power, exponential & logarithmic functions",
       "difficulty": "medium",
       "skill": "compare_logarithm_values",
       "concept": "Logarithmic inequalities",
@@ -1585,7 +1758,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-013",
+        "m1-040"
+      ],
       "steps": [
         "Note base a > 1 ⇒ function increases.",
         "Inequality reduces to x > x² with x > 0.",
@@ -1622,7 +1798,10 @@
         "diagnostic",
         "easy"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-009",
+        "pr-geo-014"
+      ],
       "steps": [
         "Examine center: (0, 0) is always the center.",
         "Note statements A and B assume a > b, which is not stated."
@@ -1660,7 +1839,10 @@
         "diagnostic",
         "hard"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-018",
+        "m1-042"
+      ],
       "steps": [
         "Expand |c|² as a quadratic in λ: 3λ² - 3λ + 1.",
         "Find vertex at λ = 1/2.",
@@ -1672,7 +1854,7 @@
       "id": "diag-june26-045",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Geometric sequence sum",
+      "subtopic": "Geometric sequences",
       "difficulty": "hard",
       "skill": "compute_geometric_sequence_sum",
       "concept": "Sum formula from sequence recurrence",
@@ -1699,7 +1881,10 @@
         "diagnostic",
         "hard"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-021",
+        "m1-045"
+      ],
       "steps": [
         "Find q: 3a_{n+2} = 5a_{n+1} ⇒ q = 5/3.",
         "Find a₁ = 1 from n = 1.",
@@ -1738,7 +1923,10 @@
         "diagnostic",
         "medium"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-geo-020",
+        "m3-042"
+      ],
       "steps": [
         "Substitute z: z + 1 = i, z + 2 = 1 + i.",
         "Evaluate i / (1 + i) = (1 + i)/2.",
@@ -1750,7 +1938,7 @@
       "id": "diag-june26-047",
       "subject": "mathematics",
       "topic": "Functions",
-      "subtopic": "Reciprocal sequence",
+      "subtopic": "Recursive sequences & sums",
       "difficulty": "hard",
       "skill": "compute_arithmetic_sequence_sum",
       "concept": "Reciprocal transformation of recursive sequence",
@@ -1778,7 +1966,10 @@
         "diagnostic",
         "hard"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-fn-018",
+        "m3-028"
+      ],
       "steps": [
         "Reciprocal: b_{n+1} = b_n + 2.",
         "Initial term: b₁ = 1/(1/2) = 2.",
@@ -1817,7 +2008,10 @@
         "diagnostic",
         "hard"
       ],
-      "relatedQuestionIds": [],
+      "relatedQuestionIds": [
+        "pr-prob-003",
+        "pr-prob-004"
+      ],
       "steps": [
         "Calculate P(2) = 2/3 ≈ 0.667.",
         "Calculate P(4) = 6/35 ≈ 0.171.",

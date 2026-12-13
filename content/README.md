@@ -158,7 +158,7 @@ Aligned with `PRD.md` §14:
 | File                    | Contents | Count |
 |-------------------------|----------|-------|
 | `diagnostic.json`       | Adaptive diagnostic (target level + weak/strong topics) | 48 |
-| `practice.json`         | Targeted practice bank, tagged by topic & skill | 93 |
+| `practice.json`         | Targeted practice bank, tagged by topic & skill | 97 |
 | `mock-test-1.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-2.json`      | Full mock, exam-realistic structure | 48 |
 | `mock-test-3.json`      | Full mock, exam-realistic structure | 48 |

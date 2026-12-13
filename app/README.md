@@ -69,6 +69,27 @@ persistence and the UI.
 | [`web/index.html`](web/index.html) | Mobile-first single-page UI: landing, onboarding, loop, account | §21 |
 | `web/euos-shell.js`, `web/euos-shell.css` | Vendored EduOS federation shell (P1-7), copied from `eduos/static/` by `scripts/sync_shell.py`. **Served by explicit routes, not `StaticFiles`** — this app has no static mount, so each file needs its own handler with the right media type; served as `text/plain` a stylesheet is ignored and a script is refused | plan §7 |
 | `/euos-shell-config.js` (route) | Product config (`current: "exam-ace"`, `assetBase: ""`, hub + partner links), **rendered from the environment per request** (P1-9) — not a file, so `*.example.org` placeholders cannot ship again. Reads `ECOSYSTEM_HUB_URL`, `ECOSYSTEM_SAIYAN_URL`, `ECOSYSTEM_EXAM_ACE_URL`, `ECOSYSTEM_LEADAI_URL` (falling back to `PUBLIC_BASE_URL` for its own tile); an empty variable drops the tile | plan §7 |
+| [`admissions.py`](admissions.py) | University admission domain: campaign → programme → application → documents → submission → decision, in one JSON file | admissions |
+| [`admissions_router.py`](admissions_router.py) | `/api/admissions/*`, including the agent (`/plan`, `/run`, `/status`, `/confirm`) and the counsellor (`/counselor`, `/advice`) | admissions |
+| `issut/` | The application agent: [`perception.py`](issut/perception.py) (a11y tree → `screen_graph.v1`), [`strategy.py`](issut/strategy.py) (plan of fill/upload/submit steps), [`executor.py`](issut/executor.py) (replay or Playwright driver), [`guardrails.py`](issut/guardrails.py) (one-time submit tokens, consent, masking), [`memory.py`](issut/memory.py) (selector cache) | admissions |
+| [`issut/counselor.py`](issut/counselor.py) | The LLM half of AI-подача: prompt built from the plan, any OpenAI-compatible provider via `ISSUT_LLM_*`, and a deterministic `fallback()` labelled `source="rules"` when there is no key or the provider fails | admissions |
+
+## AI application: who is allowed to decide what
+
+The flagship module is split so that a language model can never break an application.
+
+- **The model writes prose only.** It receives a compact context (programme,
+  application status, the step plan, the top recommendations) with passport and surname
+  stripped, and returns advice. It never supplies a field value, never chooses a
+  document, never clicks anything.
+- **The plan is deterministic.** `strategy.plan()` maps `screen_graph.v1` nodes to
+  fill/upload/submit steps by keyword tables in `perception.py`; the same page always
+  yields the same plan.
+- **Submission is human.** `guardrails.Guard` issues a one-time token instead of
+  clicking submit; `/confirm` consumes it. A replay run never clicks submit at all.
+- **Degrading beats failing.** No `ISSUT_LLM_API_KEY` → the counsellor answers from the
+  plan and the UI says «правила агента»; a provider error → the same answer with
+  `degraded: true` and the reason, never a `500`.
 
 ## How the rules work
 

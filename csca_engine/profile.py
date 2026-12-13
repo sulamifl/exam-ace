@@ -50,12 +50,30 @@ class Profile:
 
     @classmethod
     def from_dict(cls, raw: dict, today: date | None = None) -> "Profile":
-        return cls.create(
-            subject=raw.get("subject", DEFAULT_SUBJECT),
-            exam_date=raw["examDate"],
-            target_score=raw["targetScore"],
-            daily_minutes=raw["dailyMinutes"],
-            today=today,
+        """Прочитать профиль.
+
+        ``today`` передаётся только когда это ещё не профиль, а введённые данные
+        (онбординг) — тогда дата экзамена проверяется. У сохранённого профиля
+        прошедшая дата экзамена — состояние, а не ошибка: до неё доходит каждый
+        ученик, и проверка здесь превращала сохранённую сессию в исключение
+        (нашёл живой прогон: `Exam date cannot be in the past.` на аккаунте,
+        чей экзамен уже прошёл, — падал весь прогон напоминаний).
+        """
+        if today is not None:
+            return cls.create(
+                subject=raw.get("subject", DEFAULT_SUBJECT),
+                exam_date=raw["examDate"],
+                target_score=raw["targetScore"],
+                daily_minutes=raw["dailyMinutes"],
+                today=today,
+            )
+        parsed = raw["examDate"]
+        return cls(
+            subject=(raw.get("subject") or DEFAULT_SUBJECT).strip().lower(),
+            exam_date=parsed if isinstance(parsed, date) else _parse_date(parsed),
+            target_score=int(raw["targetScore"]),
+            daily_minutes=int(raw["dailyMinutes"]),
+            created_at=float(raw.get("createdAt") or time.time()),
         )
 
     def days_left(self, today: date | None = None) -> int:

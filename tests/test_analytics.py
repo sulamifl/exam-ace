@@ -275,7 +275,7 @@ def test_analytics_picks_up_mock_scores(client):
     assert data["mocks"]["bestScore"] == 50
     assert data["mocks"]["lastScore"] == 50
     assert data["mocks"]["history"][0]["paperId"] == "mock-2"
-    assert data["mocks"]["available"] == 3
+    assert data["mocks"]["available"] == len(server.bank.mocks)
     # The mock answers are ordinary attempts: they feed the accuracy and the trend.
     assert data["answered"] == len(server.bank.diagnostic_questions()) + 48
     assert 0 < data["accuracy"] < 1

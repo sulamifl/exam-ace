@@ -66,11 +66,33 @@ def _key(intent: str) -> str:
     return str(intent or "").split(":", 1)[-1]
 
 
+#: Как люди и разные вузы называют одно и то же поле. Профиль студента
+#: приходит из анкеты exam-ace, но у вуза США это `gpa`, у китайского — `hsk`,
+#: у британского — `ielts`: без синонимов половина полей осталась бы пустой.
+PROFILE_ALIASES = {
+    "full_name": ("full_name", "fullname", "name", "applicant_name", "fio", "фио"),
+    "first_name": ("first_name", "given_name", "forename", "vorname", "имя"),
+    "last_name": ("last_name", "surname", "family_name", "nachname", "фамилия"),
+    "passport_number": ("passport_number", "passport", "passport_no", "id_number", "паспорт"),
+    "birth_date": ("birth_date", "dob", "date_of_birth", "geburtsdatum", "дата_рождения"),
+    "email": ("email", "e_mail", "mail", "почта"),
+    "phone": ("phone", "tel", "mobile", "telefon", "телефон"),
+    "exam_score": ("exam_score", "score", "gpa", "sat", "hsk", "ielts", "toefl", "балл"),
+    "program": ("program", "programme", "major", "course", "специальность"),
+    "diploma": ("diploma", "аттестат", "certificate"),
+    "transcript": ("transcript", "выписка"),
+    "snils": ("snils", "снилс"),
+    "inn": ("inn", "инн"),
+    "consent": ("consent", "согласие"),
+}
+
+
 def value_for(profile: Mapping[str, Any], intent: str) -> str:
-    """Значение из профиля: и по имени намерения, и по короткому ключу."""
+    """Значение из профиля: по намерению, короткому ключу и синониму вуза."""
     if not isinstance(profile, Mapping):
         return ""
-    for name in (intent, _key(intent)):
+    key = _key(intent)
+    for name in (intent, key) + tuple(PROFILE_ALIASES.get(key, ())):
         raw = profile.get(name)
         if raw is None or raw == "":
             continue
@@ -152,7 +174,12 @@ def plan(
         steps.append({"action": "fill", "intent": intent, "value": value, "origin": "profile"})
 
     submit = perception.submit_node(graph)
-    if submit is None:
+    if submit is None and (perception.find(graph, "action:next")
+                           or perception.find(graph, "action:save")):
+        # Многошаговая анкета: экран кончается «Далее»/«Сохранить», отправка —
+        # на последнем шаге. Это не блокировка: исполнитель пройдёт экраны сам.
+        status = STATUS_NEEDS_USER
+    elif submit is None:
         tasks.append(_task("page", "action:submit", "на странице нет кнопки отправки"))
         status = STATUS_BLOCKED
     else:
@@ -173,6 +200,10 @@ def plan(
         "status": status,
         "steps": steps,
         "tasks": tasks,
+        # Профиль и файлы остаются в плане: у многошаговой анкеты каждый новый
+        # экран — новый план, и значения для него берутся отсюда, а не из воздуха.
+        "profile": dict(source) if isinstance(source, Mapping) else {},
+        "assets": dict(assets) if isinstance(assets, Mapping) else {},
         "page": {
             "url": str(graph.get("url") or ""),
             "title": str(graph.get("title") or ""),

@@ -20,7 +20,7 @@ if str(_ROOT) not in sys.path:
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import exampacks, server, tracks, universities  # noqa: E402
+from app import countries, exampacks, server, tracks, universities  # noqa: E402
 
 
 def _catalog() -> universities.UniversityCatalog:
@@ -60,7 +60,13 @@ class TestTrackHelpers(unittest.TestCase):
         self.assertIsNone(tracks.track_for_exam("gre"))
 
     def test_country_codes_scope_the_catalogue(self):
-        self.assertEqual(tracks.country_codes("west"), ("GB", "US", "CA", "AU"))
+        west = tracks.country_codes("west")
+        # Западный трек — весь реестр стран, кроме Китая: вуз из Германии,
+        # Кореи или Турции иначе не попадал ни в одно направление.
+        self.assertEqual(len(west), len(countries.COUNTRY_CODES) - 1)
+        self.assertIn("DE", west)
+        self.assertIn("US", west)
+        self.assertNotIn("CN", west)
         self.assertEqual(tracks.country_codes("china"), ("CN",))
 
     def test_unknown_track_is_an_error_not_a_silent_default(self):
@@ -111,10 +117,11 @@ class TestTrackRegistry(unittest.TestCase):
             [item["exam"] for item in west["exam_packs"]],
             ["ielts", "toefl", "sat"],
         )
-        self.assertEqual(
-            [item["code"] for item in west["countries"]],
-            ["GB", "US", "CA", "AU"],
-        )
+        codes = [item["code"] for item in west["countries"]]
+        self.assertIn("GB", codes)
+        self.assertIn("US", codes)
+        self.assertIn("DE", codes)
+        self.assertNotIn("CN", codes)
         self.assertGreaterEqual(west["admissions"]["universities"], 20)
         # HSK — требование Китая; на западном треке счётчик обязан быть нулевым.
         self.assertEqual(west["admissions"]["hsk_required"], 0)
@@ -126,7 +133,7 @@ class TestTrackRegistry(unittest.TestCase):
     def test_summary_works_without_content(self):
         rows = tracks.summary(lang="ru")
         self.assertEqual([row["key"] for row in rows], ["china", "west"])
-        self.assertEqual(len(rows[1]["countries"]), 4)
+        self.assertEqual(len(rows[1]["countries"]), len(countries.COUNTRY_CODES) - 1)
 
 
 class TestCatalogueScoping(unittest.TestCase):

@@ -11,7 +11,11 @@
 """
 from __future__ import annotations
 
+import base64
 import logging
+import os
+import time
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -22,6 +26,7 @@ from . import admissions as adm
 from . import countries
 from . import tracks
 from . import universities as uni
+from .issut import counselor
 from .issut import executor as issut_executor
 from .issut import guardrails, perception, strategy
 from .issut import memory as issut_memory
@@ -66,6 +71,8 @@ class ApplicationIn(BaseModel):
     program_id: str = Field(max_length=40)
     profile: Optional[Dict[str, Any]] = None
     note: str = Field(default="", max_length=2000)
+    #: Адрес настоящей анкеты вуза: его открывает живой браузер.
+    portal: str = Field(default="", max_length=2000)
 
 
 class DocumentIn(BaseModel):
@@ -73,6 +80,16 @@ class DocumentIn(BaseModel):
     name: str = Field(default="", max_length=200)
     uri: str = Field(default="", max_length=2000)
     checksum: str = Field(default="", max_length=200)
+    #: Сам файл: исполнителю нужен путь на диске, а не ссылка. Приходит base64,
+    #: чтобы не тянуть multipart-зависимость ради одной кнопки.
+    filename: str = Field(default="", max_length=200)
+    content_base64: str = Field(default="", max_length=20_000_000)
+
+
+class PortalIn(BaseModel):
+    """Адрес анкеты вуза для уже созданного заявления."""
+
+    url: str = Field(max_length=2000)
 
 
 class DecisionIn(BaseModel):
@@ -99,6 +116,8 @@ class IssutPlanIn(BaseModel):
     screen: Optional[Dict[str, Any]] = None
     profile: Optional[Dict[str, Any]] = None
     assets: Optional[Dict[str, str]] = None
+    #: План по встроенной демо-форме: браузер и дерево не нужны.
+    demo: bool = False
 
 
 class IssutRunIn(BaseModel):
@@ -117,8 +136,31 @@ class IssutConfirmIn(BaseModel):
     token: str = Field(max_length=120)
 
 
+class AdviceIn(BaseModel):
+    """Вопрос советнику. ``use_llm=False`` — только правила, без сети."""
+
+    language: str = Field(default="ru", max_length=8)
+    use_llm: bool = True
+    question: str = Field(default="", max_length=500)
+    profile: Optional[Dict[str, Any]] = None
+    recommendations: Optional[List[Dict[str, Any]]] = None
+
+
 def _fail(error: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(error))
+
+
+def _absolute(url: str) -> str:
+    """Браузеру нужен полный адрес: демо-форма живёт по относительному пути.
+
+    `Page.navigate` и `page.goto` не умеют относительные ссылки, поэтому
+    `/api/admissions/demo-form` превращается в `http://127.0.0.1:8001/...`.
+    """
+    raw = str(url or "").strip()
+    if raw.startswith("/"):
+        base = str(os.getenv("ISSUT_BASE_URL", "http://127.0.0.1:8001")).rstrip("/")
+        return base + raw
+    return raw
 
 
 def create_router(
@@ -128,6 +170,8 @@ def create_router(
     driver_factory: Optional[Any] = None,
     catalog: Optional[uni.UniversityCatalog] = None,
     viewer_of: Optional[Callable[..., str]] = None,
+    counselor_transport: Optional[Callable[..., str]] = None,
+    live_browser: bool = False,
 ) -> APIRouter:
     """Собрать роутер приёма. По умолчанию — файл из `admissions.DEFAULT_PATH`.
 
@@ -148,6 +192,27 @@ def create_router(
     guards: Dict[str, guardrails.Guard] = {}
     router = APIRouter(prefix="/api/admissions", tags=["admissions"])
     viewer = Depends(viewer_of) if viewer_of else None
+
+    def _store_file(payload: DocumentIn) -> str:
+        """Положить файл документа на диск и вернуть путь для исполнителя.
+
+        Загрузка настоящей анкеты — это файл, а не строка: агент передаёт
+        браузеру путь, который человек выбрал бы в диалоге.
+        """
+        try:
+            content = base64.b64decode(payload.content_base64, validate=True)
+        except Exception as error:  # noqa: BLE001 - битый base64
+            raise HTTPException(status_code=400, detail=f"файл документа: не base64 ({error})") from error
+        if not content:
+            raise HTTPException(status_code=400, detail="файл документа пуст")
+        base = Path(getattr(state, "path", adm.DEFAULT_PATH)).parent
+        folder = base / "uploads"
+        folder.mkdir(parents=True, exist_ok=True)
+        raw_name = payload.filename or payload.name or f"{payload.kind}.bin"
+        safe = "".join(ch for ch in raw_name if ch.isalnum() or ch in "._-") or f"{payload.kind}.bin"
+        target = folder / f"{int(time.time() * 1000)}-{safe}"
+        target.write_bytes(content)
+        return str(target)
 
     def _own(requested: str, who: Optional[str]) -> str:
         """Почта абитуриента принадлежит одному человеку.
@@ -181,7 +246,7 @@ def create_router(
         """
         assert driver_factory is not None
         try:
-            driver = driver_factory(url)
+            driver = driver_factory(_absolute(url))
         except Exception as error:  # noqa: BLE001 - браузер мог не открыться
             raise HTTPException(status_code=409, detail=f"браузер не открылся: {error}") from error
         try:
@@ -193,19 +258,29 @@ def create_router(
             if callable(closer):
                 closer()
 
-    def _graph(payload: IssutPlanIn) -> Dict[str, Any]:
+    def _graph(payload: IssutPlanIn, url: str = "") -> Dict[str, Any]:
         """Граф экрана: переданный `screen_graph.v1`, a11y-дерево или живая страница."""
+        target = str(url or payload.url or "").strip()
         if payload.screen is not None:
             if not isinstance(payload.screen.get("nodes"), list):
                 raise HTTPException(status_code=400, detail="экран: нет узлов")
             return payload.screen
         if payload.tree is not None:
-            return perception.build_graph(payload.tree, url=payload.url, title=payload.title)
+            return perception.build_graph(payload.tree, url=target, title=payload.title)
+        # Демо-форма вуза живёт в этом же приложении, и её разметку незачем
+        # присылать по сети: без браузера (driver_factory нет) план по ней всё
+        # равно строится — иначе первый запуск агента в UI упирался бы в 400.
+        if "/demo-form" in target or payload.demo:
+            return perception.build_graph(
+                DEMO_TREE,
+                url=target or "/api/admissions/demo-form",
+                title=payload.title or "Демо-анкета вуза",
+            )
         if driver_factory is not None:
-            return _live_graph(str(payload.url or ""))
+            return _live_graph(target)
         raise HTTPException(
             status_code=400,
-            detail="нужен screen (screen_graph.v1) или tree (a11y-дерево)",
+            detail="нужен screen (screen_graph.v1) или tree (a11y-дерево), либо url демо-формы",
         )
 
     def _run_state(application_id: str) -> Dict[str, Any]:
@@ -226,6 +301,9 @@ def create_router(
             # а не из захардкоженного массива в разметке.
             "default_country": countries.DEFAULT_COUNTRY,
             "countries": countries.registry(),
+            # Экран приёма спрашивает это перед кнопкой: без живого браузера
+            # «заполнить и отправить» — обещание, которое нечем выполнить.
+            "live_browser": bool(live_browser),
         }
 
     @router.post("/campaigns")
@@ -364,6 +442,7 @@ def create_router(
                 payload.program_id,
                 profile=payload.profile,
                 note=payload.note,
+                portal=payload.portal,
             )
         except adm.AdmissionError as error:
             raise _fail(error) from error
@@ -383,13 +462,22 @@ def create_router(
     @router.post("/applications/{application_id}/documents")
     def application_document(application_id: str, payload: DocumentIn) -> Dict[str, Any]:
         try:
+            uri = payload.uri or (_store_file(payload) if payload.content_base64 else "")
             return state.add_document(
                 application_id,
                 payload.kind,
-                name=payload.name,
-                uri=payload.uri,
+                name=payload.name or payload.filename,
+                uri=uri,
                 checksum=payload.checksum,
             )
+        except adm.AdmissionError as error:
+            raise _fail(error) from error
+
+    @router.post("/applications/{application_id}/portal")
+    def application_portal(application_id: str, payload: PortalIn) -> Dict[str, Any]:
+        """Запомнить адрес настоящей анкеты: его откроет живой браузер."""
+        try:
+            return state.set_portal(application_id, payload.url)
         except adm.AdmissionError as error:
             raise _fail(error) from error
 
@@ -426,8 +514,10 @@ def create_router(
         application = state.get_application(application_id)
         if application is None:
             raise HTTPException(status_code=404, detail=f"заявление не найдено: {application_id}")
+        # Адрес анкеты: из запроса, а если его нет — тот, что записан в заявлении.
+        portal = str(payload.url or application.get("portal") or "").strip()
         try:
-            graph = _graph(payload)
+            graph = _graph(payload, portal)
             built = strategy.plan(
                 application,
                 graph,
@@ -440,7 +530,7 @@ def create_router(
         runs[application_id] = {
             "plan": built,
             "graph": graph,
-            "url": payload.url or str(graph.get("url") or ""),
+            "url": portal or str(graph.get("url") or ""),
             "report": None,
             "driver": "",
             "driver_obj": None,
@@ -479,14 +569,27 @@ def create_router(
                     status_code=409,
                     detail="живой браузер не подключён: доступен только replay (снимок экрана)",
                 )
+            # Прошлый браузер закрываем до открытия нового: иначе каждый прогон
+            # оставлял живой Chrome, профиль рос на сотни мегабайт и забивал диск.
+            previous = stored.get("driver_obj")
+            stored["driver_obj"] = None
+            if previous is not None:
+                try:
+                    previous.close()
+                except Exception:  # noqa: BLE001 - старый браузер мог уже умереть
+                    pass
             try:
-                driver = driver_factory(payload.url or stored["url"])
+                driver = driver_factory(_absolute(payload.url or stored["url"]))
             except Exception as error:  # noqa: BLE001 - браузер мог не открыться
                 raise HTTPException(status_code=409, detail=f"браузер не открылся: {error}") from error
         if payload.user_consent:
             # Согласие живёт в ограничителе, а не в запросе: одно на заявление,
             # гаснет при отправке, и второй run потребует нового ответа человека.
             guard.grant_consent(application_id)
+        # Журнал ограничителя живёт всё заявление: второй прогон дописывал шаги
+        # к прежним, и человек видел один и тот же шаг дважды. Отдаём шаги этого
+        # прогона — история остаётся в ограничителе, на экран идёт текущая попытка.
+        before = len(guard.journal)
         report = issut_executor.run(
             stored["plan"],
             driver,
@@ -495,9 +598,18 @@ def create_router(
             url=payload.url or stored["url"],
             consent=bool(payload.user_consent),
         )
+        report["journal"] = guard.journal[before:]
         stored["report"] = report
         stored["driver"] = kind
         stored["driver_obj"] = driver if kind == "playwright" else None
+        if kind == "playwright" and report["status"] != issut_executor.STATUS_AWAITING:
+            # Отправка сделана — живой браузер больше не нужен, а его профиль
+            # растёт на диске и забивает машину. Оставляем только «ждёт человека».
+            stored["driver_obj"] = None
+            try:
+                driver.close()
+            except Exception:  # noqa: BLE001 - закрытие не должно портить отчёт
+                pass
         result: Dict[str, Any] = {
             "status": report["status"],
             "report": report,
@@ -515,9 +627,11 @@ def create_router(
         stored = _run_state(application_id)
         report = stored["report"] or {}
         guard = stored["guard"]
+        application = state.get_application(application_id) or {}
         return {
             "application_id": application_id,
             "driver": stored["driver"],
+            "portal": str(application.get("portal") or ""),
             "status": report.get("status") or "planned",
             "describe": stored["plan"].get("status"),
             "steps": report.get("journal") or [],
@@ -532,23 +646,120 @@ def create_router(
         stored = _run_state(application_id)
         guard = stored["guard"]
         live = stored.get("driver_obj")
+        try:
+            # Токен проверяем первым: после отправки браузер закрыт, а повторное
+            # нажатие — это израсходованный токен, а не «нет браузера».
+            guard.consume(payload.token, application_id)
+        except guardrails.Refused as error:
+            raise _fail(error) from error
         if live is None:
             raise HTTPException(
                 status_code=409,
                 detail="живой браузер не подключён: отправку выполняет человек на своём экране",
             )
         try:
-            guard.consume(payload.token, application_id)
             live.click("action:submit")
-        except guardrails.Refused as error:
-            raise _fail(error) from error
         except Exception as error:  # noqa: BLE001 - сайт мог не принять отправку
             raise HTTPException(status_code=502, detail=f"сайт не принял отправку: {error}") from error
         guard.record("submit", intent="action:submit", status="ok")
         report = dict(stored["report"] or {})
         report["status"] = issut_executor.STATUS_SUBMITTED
         stored["report"] = report
+        # Человек нажал «Отправить» — сессия браузера закрыта, профиль не копится.
+        stored["driver_obj"] = None
+        try:
+            live.close()
+        except Exception:  # noqa: BLE001 - браузер мог уже закрыться сам
+            pass
         return {"status": report["status"], "report": report, "guard": guard.summary()}
+
+    # --- 🤖 AI-советник: объясняет план, но не подменяет его ----------------
+    # Модель получает только посчитанные факты (план, задачи, рекомендации) и
+    # возвращает текст. Ни одно значение из её ответа в форму не попадает —
+    # заполняет `strategy`/`executor`, где каждое поле сверяется с профилем.
+    def _advice(application: Dict[str, Any], payload: AdviceIn) -> Dict[str, Any]:
+        profile = payload.profile or application.get("profile") or {}
+        program = state.get_program(str(application.get("program_id") or "")) or {}
+        stored = runs.get(str(application.get("id") or "")) or {}
+        plan = strategy.summary(stored["plan"]) if stored.get("plan") else {}
+        # Набор документов известен до плана: без него совет до анкеты звучал бы
+        # «постройте план» вместо ответа на главный вопрос — чего не хватает.
+        have = {
+            str(doc.get("kind") or "")
+            for doc in application.get("documents") or []
+            if isinstance(doc, Mapping)
+        }
+        missing = [kind for kind in adm.REQUIRED_DOCS if kind not in have]
+        recommendations = payload.recommendations
+        if recommendations is None:
+            recommendations = state.recommend(profile, limit=3) if profile else []
+        context = {
+            "application": {
+                "id": application.get("id"),
+                "status": application.get("status"),
+                "documents": application.get("documents") or [],
+                "university": program.get("university") or application.get("university") or "",
+                "program_title": program.get("title") or application.get("program_title") or "",
+                "country": program.get("country") or "",
+                "level": program.get("level") or "",
+                "language": program.get("language") or "",
+                "tuition": program.get("tuition"),
+                "currency": program.get("currency") or "",
+            },
+            "profile": profile,
+            "plan": plan,
+            "missing": missing,
+            "recommendations": recommendations,
+            "question": payload.question,
+        }
+        answer = counselor.advise(
+            context,
+            language=payload.language,
+            use_llm=payload.use_llm,
+            transport=counselor_transport,
+        )
+        answer["llm"] = counselor.settings()
+        answer["plan"] = plan
+        return answer
+
+    @router.get("/counselor")
+    def counselor_status() -> Dict[str, Any]:
+        """Витрина модуля: включён ли LLM и что он обещает пользователю."""
+        return {
+            "llm": counselor.settings(),
+            "benefits": list(counselor.BENEFITS),
+            "sources": [counselor.SOURCE_LLM, counselor.SOURCE_RULES],
+        }
+
+    @router.post("/applications/{application_id}/advice")
+    def application_advice(application_id: str, payload: AdviceIn) -> Dict[str, Any]:
+        application = state.get_application(application_id)
+        if application is None:
+            raise HTTPException(status_code=404, detail=f"заявление не найдено: {application_id}")
+        return _advice(dict(application), payload)
+
+    @router.post("/advice")
+    def profile_advice(payload: AdviceIn) -> Dict[str, Any]:
+        """Совет по профилю, до создания заявления: «куда реально подаваться»."""
+        profile = payload.profile or {}
+        context = {
+            "application": {"status": "draft"},
+            "profile": profile,
+            "plan": {},
+            "recommendations": payload.recommendations
+            if payload.recommendations is not None
+            else (state.recommend(profile, limit=5) if profile else []),
+            "question": payload.question,
+        }
+        answer = counselor.advise(
+            context,
+            language=payload.language,
+            use_llm=payload.use_llm,
+            transport=counselor_transport,
+        )
+        answer["llm"] = counselor.settings()
+        answer["plan"] = {}
+        return answer
 
     @router.get("/page", response_class=HTMLResponse, include_in_schema=False)
     def page() -> HTMLResponse:
@@ -1056,4 +1267,19 @@ DEMO_FORM_HTML = """<!DOCTYPE html>
 """
 
 
-__all__ = ["DEMO_FORM_HTML", "PAGE_HTML", "create_router"]
+#: Дерево демо-формы: те же подписи, что видит человек. Нужно для планирования
+#: без браузера — `perception.intent_for` распознаёт их по правилам, поэтому
+#: план агента строится из смыслов, а не из вбитых в код id полей.
+DEMO_TREE = (
+    {"id": "fio", "role": "textbox", "label": "ФИО", "required": True},
+    {"id": "snils", "role": "textbox", "label": "СНИЛС"},
+    {"id": "email", "role": "textbox", "label": "Электронная почта"},
+    {"id": "phone", "role": "textbox", "label": "Телефон"},
+    {"id": "program", "role": "textbox", "label": "Программа"},
+    {"id": "score", "role": "textbox", "label": "Балл за экзамен"},
+    {"id": "consent", "role": "checkbox", "label": "Согласие на обработку персональных данных"},
+    {"id": "submit-btn", "role": "button", "label": "Отправить заявление"},
+)
+
+
+__all__ = ["DEMO_FORM_HTML", "DEMO_TREE", "PAGE_HTML", "create_router"]

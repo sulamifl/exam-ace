@@ -69,6 +69,18 @@ services:
       # with the container filesystem.
       - key: FEDERATION_OUTBOX_DIR
         value: /app/data/outbox
+      # --- Reminder letters (app/reminders_runner.py, PRD §28) ----------------
+      # The schedule lives *inside* this web service, not in a separate cron job:
+      # /app/data (accounts, sessions, the reminder ledger) is mounted here only,
+      # and Render cannot share one disk between two services — a cron job would
+      # read an empty data/ and silently send nothing.
+      # Hour of the server clock (UTC on Render) after which a daily run happens.
+      # `REMINDERS_ENABLED=0` turns the schedule off without a redeploy.
+      - key: REMINDERS_HOUR
+        value: "9"
+      - key: REMINDERS_ENABLED
+        value: "1"
+
       # Google Analytics stream ID (G-XXXXXXXXXX). Leave it empty and the page is
       # served without any analytics tag at all — nothing is sent to
       # googletagmanager.com until this has a value (app/gtag.py).

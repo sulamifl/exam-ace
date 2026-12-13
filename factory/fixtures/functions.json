@@ -1,0 +1,120 @@
+{
+  "items": [
+    {
+      "skill": "find_function_domain",
+      "topic": "Functions",
+      "subtopic": "Domain and range",
+      "difficulty": "medium",
+      "questionPattern": "domain_of_function",
+      "concept": "Radicand non-negative and denominator non-zero",
+      "question": "For which values of x is g(x) = √(2x + 6)/(x² − 9) defined? ( )",
+      "options": [
+        "(−3, 3) ∪ (3, ∞)",
+        "[−3, 3) ∪ (3, ∞)",
+        "(−3, ∞)",
+        "[−3, ∞)"
+      ],
+      "correctAnswer": "(−3, 3) ∪ (3, ∞)",
+      "optionRationales": {
+        "[−3, 3) ∪ (3, ∞)": "Keeps x = −3 even though the numerator is zero and the denominator is too.",
+        "(−3, ∞)": "Fixes the radicand but forgets that the denominator vanishes at x = 3.",
+        "[−3, ∞)": "Leaves in both problem points: x = −3 and x = 3."
+      },
+      "explanation": "The radicand needs 2x + 6 ≥ 0, so x ≥ −3. The denominator x² − 9 must be non-zero, so x ≠ ±3. Together: (−3, 3) ∪ (3, ∞).",
+      "steps": [
+        "Solve 2x + 6 ≥ 0 to get x ≥ −3.",
+        "Exclude x = 3 and x = −3 where x² − 9 = 0.",
+        "Join what is left: (−3, 3) ∪ (3, ∞)."
+      ],
+      "commonMistake": "Dropping x = 3 but keeping x = −3, since only one zero of the denominator gets noticed.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 75,
+      "tags": ["functions", "domain", "medium"],
+      "relatedQuestionIds": ["pr-fn-001"]
+    },
+    {
+      "skill": "find_function_domain",
+      "topic": "Functions",
+      "subtopic": "Domain and range",
+      "difficulty": "easy",
+      "concept": "Two options carry the same value",
+      "question": "If √(x + 7) is defined, then x is at least ( )",
+      "options": ["12", "12", "3", "4"],
+      "correctAnswer": "12",
+      "explanation": "The radicand needs x + 7 ≥ 0. Subtracting 7 gives x ≥ −7, and the smallest option consistent with this is the one listed twice.",
+      "steps": ["Write x + 7 ≥ 0.", "Subtract 7 from both sides.", "Pick the smallest admissible value."],
+      "commonMistake": "Flipping the inequality sign while moving 7 across.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 40,
+      "tags": ["functions", "domain", "easy"],
+      "relatedQuestionIds": ["pr-fn-001"]
+    },
+    {
+      "skill": "find_function_domain",
+      "topic": "Functions",
+      "subtopic": "Domain and range",
+      "difficulty": "easy",
+      "concept": "Answer missing from the option list",
+      "question": "The domain of f(x) = √(x − 4) is ( )",
+      "options": ["x ≥ 1", "x ≥ 2", "x ≥ 3", "x ≥ 4"],
+      "correctAnswer": "x ≥ 5",
+      "explanation": "The radicand needs x − 4 ≥ 0 so x ≥ 4; the answer key drifted by one and no longer matches any option.",
+      "steps": ["Set x − 4 ≥ 0.", "Conclude x ≥ 4."],
+      "commonMistake": "Reading the constant as 5 instead of 4.",
+      "mistakeType": "misread_question",
+      "estimatedTime": 35,
+      "tags": ["functions", "domain", "easy"],
+      "relatedQuestionIds": ["pr-fn-001"]
+    },
+    {
+      "skill": "find_function_domain",
+      "topic": "Functions",
+      "subtopic": "Domain and range",
+      "difficulty": "medium",
+      "concept": "Two notations of the same value",
+      "question": "For f(x) = 1/(2x − 1) the excluded value of x is ( )",
+      "options": ["1/2", "0.5", "3/4", "2/3"],
+      "correctAnswer": "1/2",
+      "explanation": "The denominator 2x − 1 must be non-zero, so x ≠ 1/2. Two options describe that same number in different notation, which makes the item ambiguous.",
+      "steps": ["Set 2x − 1 = 0.", "Solve x = 1/2.", "Exclude that value from the domain."],
+      "commonMistake": "Solving 2x − 1 = 1 instead of 2x − 1 = 0.",
+      "mistakeType": "calculation_error",
+      "estimatedTime": 50,
+      "tags": ["functions", "domain", "medium"],
+      "relatedQuestionIds": ["pr-fn-001"]
+    },
+    {
+      "skill": "find_function_domain",
+      "topic": "Functions",
+      "subtopic": "Domain and range",
+      "difficulty": "easy",
+      "concept": "Acceptable item with a thin explanation",
+      "question": "The domain of f(x) = √(x − 3) is ( )",
+      "options": ["x ≥ 1", "x ≥ 2", "x ≥ 3", "x ≥ 4"],
+      "correctAnswer": "x ≥ 3",
+      "explanation": "Three.",
+      "steps": ["Set x − 3 ≥ 0.", "Read off x ≥ 3."],
+      "commonMistake": "Treating the radicand as always positive.",
+      "mistakeType": "careless_mistake",
+      "estimatedTime": 35,
+      "tags": ["functions", "domain", "easy"]
+    },
+    {
+      "skill": "teleport_vectors",
+      "topic": "Functions",
+      "subtopic": "Domain and range",
+      "difficulty": "medium",
+      "concept": "Skill that does not exist in the registry",
+      "question": "Which value of x keeps √(x + 1) real? ( )",
+      "options": ["x ≥ −1", "x ≥ 0", "x ≤ −1", "x ≤ 0"],
+      "correctAnswer": "x ≥ −1",
+      "explanation": "The radicand x + 1 must be non-negative, so x ≥ −1. The skill name, however, is not in the bank registry and the item cannot be published.",
+      "steps": ["Set x + 1 ≥ 0.", "Solve x ≥ −1."],
+      "commonMistake": "Reversing the inequality direction.",
+      "mistakeType": "concept_gap",
+      "estimatedTime": 40,
+      "tags": ["functions", "domain", "medium"],
+      "relatedQuestionIds": ["pr-fn-001"]
+    }
+  ]
+}

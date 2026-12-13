@@ -26,5 +26,9 @@ data/*
 # Local environment with secrets (SMTP passwords etc). Commit .env.example only.
 .env
 
+# Контент-фабрика: прогоны — это рабочая история, а не исходники.
+factory/work/
+**/__pycache__/
+
 # Nested clones or folders
 exam-ace/

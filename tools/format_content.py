@@ -18,6 +18,7 @@ NAMES = [
     "mock-test-1.json",
     "mock-test-2.json",
     "mock-test-3.json",
+    "mock-test-4.json",
     "micro-lessons.json",
 ]
 

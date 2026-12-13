@@ -1,0 +1,12 @@
+{
+  "lesson": {
+    "concept": "Isolating a variable before substituting",
+    "title": "Solve for one variable first",
+    "keyIdea": "When two equations share a variable, isolate it in the simpler one and substitute into the other.",
+    "formula": "if x = 2y + 1 then 3(2y + 1) + y = 10",
+    "example": "From x − 2y = 1 we get x = 2y + 1, and 3x + y = 10 becomes 3(2y + 1) + y = 10, so y = 1 and x = 3.",
+    "trap": "Substituting the expression back into the equation it came from, which cancels everything out.",
+    "rememberThis": "Isolate in the easy equation, substitute into the hard one.",
+    "durationSeconds": 60
+  }
+}
