@@ -33,7 +33,7 @@ log = logging.getLogger("app.reminders")
 ROOT = Path(__file__).resolve().parents[1]
 _RUNNER_PATH = ROOT / "tools" / "send_reminders.py"
 
-_state: dict = {"lastRunDay": None, "lastReport": None}
+_state: dict = {"lastRunDay": None, "lastReport": None, "lastError": None}
 
 #: Как часто просыпаться внутри «часа отправки» (секунды).
 TICK = 15 * 60.0
@@ -88,6 +88,7 @@ def run_once(today: date | None = None, *, now: float | None = None) -> dict:
     report["skippedExample"] = len(letters) - len(live)
     _state["lastRunDay"] = day.isoformat()
     _state["lastReport"] = report
+    _state["lastError"] = None
     log.info(
         "reminders %s: posted=%d failed=%d skippedExample=%d",
         day.isoformat(),
@@ -105,6 +106,7 @@ def status() -> dict:
         "hour": hour(),
         "lastRunDay": _state["lastRunDay"],
         "lastReport": _state["lastReport"],
+        "lastError": _state["lastError"],
     }
 
 
@@ -115,7 +117,10 @@ def _loop() -> None:  # pragma: no cover - фоновый поток
             today = moment.date().isoformat()
             if moment.hour >= hour() and _state["lastRunDay"] != today:
                 run_once()
-        except Exception:  # noqa: BLE001 — расписание не должно убивать сервер
+        except Exception as exc:  # noqa: BLE001 — расписание не должно убивать сервер
+            # Причина видна не только в логах хоста: ``/api/reminders`` без этого
+            # поля выглядел бы как «ещё не наступил час», а не «расписание сломано».
+            _state["lastError"] = f"{type(exc).__name__}: {exc}"
             log.exception("reminder run failed; next tick will try again")
         time.sleep(TICK)
 

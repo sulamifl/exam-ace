@@ -25,6 +25,11 @@ COPY csca_engine/ ./csca_engine/
 COPY app/ ./app/
 COPY content/ ./content/
 
+# Напоминания по расписанию (app/reminders_runner.py) грузят этот файл из
+# /app/tools/. Без него планировщик молча падает каждый тик: почта не уходит,
+# а /api/reminders навсегда остаётся с lastRunDay: null.
+COPY tools/send_reminders.py ./tools/
+
 # Static data the server reads on every request: the university catalogue
 # (341 вуза, оба трека) and the IELTS / TOEFL / SAT packs. Без них приём и
 # экзамен-паки на хосте молча пустые: /api/admissions/universities -> total 0.

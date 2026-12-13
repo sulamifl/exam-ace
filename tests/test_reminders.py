@@ -618,3 +618,32 @@ def test_last_active_is_the_newest_answer():
 
 def test_last_active_is_none_without_answers():
     assert sr.last_active(SimpleNamespace(attempts=[])) is None
+
+
+# -- сломанное расписание видно снаружи, а не только в логах хоста ---------
+
+
+def test_a_failed_run_shows_its_reason_in_the_status(monkeypatch):
+    from app import reminders_runner as rr
+
+    def missing():
+        raise RuntimeError("reminder runner is missing: /app/tools/send_reminders.py")
+
+    monkeypatch.setattr(rr, "hour", lambda: 0)
+    monkeypatch.setattr(rr, "_runner", missing)
+    monkeypatch.setattr(rr, "_state", {"lastRunDay": None, "lastReport": None, "lastError": None})
+    monkeypatch.setattr(rr.time, "sleep", lambda _seconds: (_ for _ in ()).throw(StopIteration))
+
+    with pytest.raises(StopIteration):
+        rr._loop()
+
+    status = rr.status()
+    assert status["lastRunDay"] is None
+    assert "reminder runner is missing" in status["lastError"]
+
+
+def test_a_healthy_status_has_no_error(monkeypatch):
+    from app import reminders_runner as rr
+
+    monkeypatch.setattr(rr, "_state", {"lastRunDay": None, "lastReport": None, "lastError": None})
+    assert rr.status()["lastError"] is None
