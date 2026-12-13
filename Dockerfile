@@ -30,10 +30,12 @@ COPY content/ ./content/
 # возвращает None, и /api/tutor/config навсегда остаётся с model: false.
 COPY factory/ ./factory/
 
-# Напоминания по расписанию (app/reminders_runner.py) грузят этот файл из
-# /app/tools/. Без него планировщик молча падает каждый тик: почта не уходит,
-# а /api/reminders навсегда остаётся с lastRunDay: null.
-COPY tools/send_reminders.py ./tools/
+# Два файла из tools/ нужны хосту в рантайме:
+# * send_reminders.py — его грузит планировщик app/reminders_runner.py; без него
+#   почта не уходит, а /api/reminders навсегда остаётся с lastRunDay: null;
+# * validate_content.py — его импортирует factory/spec.py (банк правил), а через
+#   него и factory/generate.py; без него ImportError уносит транспорт тьютора.
+COPY tools/send_reminders.py tools/validate_content.py ./tools/
 
 # Static data the server reads on every request: the university catalogue
 # (341 вуза, оба трека) and the IELTS / TOEFL / SAT packs. Без них приём и

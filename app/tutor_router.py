@@ -46,18 +46,22 @@ class SayIn(TurnIn):
 def default_ask() -> Optional[engine.Ask]:
     """Транспорт к DeepSeek из фабрики: ключ и модель — из окружения.
 
-    `None` — это не поломка, а режим: разбор пойдёт по сценарию. Поэтому здесь
-    нет ни исключений, ни логов уровня error.
+    `None` — это не поломка, а режим: разбор пойдёт по сценарию. Но причина
+    пишется в лог: раньше отсутствие пакета в образе выглядело точно так же,
+    как отсутствие ключа, и `/api/tutor/config` молча показывал `model: false`.
     """
     try:
         from factory.generate import LLMConfig, http_fetch
-    except Exception:  # noqa: BLE001 — фабрики может не быть рядом с приложением
+    except Exception as exc:  # noqa: BLE001 — фабрики может не быть рядом с приложением
+        logger.warning("tutor: no model transport, factory is not importable: %s", exc)
         return None
     try:
         config = LLMConfig.from_env()
-    except Exception:  # noqa: BLE001 — битое значение в окружении не должно валить импорт
+    except Exception as exc:  # noqa: BLE001 — битое значение в окружении не должно валить импорт
+        logger.warning("tutor: no model transport, FACTORY_LLM_* is broken: %s", exc)
         return None
     if not config.enabled:
+        logger.info("tutor: no model key (FACTORY_LLM_API_KEY/DEEPSEEK_API_KEY), script mode")
         return None
     # Ниже температура, чем у генерации: тьютор разговаривает, а не сочиняет.
     return http_fetch(config, temperature=0.4)

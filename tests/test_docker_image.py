@@ -1,0 +1,102 @@
+"""Образ обязан содержать всё, что хост импортирует в рантайме.
+
+Дважды подряд одна и та же ошибка стоила живому сервису молчаливой деградации:
+Dockerfile копировал только `csca_engine/`, `app/` и `content/`, поэтому
+`tools/send_reminders.py` (планировщик писем) и пакет `factory/` (транспорт
+тьютора) в образ не попадали. Импорт падал, исключение глотал `except`, и
+`/api/reminders` навсегда оставался с `lastRunDay: null`, а `/api/tutor/config`
+— с `model: false`, ровно как при отсутствующем ключе.
+
+Тест собирает «образ» по строкам COPY из Dockerfile и проверяет импорты в нём,
+а не на машине разработчика, где лежит весь репозиторий.
+"""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCKERFILE = ROOT / "Dockerfile"
+
+#: Что заведомо тяжёлое и для проверки импортов не нужно.
+SKIP_SOURCES = {"content/", "data/universities.json", "data/universities-west.json", "data/exams/"}
+
+
+def declared_copies() -> dict[str, str]:
+    """Пары «источник → место в образе» из всех строк COPY."""
+    pairs: dict[str, str] = {}
+    for line in DOCKERFILE.read_text(encoding="utf-8").splitlines():
+        text = line.strip()
+        if not text.upper().startswith("COPY "):
+            continue
+        tokens = text.split()[1:]
+        tokens = [token for token in tokens if not token.startswith("--")]
+        if len(tokens) < 2:
+            continue
+        *sources, destination = tokens
+        for source in sources:
+            pairs[source] = destination
+    return pairs
+
+
+def build_image_tree(target: Path) -> None:
+    """Скопировать в ``target`` ровно то, что копирует Dockerfile."""
+    for source, destination in declared_copies().items():
+        if source in SKIP_SOURCES:
+            continue
+        origin = ROOT / source
+        if not origin.exists():
+            pytest.fail(f"Dockerfile копирует несуществующий {source}")
+        if origin.is_dir():
+            # Каталог всегда кладут на то же место: `COPY factory/ ./factory/`.
+            place = target / source.rstrip("/")
+            shutil.copytree(
+                origin, place, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "work")
+            )
+            continue
+        # Файл с назначением-каталогом (`./tools/`) сохраняет своё имя.
+        place = target / destination / origin.name if destination.endswith("/") else target / destination
+        place.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(origin, place)
+
+
+def run_in_image(tree: Path, code: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=tree,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        env={"PYTHONPATH": str(tree), "PATH": "/usr/bin:/bin"},
+    )
+
+
+def test_the_image_ships_the_tutor_transport(tmp_path):
+    build_image_tree(tmp_path)
+    result = run_in_image(
+        tmp_path,
+        "from factory.generate import LLMConfig, http_fetch;"
+        "cfg = LLMConfig.from_env({'DEEPSEEK_API_KEY': 'x'});"
+        "assert cfg.enabled, 'ключ из окружения не подхватился';"
+        "assert callable(http_fetch(cfg))",
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_image_ships_the_reminder_runner(tmp_path):
+    build_image_tree(tmp_path)
+    assert (tmp_path / "tools" / "send_reminders.py").is_file()
+
+
+def test_the_counselor_imports_without_the_repository(tmp_path):
+    build_image_tree(tmp_path)
+    result = run_in_image(
+        tmp_path,
+        "from app.issut import counselor;"
+        "assert counselor.settings()['configured'] is False",
+    )
+    assert result.returncode == 0, result.stderr
