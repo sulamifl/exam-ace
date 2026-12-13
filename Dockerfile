@@ -25,6 +25,11 @@ COPY csca_engine/ ./csca_engine/
 COPY app/ ./app/
 COPY content/ ./content/
 
+# Транспорт к DeepSeek для тьютора: app/tutor_router.py берёт
+# `factory.generate.LLMConfig`. Без пакета импорт падает, default_ask() тихо
+# возвращает None, и /api/tutor/config навсегда остаётся с model: false.
+COPY factory/ ./factory/
+
 # Напоминания по расписанию (app/reminders_runner.py) грузят этот файл из
 # /app/tools/. Без него планировщик молча падает каждый тик: почта не уходит,
 # а /api/reminders навсегда остаётся с lastRunDay: null.
