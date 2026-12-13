@@ -87,6 +87,15 @@ services:
       - key: GA_MEASUREMENT_ID
         sync: false
       # --- Registration email (app/mailer.py) --------------------------------
+      # Текстовый LLM: советник подачи (app/issut/counselor.py), тьютор и
+      # контент-фабрика. Без ключа модули не ломаются, а честно работают в
+      # режиме правил и пишут об этом в UI — но тогда «AI-подача» остаётся
+      # обещанием, а не функцией. Ключ от одного провайдера (DeepSeek) на все
+      # три, поэтому достаточно заполнить одну переменную из двух.
+      - key: ISSUT_LLM_API_KEY
+        sync: false            # ключ DeepSeek/OpenAI-совместимого провайдера
+      - key: DEEPSEEK_API_KEY
+        sync: false            # тот же ключ: его читают тьютор и фабрика
       # NOTE: Render blocks outbound SMTP ports 25, 465, and 587 on all Free/Starter services.
       # To deliver real email from Render reliably over HTTPS (port 443):
       - key: MAILJET_API_KEY

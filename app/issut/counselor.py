@@ -27,6 +27,11 @@ from typing import Any, Callable, Dict, List, Mapping, Optional
 
 #: Ключ провайдера. Без него советник работает в режиме правил.
 ENV_KEY = "ISSUT_LLM_API_KEY"
+#: Те же ключи, что уже носит остальной продукт (тьютор, контент-фабрика).
+#: Один ключ в окружении хоста должен зажигать всех: иначе на проде картинки
+#: генерируются, а советник честно пишет «LLM не подключён» — и это выглядит
+#: как поломка модуля, а не как незаполненная переменная.
+ENV_KEY_FALLBACKS: tuple[str, ...] = ("DEEPSEEK_API_KEY", "FACTORY_LLM_API_KEY", "OPENAI_API_KEY")
 #: OpenAI-совместивый базовый адрес; по умолчанию — DeepSeek.
 ENV_BASE_URL = "ISSUT_LLM_BASE_URL"
 ENV_MODEL = "ISSUT_LLM_MODEL"
@@ -106,9 +111,18 @@ class LLMError(RuntimeError):
     """Провайдер ответил ошибкой или таймаутом; текст уже пригоден для лога."""
 
 
+def _key() -> tuple[str, str]:
+    """Первый заданный ключ и имя его переменной (значение наружу не идёт)."""
+    for name in (ENV_KEY, *ENV_KEY_FALLBACKS):
+        value = (os.environ.get(name) or "").strip()
+        if value:
+            return value, name
+    return "", ""
+
+
 def settings() -> Dict[str, Any]:
     """Публичная часть конфигурации: без ключа, его здесь нет по замыслу."""
-    key = (os.environ.get(ENV_KEY) or "").strip()
+    key, key_env = _key()
     timeout = DEFAULT_TIMEOUT
     raw = (os.environ.get(ENV_TIMEOUT) or "").strip()
     if raw:
@@ -118,6 +132,7 @@ def settings() -> Dict[str, Any]:
             timeout = DEFAULT_TIMEOUT
     return {
         "configured": bool(key),
+        "key_env": key_env or None,
         "model": (os.environ.get(ENV_MODEL) or DEFAULT_MODEL).strip(),
         "base_url": (os.environ.get(ENV_BASE_URL) or DEFAULT_BASE_URL).strip(),
         "timeout": timeout,
@@ -316,7 +331,7 @@ def _chat(messages: List[Dict[str, str]], *, transport: Optional[Callable[..., s
             raise LLMError("провайдер вернул пустой ответ")
         return text
 
-    key = (os.environ.get(ENV_KEY) or "").strip()
+    key, _name = _key()
     if not key:
         raise LLMError("ключ не задан")
     config = settings()
@@ -419,6 +434,7 @@ __all__ = [
     "DEFAULT_TIMEOUT",
     "ENV_BASE_URL",
     "ENV_KEY",
+    "ENV_KEY_FALLBACKS",
     "ENV_MODEL",
     "ENV_TIMEOUT",
     "LLMError",

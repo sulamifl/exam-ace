@@ -10,6 +10,7 @@
   заполнение формы остаётся детерминированным.
 """
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -246,6 +247,32 @@ class TestCounselorUi(unittest.TestCase):
         # Отправку подтверждает человек — это обещание, а не мелкий шрифт.
         self.assertIn("отправку подтверждает человек", landing)
         self.assertNotIn("отправим за вас", landing)
+
+
+class TestOneKeyServesTheWholeProduct(unittest.TestCase):
+    """Ключ, который уже носит тьютор и фабрика, должен зажигать и советника.
+
+    Иначе на хосте, где лежит только `DEEPSEEK_API_KEY`, картинки генерируются,
+    а советник честно пишет «LLM не подключён» — и это читается как поломка.
+    """
+
+    def test_the_documented_variable_wins_over_the_fallbacks(self):
+        with mock.patch.dict(
+            os.environ, {"ISSUT_LLM_API_KEY": "own", "DEEPSEEK_API_KEY": "shared"}, clear=True
+        ):
+            self.assertEqual(counselor.settings()["key_env"], "ISSUT_LLM_API_KEY")
+
+    def test_a_shared_provider_key_lights_the_counselor(self):
+        with mock.patch.dict(os.environ, {"DEEPSEEK_API_KEY": "shared"}, clear=True):
+            settings = counselor.settings()
+            self.assertTrue(settings["configured"])
+            self.assertEqual(settings["key_env"], "DEEPSEEK_API_KEY")
+
+    def test_no_key_anywhere_still_says_rules(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            settings = counselor.settings()
+            self.assertFalse(settings["configured"])
+            self.assertIsNone(settings["key_env"])
 
 
 if __name__ == "__main__":
