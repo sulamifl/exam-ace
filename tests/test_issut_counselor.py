@@ -65,6 +65,20 @@ def fake_llm(messages):
     return "Оценка: шансы высокие.\nСледующий шаг: загрузите диплом."
 
 
+def no_llm_keys():
+    """Ни одного ключа: ни своего, ни общих.
+
+    Пустая строка, а не удаление: советник читает переменные через
+    ``os.environ.get``, и тест не должен зависеть от того, что успел положить
+    в окружение соседний модуль (тьютор и фабрика читают тот же DeepSeek-ключ).
+    """
+    return mock.patch.dict(
+        os.environ,
+        {name: "" for name in (counselor.ENV_KEY, *counselor.ENV_KEY_FALLBACKS)},
+        clear=False,
+    )
+
+
 class TestCounselorRules(unittest.TestCase):
     def test_settings_never_exposes_the_key(self):
         with mock.patch.dict("os.environ", {counselor.ENV_KEY: "sk-secret"}, clear=False):
@@ -74,7 +88,7 @@ class TestCounselorRules(unittest.TestCase):
         self.assertEqual(config["model"], counselor.DEFAULT_MODEL)
 
     def test_without_a_key_the_answer_is_rules_and_says_so(self):
-        with mock.patch.dict("os.environ", {counselor.ENV_KEY: ""}, clear=False):
+        with no_llm_keys():
             answer = counselor.advise(PAYLOAD, language="ru")
         self.assertEqual(answer["source"], counselor.SOURCE_RULES)
         self.assertTrue(answer["degraded"])
@@ -173,10 +187,12 @@ class TestCounselorApi(unittest.TestCase):
         ).json()["id"]
 
     def test_counselor_status_showcases_the_module(self):
-        body = self.client.get("/api/admissions/counselor").json()
+        with no_llm_keys():
+            body = self.client.get("/api/admissions/counselor").json()
         self.assertIn("benefits", body)
         self.assertGreaterEqual(len(body["benefits"]), 3)
         self.assertFalse(body["llm"]["configured"])
+        self.assertIsNone(body["llm"]["key_env"])
 
     def test_advice_on_an_application_returns_text_and_plan(self):
         response = self.client.post(
