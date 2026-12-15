@@ -159,6 +159,46 @@ class Session:
             "diagnostic": self.diagnostic_payload(topics),
         }
 
+    def update_profile(self, payload: dict, today: date | None = None) -> dict:
+        """Уточнить дату и цель, не теряя уже собранные ответы.
+
+        ``onboard()`` — это вход в продукт: он обнуляет диагностику, попытки и
+        роадмап. Просить дату экзамена и целевой балл вторым заходом (после
+        диагностики, когда балл уже есть) можно только так: профиль правится на
+        месте, а роадмап и план пересобираются из новых вводных.
+        """
+        if self.profile is None:
+            raise ValueError("Onboarding is not complete.")
+        today = today or date.today()
+        current = self.profile.public()
+        merged = {
+            "subject": payload.get("subject") or current["subject"],
+            "examDate": payload.get("examDate") or current["examDate"],
+            "targetScore": (
+                current["targetScore"]
+                if payload.get("targetScore") is None
+                else payload["targetScore"]
+            ),
+            "dailyMinutes": payload.get("dailyMinutes") or current["dailyMinutes"],
+        }
+        self.profile = Profile.from_dict(merged, today=today)
+        if payload.get("exam"):
+            self.exam = str(payload["exam"])
+        # Роадмап и план — производные от профиля: пересобираем их так же, как
+        # это делает чтение сессии из хранилища. Ответы, мастерство и история
+        # ошибок при этом остаются нетронутыми.
+        self.rebuild_derived(today=today)
+        self._touch()
+        gate = self.plan_gate()
+        return {
+            "profile": self.profile.public(),
+            "daysLeft": self.profile.days_left(today),
+            # §7.5: гейт остаётся гейтом — гостю не отдаём кусок роадмапа.
+            "roadmap": None if gate or not self.roadmap else self.roadmap.public(),
+            "plan": None if gate or not self.plan else self.plan.public(),
+            "gate": gate,
+        }
+
     def diagnostic_payload(self, topics: list[str] | None = None) -> dict:
         """Диагностика экзамена: ``topics`` сужает банк до одного предмета."""
         questions = self.bank.diagnostic_questions(topics)

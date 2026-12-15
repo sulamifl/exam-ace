@@ -7,6 +7,7 @@ are invisible in a browser and both are checked here.
 
 from __future__ import annotations
 
+import re
 import warnings
 from pathlib import Path
 
@@ -50,11 +51,36 @@ def test_a_configured_id_reaches_the_page(client, monkeypatch):
 
 
 def test_hash_routes_are_reported_as_page_views(client, monkeypatch):
-    """Screens are hash routes, so a reload-less navigation needs its own event."""
+    """Screens are hash routes, so a reload-less navigation needs its own event.
+
+    GA4 ignores a hand-written ``page_path`` in an event and files the hit under
+    the document URL, so the screen name has to travel in ``page_location``.
+    """
     monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
     page = client.get("/").text
     assert "addEventListener('hashchange'" in page
-    assert "page_path: window.location.pathname + window.location.hash" in page
+    assert "page_location: window.location.href" in page
+    assert "page_path:" not in page
+
+
+def test_a_local_run_is_not_reported_as_a_visitor(client, monkeypatch):
+    """Own runs on localhost read as a separate audience in GA4, so they are muted."""
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "window.location.hostname" in page
+    assert "window.gtag = function () {};" in page
+    assert f"window['ga-disable-{STREAM_ID}'] = true" in page
+
+
+def test_a_browser_opts_out_of_the_report_for_good(client, monkeypatch):
+    """The author's visits to the live site are internal traffic too, and the GA4
+    rule for that is UI-only. `?internal=1` marks the browser itself instead, so
+    the visit never reaches the property — no admin setting involved."""
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "localStorage.setItem('ga_internal', '1')" in page
+    assert "localStorage.getItem('ga_internal') === '1'" in page
+    assert "/(^|[?&])internal=1(&|$)/.test(window.location.search)" in page
 
 
 def test_every_screen_reports_itself_so_depth_is_visible(client, monkeypatch):
@@ -65,7 +91,33 @@ def test_every_screen_reports_itself_so_depth_is_visible(client, monkeypatch):
     assert "Object.defineProperty(state, 'currentView'" in page
     assert "gtagEvent('screen_view'" in page
     assert "funnel_step: step" in page
-    assert "page_path: `/#${view}`" in page
+    assert "page_location: `${base}#${view}`" in page
+
+
+def test_every_screen_has_a_funnel_step():
+    """A screen without a step is a hole in the funnel report: it lands in
+    `other` and the drop-off between the two sides of it is invisible."""
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    start = source.index("const FUNNEL_STEPS = {")
+    block = source[start:source.index("};", start)]
+    screens = set(re.findall(r"state\.currentView = '([a-zA-Z_]+)'", source))
+    assert screens, "no screens found in the UI source"
+    assert sorted(screens - set(re.findall(r"([a-zA-Z_]+):\s*\d", block))) == []
+
+
+def test_share_links_carry_utm_marks():
+    """A visit from a forwarded message used to land in Direct with the rest."""
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    assert "utm_source" in source and "utm_medium" in source and "utm_campaign" in source
+    assert "getAppShareUrl('diagnostic_result'" in source
+    assert "getAppShareUrl('mock_result'" in source
+    assert "function getAppShareUrl()" not in source, "the shared URL must never be bare"
+
+
+def test_the_funnel_events_exist_for_the_two_big_conversions():
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    assert "gtagEvent('diagnostic_completed'" in source
+    assert "gtagEvent('signup_completed'" in source
 
 
 def test_the_mock_funnel_marks_start_answer_and_finish(client, monkeypatch):
@@ -110,7 +162,10 @@ def test_a_malformed_id_is_ignored_and_reported(client, monkeypatch):
 
 @pytest.mark.parametrize("stream_id", ["G-TEST1234", "G-ABC123XYZ4", "UA-123456-1"])
 def test_accepted_id_shapes(stream_id):
-    assert gtag.snippet(stream_id).count(stream_id) == 2
+    page = gtag.snippet(stream_id)
+    assert f"gtag/js?id={stream_id}" in page
+    assert f"gtag('config', '{stream_id}'" in page
+    assert f"window['ga-disable-{stream_id}']" in page
 
 
 @pytest.mark.parametrize("stream_id", ["", "G-", "test", "G TEST", "gc-123"])

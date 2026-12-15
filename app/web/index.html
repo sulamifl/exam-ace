@@ -1308,6 +1308,10 @@ const state = {
   accountId: null,
   account: null,
   profile: null,
+  // Профиль собран из значений по умолчанию (экзамен через 90 дней, цель 75), а
+  // не введён человеком: тогда экран результатов сам спрашивает дату и балл.
+  // Флаг снимается, как только человек ответил.
+  profileAuto: false,
   notice: '',
   // Выбранное направление подготовки. Хранится рядом с языком и темой: путь
   // «Китай / Запад» — это выбор человека, а не сессионная случайность.
@@ -1338,10 +1342,12 @@ function gtagEvent(name, params) {
 // Неизвестный экран получает 0, а не выпадает из отчёта.
 const FUNNEL_STEPS = {
   landing: 1,
-  onboarding: 2, auth: 2, topics: 2, mocks: 2, diagnostic: 2, planGate: 2,
+  onboarding: 2, auth: 2, verify: 2, topics: 2, mocks: 2, diagnostic: 2, planGate: 2, admissions: 2,
   practiceQuestion: 3, drillQuestion: 3, mockQuestion: 3, topicSetup: 3,
-  results: 4, mockResult: 4, correct: 4, feedback: 4, twinResult: 4, drillSummary: 4,
+  results: 4, mockResult: 4, mockReview: 4, diagnostic_review: 4,
+  correct: 4, feedback: 4, twinResult: 4, drillSummary: 4,
   home: 5, progress: 5, roadmap: 5, lessons: 5, lesson: 5, account: 5,
+  missedDay: 5, tutor: 5,
 };
 const FUNNEL_NAMES = [0, 'landing', 'explore', 'answer', 'finish', 'return'];
 
@@ -1351,9 +1357,15 @@ let currentViewReported = false;
 function trackView(view) {
   currentViewReported = true;
   const step = FUNNEL_STEPS[view] || 0;
-  // page_view с реальным экраном — это глубина: GA4 раскладывает визит по
-  // screen, а не схлопывает его в единственный "/".
-  gtagEvent('page_view', { page_path: `/#${view}`, page_title: view, screen: view });
+  // page_location, а не ручной page_path — GA4 такой параметр не читает и
+  // рисует всю глубину визита одной строкой "/". Экран задаётся хэшем внутри
+  // адреса, а query сохраняется: в нём едут utm-метки шаринга.
+  const base = `${window.location.origin}${window.location.pathname}${window.location.search}`;
+  gtagEvent('page_view', {
+    page_location: `${base}#${view}`,
+    page_title: view,
+    screen: view,
+  });
   gtagEvent('screen_view', {
     screen: view,
     funnel_step: step,
@@ -1938,6 +1950,14 @@ function defaultExam() {
   if (state.exam) return state.exam;
   const rows = examChoices().filter((item) => item.track === trackKey());
   return (rows[0] && rows[0].exam) || 'csca';
+}
+
+/* Вводные, которые раньше стояли формой на входе в диагностику: ровно те же
+   значения по умолчанию, что подставлялись в поля, — сегодня + 90 дней и 75. */
+function defaultProfile(exam) {
+  const chosen = exam || defaultExam();
+  const when = new Date(Date.now() + 1000 * 60 * 60 * 24 * 90).toISOString().slice(0, 10);
+  return { exam: chosen, examDate: when, targetScore: 75 };
 }
 
 function trackSummaryLine(key) {
@@ -2538,6 +2558,7 @@ function remember(data) {
     // сессии, а экран гейта печатал бы чужие дни как свои.
     if (!state.profile) state.daysLeft = null;
   }
+  if ('profileAuto' in data) state.profileAuto = Boolean(data.profileAuto);
   // Дни до экзамена — отдельное поле состояния, а не часть профиля. Раньше
   // экран гейта читал `state.profile.daysLeft`, не находил его и всегда писал
   // «89 дн. до экзамена» при любом реальном дедлайне.
@@ -2622,12 +2643,26 @@ async function startFreePracticeLanding(topic = 'Mathematics', size = 10) {
 }
 
 async function startFreeDiagnosticLanding() {
+  // Кнопка обещает диагностику, а не анкету: из 47 человек, дошедших до лендинга,
+  // 10 видели форму и только 6 дошли до вопросов. Поэтому диагностика стартует
+  // сразу, а дату и балл спрашиваем после результата — когда у человека есть
+  // свой балл и вопрос про цель звучит как продолжение, а не как барьер.
+  const exam = defaultExam();
+  const defaults = defaultProfile(exam);
   try {
     await api('/api/session/guest', { method: 'POST' });
     state.guest = true;
-    showOnboarding();
+    const result = await api('/api/onboarding', { method: 'POST', body: JSON.stringify(defaults) });
+    const wanted = examTrack(exam);
+    if (wanted !== trackKey()) commitTrack(wanted);
+    state.exam = exam;
+    remember({ profile: (result && result.profile) || defaults, profileAuto: true });
+    gtagEvent('onboarding_saved', { source: 'defaults', exam });
+    await startDiagnostic(exam);
   } catch (e) {
-    showOnboarding();
+    // Анкета — запасной путь: она покажет ошибку и даст повторить, а не оставит
+    // человека на пустом экране.
+    showOnboarding(e.message, defaults);
   }
 }
 
@@ -3197,6 +3232,11 @@ async function submitAuth(mode) {
     state.notice = mode === 'signup'
       ? (isRu ? 'Аккаунт успешно создан! Добро пожаловать.' : 'Account created. Your progress is saved.')
       : (isRu ? 'Вход выполнен успешно.' : 'Signed in.');
+    if (mode === 'signup') {
+      // Регистрация — вторая точка, которую стоит мерить как key event: до неё
+      // доходят единицы, а в отчёте её до сих пор не было видно вообще.
+      gtagEvent('signup_completed', { method: 'email', track: trackKey() });
+    }
 
     // A fresh sign-up sends a confirmation code; show the screen that takes it,
     // so "registration" is not a dead end even when the mail is queued.
@@ -3365,6 +3405,9 @@ async function startDiagnostic(exam) {
   // «IELTS» в онбординге молча превращался в бумагу CSCA по математике.
   state.diagnostic = await api(`/api/diagnostic?exam=${encodeURIComponent(chosen)}`);
   const questions = (state.diagnostic && state.diagnostic.questions) || [];
+  // Точка входа в продукт: без этого события не отличить «открыл и ушёл» от
+  // «начал отвечать», а именно там сейчас вся разница.
+  gtagEvent('diagnostic_start', { exam: chosen, question_count: questions.length });
   if (!questions.length) {
     // Честный отказ вместо пустой бумаги: у HSK банка пока нет.
     const isRu = state.lang === 'ru';
@@ -3437,13 +3480,33 @@ async function submitDiagnostic() {
     method: 'POST',
     body: JSON.stringify({ answers: state.answers }),
   });
+  // Ключевое событие воронки: до него доходит меньшинство, и до сих пор
+  // отличить «начал» от «дошёл» было нечем — diagnostic_start есть, финиша нет.
+  const finished = (data && data.result) || {};
+  gtagEvent('diagnostic_completed', {
+    exam: state.exam || 'csca',
+    question_count: state.answers.length,
+    estimated_score: finished.estimatedScore,
+    target_score: finished.targetScore,
+  });
   showResults(data);
 }
 
 /* ------------------------------------------------------------- viral sharing & fomo */
 
-function getAppShareUrl() {
-  return window.location.origin + window.location.pathname;
+// Ссылка для шаринга — с utm-метками: без них визит по пересланному сообщению
+// падает в «Direct» вместе с прямыми заходами, и не видно, что сработало.
+// Раньше так и было: 323 сессии из 394 — (direct).
+function getAppShareUrl(campaign = 'app', method = 'share') {
+  const base = window.location.origin + window.location.pathname;
+  const source = method === 'tg' ? 'telegram' : method === 'wa' ? 'whatsapp' : 'share';
+  const medium = method === 'tg' || method === 'wa' ? 'social' : 'referral';
+  const params = new URLSearchParams({
+    utm_source: source,
+    utm_medium: medium,
+    utm_campaign: campaign,
+  });
+  return `${base}?${params.toString()}`;
 }
 
 function copyShareText(text, btnId) {
@@ -3514,7 +3577,7 @@ function triggerNativeShare(title, text, url, btnId) {
 
 function shareDiagnosticResult(score, maxScore, method, btnId) {
   const isRu = state.lang === 'ru';
-  const url = getAppShareUrl();
+  const url = getAppShareUrl('diagnostic_result', method);
   const text = isRu
     ? `Я набрал ${score}/${maxScore} на пробном экзамене CSCA в Exam Ace. Проверь свой уровень бесплатно →`
     : `I scored ${score}/${maxScore} on the CSCA diagnostic at Exam Ace. Test your level for free →`;
@@ -3532,7 +3595,7 @@ function shareDiagnosticResult(score, maxScore, method, btnId) {
 
 function shareMockResult(score, maxScore, method, btnId) {
   const isRu = state.lang === 'ru';
-  const url = getAppShareUrl();
+  const url = getAppShareUrl('mock_result', method);
   const examBrand = trackKey() === 'west' ? 'IELTS / TOEFL / SAT' : 'CSCA';
   const text = isRu
     ? `Я набрал ${score}/${maxScore} на пробном экзамене ${examBrand} в Exam Ace. Проверь свой уровень бесплатно →`
@@ -3551,7 +3614,7 @@ function shareMockResult(score, maxScore, method, btnId) {
 
 function shareDeadlineInvite(daysLeft, method, btnId) {
   const isRu = state.lang === 'ru';
-  const url = getAppShareUrl();
+  const url = getAppShareUrl('deadline_invite', method);
   // Название экзамена — из активного трека: приглашение западного студента
   // не должно звать одноклассника на CSCA.
   const brand = trackKey() === 'west' ? 'IELTS / SAT' : 'CSCA';
@@ -3572,15 +3635,16 @@ function shareDeadlineInvite(daysLeft, method, btnId) {
 
 /* ------------------------------------------------------------- results */
 
-function showResults(data) {
+function showResults(data, note = '') {
   state.currentView = 'results';
   state.lastResults = data;
   const result = data.result;
   const isRu = state.lang === 'ru';
+  const todayValue = new Date().toISOString().slice(0, 10);
   headerMeta.textContent = `${result.daysLeft} ${isRu ? 'дней до экзамена' : 'days to exam'}`;
   const shareScore = result.estimatedScore;
   const shareMax = 100;
-  const shareUrl = getAppShareUrl();
+  const shareUrl = getAppShareUrl('diagnostic_result');
   app.innerHTML = html`
     <div class="card">
       <div class="row">
@@ -3630,6 +3694,27 @@ function showResults(data) {
           <div class="meta muted">${pct(topic.score)} ${isRu ? 'точность' : 'weighted accuracy'} · ${topic.attempts} ${isRu ? ruPlural(topic.attempts, 'вопрос', 'вопроса', 'вопросов') + ' в диагностике' : 'questions in the diagnostic'}</div>
         </div>`).join('')}
     </div>
+    ${state.profileAuto ? html`
+    <div class="card" id="profileAsk" style="border-color: rgba(99, 102, 241, 0.35);">
+      <h2>${isRu ? 'Уточните цель' : 'Set your target'}</h2>
+      <p class="muted" style="margin:0 0 12px;">${isRu
+        ? 'Балл посчитан по дате через 90 дней и цели 75 — подставьте свои, и план пересчитается.'
+        : 'This score assumed an exam 90 days out and a target of 75. Put in your own and the plan is recalculated.'}</p>
+      <div class="label">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
+      <input id="p-date" type="date" value="${state.profile ? state.profile.examDate : ''}" min="${todayValue}"
+        style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+      <div class="label" style="margin-top:12px;">${isRu ? 'Целевой балл (из 100)' : 'Target score (out of 100)'}</div>
+      <input id="p-target" type="number" min="1" max="100" value="${state.profile ? state.profile.targetScore : 75}"
+        style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
+      <button class="primary" style="width:auto; margin:14px 0 0;" id="profileAskSave" onclick="saveProfileFromResults()">
+        ${isRu ? 'Сохранить и пересчитать' : 'Save and recalculate'}
+      </button>
+      <p class="muted" id="profileAskNote" style="margin:10px 0 0;"></p>
+    </div>` : ''}
+    ${note ? html`
+    <div class="card" style="border-color: rgba(16, 185, 129, 0.4);">
+      <p class="muted" style="margin:0;">${note}</p>
+    </div>` : ''}
     ${data.plan ? html`
     <div class="card">
       <h2>${isRu ? 'План подготовки (превью)' : 'Roadmap preview'}</h2>
@@ -3666,6 +3751,58 @@ function showResults(data) {
       ? { label: isRu ? 'Начать план на сегодня' : 'Start today’s plan', variant: 'primary', onClick: loadHome }
       : { label: isRu ? 'Тренироваться без аккаунта' : 'Practise without an account', variant: 'primary', onClick: showTopics }
   ]);
+}
+
+/* Уточнение цели после диагностики. Сервер правит профиль на месте: `/api/profile`,
+   а не `/api/onboarding` — второй обнулил бы только что сданную диагностику. */
+async function saveProfileFromResults() {
+  const isRu = state.lang === 'ru';
+  const note = document.getElementById('profileAskNote');
+  const dateInput = document.getElementById('p-date');
+  const targetInput = document.getElementById('p-target');
+  const button = document.getElementById('profileAskSave');
+  const examDate = dateInput ? dateInput.value : '';
+  const targetScore = targetInput ? Number(targetInput.value) : NaN;
+  if (!examDate || !Number.isFinite(targetScore)) {
+    if (note) note.textContent = isRu ? 'Заполните обе строки.' : 'Fill in both fields.';
+    return;
+  }
+  if (button) button.disabled = true;
+  try {
+    const result = await api('/api/profile', {
+      method: 'POST',
+      body: JSON.stringify({ examDate, targetScore }),
+    });
+    remember({ profile: result.profile, daysLeft: result.daysLeft, profileAuto: false });
+    if (result.daysLeft !== undefined && result.daysLeft !== null) {
+      headerMeta.textContent = `${result.daysLeft} ${isRu ? 'дней до экзамена' : 'days to exam'}`;
+    }
+    gtagEvent('profile_updated', { exam_date: examDate, target_score: targetScore });
+    const saved = isRu
+      ? `Сохранено: ${examDate}, цель ${targetScore}. План пересчитан.`
+      : `Saved: ${examDate}, target ${targetScore}. The plan is recalculated.`;
+    // Числа на экране посчитаны по прежней цели — перерисовываем их, иначе
+    // карточка говорит «пересчитан», а рядом висит отставание по старой цели.
+    const previous = state.lastResults;
+    if (previous && previous.result) {
+      if (result.profile && result.profile.targetScore !== undefined) {
+        previous.result.targetScore = result.profile.targetScore;
+        previous.result.gap = Math.max(0, previous.result.targetScore - (previous.result.estimatedScore || 0));
+      }
+      if (result.daysLeft !== undefined && result.daysLeft !== null) {
+        previous.result.daysLeft = result.daysLeft;
+      }
+      if (result.profile && result.profile.dailyMinutes) {
+        previous.result.recommendedMinutes = result.profile.dailyMinutes;
+      }
+      showResults(previous, saved);
+      return;
+    }
+    if (note) note.textContent = saved;
+  } catch (e) {
+    if (note) note.textContent = (e && e.message) || (isRu ? 'Не удалось сохранить.' : 'Could not save.');
+  }
+  if (button) button.disabled = false;
 }
 
 function showDiagnosticReview(data) {
@@ -5725,7 +5862,7 @@ function renderMockResultView(data, reviewData, filter = 'all') {
   const mistakes = (reviewData && reviewData.mistakes) || [];
   const correctCount = result.correct;
   const totalCount = result.total;
-  const shareUrl = getAppShareUrl();
+  const shareUrl = getAppShareUrl('mock_result');
   const examBrand = trackKey() === 'west' ? 'IELTS / TOEFL / SAT' : 'CSCA';
 
   let filtered = questions;

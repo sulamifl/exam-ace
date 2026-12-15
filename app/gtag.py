@@ -66,6 +66,26 @@ def snippet(stream_id: str | None = None) -> str:
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag() {{ dataLayer.push(arguments); }}
+  // Internal traffic — the developer's own clicks must not land in the report,
+  // where they read as a separate audience with a 9% engagement rate (GA4,
+  // 17.11–14.12.2026). Two cases: local runs (checked here, every time) and the
+  // author's own visits to the live site. The second is a GA4 admin setting
+  // ("internal traffic rules"), which no API exposes and which is easy to get
+  // wrong, so the device opts out itself instead: open the site once with
+  // ?internal=1 and this browser stays silent from then on, locally and in
+  // production alike. ``ga-disable-<id>`` is the official switch: gtag.js stops
+  // sending while the rest of the code keeps calling it as usual.
+  let internal = /^(localhost|127\\.\\d+\\.\\d+\\.\\d+|0\\.0\\.0\\.0|\\[::1\\])$/i.test(window.location.hostname);
+  try {{
+    if (/(^|[?&])internal=1(&|$)/.test(window.location.search)) {{
+      localStorage.setItem('ga_internal', '1');
+    }}
+    if (localStorage.getItem('ga_internal') === '1') internal = true;
+  }} catch (e) {{}}
+  if (internal) {{
+    window['ga-disable-{stream_id}'] = true;
+    window.gtag = function () {{}};
+  }}
   gtag('js', new Date());
   // The automatic page_view is off: the UI reports every screen itself (see the
   // analytics bridge in web/index.html), so counting one here as well would
@@ -73,9 +93,11 @@ def snippet(stream_id: str | None = None) -> str:
   gtag('config', '{stream_id}', {{ send_page_view: false }});
   // Screens are hash routes: the document never reloads, so the visit has to be
   // reported by hand or the dashboard only ever sees the landing screen.
+  // ``page_location`` and not ``page_path``: GA4 ignores a hand-written page_path
+  // in an event, so the screen name has to ride inside a parameter it reads.
   window.addEventListener('hashchange', () => {{
     gtag('event', 'page_view', {{
-      page_path: window.location.pathname + window.location.hash,
+      page_location: window.location.href,
       page_title: document.title,
     }});
   }});
