@@ -44,6 +44,7 @@ else:
 
 from . import (
     admissions,
+    admissions_match,
     admissions_router,
     classroom_router,
     exampacks,
@@ -568,8 +569,19 @@ app.include_router(openmaic.create_router(bank))
 app.include_router(classroom_router.create_router(get_session, store))
 
 # 🍖 Grill Me: профиль абитуриента через допрос — состояние приходит
-# значением, поэтому работает и без cookie-сессии.
-app.include_router(grill_router.create_router())
+# значением, поэтому работает и без cookie-сессии. Подбор идёт по каталогу
+# приёма: без него допрос возвращал студенту его же ответы («профиль готов»)
+# и ни одного вуза.
+def _grill_matches(profile: dict) -> list:
+    """Подобрать вузы по профилю допроса.
+
+    Каталог объявлен ниже, вместе с платформой приёма, поэтому имя берётся из
+    модуля в момент вызова, а не при сборке роутера.
+    """
+    return admissions_match.matches(profile, admissions_catalog, limit=3)
+
+
+app.include_router(grill_router.create_router(match_of=_grill_matches))
 
 # Платформа вузовского приёма: кампания → программа → заявление → решение.
 # Страница /api/admissions/page и кнопка 🍖 Grill Me внутри ведут абитуриента

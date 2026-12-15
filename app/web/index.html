@@ -1176,6 +1176,21 @@
   .fomo-desc {
     font-size: 13.5px; color: #CBD5E1; line-height: 1.55; margin: 0 0 14px;
   }
+
+  /* Сравнение вузов и печать списка: требования рядом, а не в трёх карточках
+     подряд. Печатается только карточка «Вузы» — шапка, навигация и футер в
+     PDF студенту не нужны. */
+  .adm-compare { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .adm-compare th, .adm-compare td {
+    border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top;
+  }
+  .adm-compare th { background: var(--accent-soft, rgba(99,102,241,0.12)); font-weight: 700; }
+  .adm-compare td:first-child, .adm-compare th:first-child { white-space: nowrap; color: var(--muted); }
+  @media print {
+    body * { visibility: hidden; }
+    #admCatalog, #admCatalog * { visibility: visible; }
+    #admCatalog { position: absolute; left: 0; top: 0; width: 100%; }
+  }
 </style>
 <script>(function(){try{const t=localStorage.getItem('csca_theme')||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 </head>
@@ -3256,8 +3271,32 @@ async function submitAuth(mode) {
     }
     await loadHome();
   } catch (e) {
-    showAuth(mode, e.message);
+    showAuth(mode, authErrorText(e.message, isRu));
   }
+}
+
+/* Сервер отвечает по-английски (app/accounts.py), а экран — русский. Один
+   аккаунт на одну почту — правило продукта: в него нельзя «войти дважды», и
+   студентка решила, что система сама не разберётся, какой из аккаунтов её.
+   Поэтому текст ошибки — на языке экрана и с указанием, что делать дальше. */
+const AUTH_ERROR_RU = {
+  'That email is already registered — log in instead.':
+    'Этот email уже зарегистрирован: аккаунт на одну почту всегда один. Нажмите «У меня уже есть аккаунт» и войдите.',
+  'Email or password is incorrect.': 'Email или пароль неверны.',
+  'Enter a valid email address.': 'Введите корректный email.',
+  'Invalid submission.': 'Отправка отклонена: обновите страницу и попробуйте снова.',
+};
+function authErrorText(message, isRu) {
+  const text = String(message || '');
+  if (!isRu) return text;
+  if (AUTH_ERROR_RU[text]) return AUTH_ERROR_RU[text];
+  if (/^Use at least \d+ characters for the password/.test(text)) {
+    return 'Пароль слишком короткий — нужно минимум 6 символов.';
+  }
+  if (/^Password must be at most \d+ characters/.test(text)) {
+    return 'Пароль слишком длинный.';
+  }
+  return text;
 }
 
 /* The Confirm-email screen. Sign-up mails a code; confirming the address is
@@ -6106,6 +6145,16 @@ const admState = {
   query: '',
   region: '',
   hskOnly: false,
+  // Каталог: сортировка, «что осталось закрыть» и сравнение выбранных вузов.
+  sort: '',
+  gaps: {},
+  gapsOn: false,
+  gapHsk: '',
+  gapEnglish: false,
+  gapTight: false,
+  compare: [],
+  // Разведчик: что агент нашёл в интернете и чего ещё нет в каталоге.
+  scout: null,
   required: ['passport', 'diploma', 'transcript'],
   applicant: null,
   applications: [],
@@ -6124,6 +6173,24 @@ const admState = {
   consent: false,
   busy: false,
 };
+// Словарь экрана, а не учебник: студент читает «черновик», «подано», «HSK
+// обязателен» и должен понимать, что это значит в его случае.
+const ADM_GLOSSARY = [
+  { term: 'Кампания', term_en: 'Campaign', ru: 'период приёма: внутри него вуз принимает заявления, у кампании есть дедлайн.', en: 'the admission window: applications are accepted inside it, with a deadline.' },
+  { term: 'Программа', term_en: 'Programme', ru: 'конкретное направление и уровень (бакалавриат, магистратура), куда вы подаётесь.', en: 'one specific degree and level (bachelor, master) you apply to.' },
+  { term: 'Заявление', term_en: 'Application', ru: 'ваша заявка на программу: черновик → подано → решение.', en: 'your request for a programme: draft → submitted → decision.' },
+  { term: 'Черновик', term_en: 'Draft', ru: 'заявление ещё не отправлено: собираются документы.', en: 'not sent yet: the documents are still being collected.' },
+  { term: 'Подано', term_en: 'Submitted', ru: 'заявление ушло в вуз и ждёт решения.', en: 'the application reached the university and awaits a decision.' },
+  { term: 'Отозвано', term_en: 'Withdrawn', ru: 'вы сами отменили заявление — вернуть его нельзя.', en: 'you cancelled the application yourself; it cannot be revived.' },
+  { term: 'Дедлайн', term_en: 'Deadline', ru: 'последний день, когда вуз принимает заявление в эту кампанию.', en: 'the last day the university accepts applications in this campaign.' },
+  { term: 'HSK', term_en: 'HSK', ru: 'экзамен по китайскому языку. «HSK обязателен» — нужен сертификат, «можно без HSK» — учат на английском или без сертификата.', en: 'the Chinese language exam. “HSK required” means you need the certificate.' },
+  { term: 'CSCA', term_en: 'CSCA', ru: 'предметный экзамен; в карточке перечислены предметы, которые просят вуз.', en: 'the subject exam; the card lists the subjects the university asks for.' },
+  { term: 'IELTS / TOEFL / Duolingo', term_en: 'IELTS / TOEFL / Duolingo', ru: 'языковые тесты для программ на английском. В карточке — какие тесты принимают.', en: 'English language tests for English-taught programmes.' },
+  { term: 'Стоимость в год', term_en: 'Cost per year', ru: 'обучение за год. Пустое поле — вуз не публиковал цифру, а не «бесплатно».', en: 'tuition per year. An empty field means it is not published, not that it is free.' },
+  { term: 'Стипендия / грант', term_en: 'Scholarship / grant', ru: 'покрытие обучения. В каталоге стипендий нет — их спрашивают в приёмной комиссии.', en: 'tuition coverage. The catalogue does not hold scholarships — ask the admissions office.' },
+  { term: 'Документы', term_en: 'Documents', ru: 'паспорт, аттестат/диплом и выписка оценок — без них заявление не подать.', en: 'passport, diploma and transcript — the application cannot be sent without them.' },
+  { term: 'Агент ISSUT', term_en: 'ISSUT agent', ru: 'открывает настоящую анкету вуза и заполняет её; отправляет только с вашего согласия.', en: 'opens the real application form and fills it; sends only with your consent.' },
+];
 const ADM_STATUS_RU = { draft: 'черновик', submitted: 'подано', decided: 'решение', withdrawn: 'отозвано' };
 const ADM_STATUS_EN = { draft: 'draft', submitted: 'submitted', decided: 'decided', withdrawn: 'withdrawn' };
 const ADM_DOC_RU = { passport: 'паспорт', diploma: 'аттестат/диплом', transcript: 'выписка оценок' };
@@ -6195,18 +6262,33 @@ async function admAct(action) {
   await showAdmissions();
 }
 
+async function admSubmitApplication(programId) {
+  const email = admEmail();
+  if (!email) throw new Error('Войдите в аккаунт: заявление привязывается к вашей почте.');
+  const applicant = await api('/api/admissions/applicants', {
+    method: 'POST',
+    body: JSON.stringify({ email, name: String((state.account && state.account.name) || '') }),
+  });
+  await api('/api/admissions/applications', {
+    method: 'POST',
+    body: JSON.stringify({ applicant_id: applicant.id, program_id: programId }),
+  });
+}
 function admApply(programId) {
+  return admAct(() => admSubmitApplication(programId));
+}
+/* Заявление из карточки вуза: программа этого вуза заводится в кампании его
+   же карточкой (POST /programs/pick). Раньше «Подать заявление» было только
+   у шести программ, заведённых при открытии приёма, — остальные 328 вузов
+   списка подать заявление не давали. */
+function admApplyUni(universityId) {
   return admAct(async () => {
-    const email = admEmail();
-    if (!email) throw new Error('Войдите в аккаунт: заявление привязывается к вашей почте.');
-    const applicant = await api('/api/admissions/applicants', {
+    if (!admState.campaignId) throw new Error('Приём ещё не открыт: кампании нет.');
+    const program = await api('/api/admissions/programs/pick', {
       method: 'POST',
-      body: JSON.stringify({ email, name: String((state.account && state.account.name) || '') }),
+      body: JSON.stringify({ campaign_id: admState.campaignId, university_id: universityId }),
     });
-    await api('/api/admissions/applications', {
-      method: 'POST',
-      body: JSON.stringify({ applicant_id: applicant.id, program_id: programId }),
-    });
+    await admSubmitApplication(program.id);
   });
 }
 function admAddDoc(applicationId, kind, file) {
@@ -6246,6 +6328,102 @@ function admWithdraw(applicationId) {
 function admFilter(patch) {
   Object.assign(admState, patch);
   return showAdmissions();
+}
+
+/* Сравнение вузов: три колонки ещё читаются с телефона, шесть — уже нет. */
+const ADM_COMPARE_MAX = 3;
+function admCompare(id) {
+  const list = admState.compare.slice();
+  const at = list.indexOf(id);
+  if (at >= 0) list.splice(at, 1);
+  else if (list.length < ADM_COMPARE_MAX) list.push(id);
+  admState.compare = list;
+  return showAdmissions();
+}
+
+/* Строка «что осталось закрыть» под вузом. Значок честный: «⚠» — есть
+   закрытый пункт, «✓» — закрыто всё, «•» — в каталоге пусто, надо уточнить. */
+function admAdmGapsInline(id) {
+  const gap = admState.gaps[id];
+  if (!gap) return '';
+  const mark = !gap.can_apply ? '⚠ ' : (gap.next === 'Требования закрыты' ? '✓ ' : '• ');
+  return `<div class="meta">${mark}${escapeAttr(gap.next)}</div>`;
+}
+
+/* Одна клетка таблицы сравнения. Пустое поле — «—», а не «нет»: студент не
+   должен решить, что вуз ничего не требует, если мы просто не заполнили поле. */
+function admCellText(column, row, isRu) {
+  const value = row[column.key];
+  if (value === true) return isRu ? 'да' : 'yes';
+  if (value === false) return isRu ? 'нет' : 'no';
+  if (Array.isArray(value)) return value.length ? value.map((item) => String(item)).join(', ') : '—';
+  if (value === null || value === undefined || value === '') return '—';
+  return String(value);
+}
+
+function admCompareTable(compared, isRu) {
+  if (!compared || !(compared.rows || []).length) return '';
+  const cover = compared.coverage || {};
+  /* Название вуза уже стоит в шапке столбца, поэтому строка «Вуз» внизу не
+     нужна: она повторяла то же слово второй раз и съедала ширину, которой на
+     телефоне и так мало. Название в шапке — из того же поля каталога. */
+  const columns = (compared.columns || []).filter((column) => column.key !== 'name_en');
+  const headName = (row) => escapeAttr(String(row.name_en || row.name_cn || `#${row.id}`));
+  return `<div style="overflow-x:auto; margin:12px 0;">
+      <table class="adm-compare">
+        <tr><th>${isRu ? 'Требование' : 'Requirement'}</th>${compared.rows.map((row) => `<th>${headName(row)}${row.name_en && row.name_cn ? `<br><span class="muted">${escapeAttr(row.name_cn)}</span>` : ''}</th>`).join('')}</tr>
+        ${columns.map((column) => `<tr>
+          <td>${escapeAttr(isRu ? column.label : (column.label_en || column.label))}</td>
+          ${compared.rows.map((row) => `<td>${escapeAttr(admCellText(column, row, isRu))}</td>`).join('')}
+        </tr>`).join('')}
+      </table>
+    </div>
+    <p class="meta muted">${isRu
+      ? `«—» значит «в каталоге нет данных», а не «не требуется». Заполнено по направлению: стоимость у ${cover.cost_per_year || 0} из ${cover.total || 0} вузов, программы — у ${cover.programs_count || 0}, принимаемые тесты — у ${cover.available_tests || 0}.`
+      : `“—” means “not in the catalogue”, not “not required”. Filled in for this track: cost for ${cover.cost_per_year || 0} of ${cover.total || 0} universities, programmes for ${cover.programs_count || 0}, accepted tests for ${cover.available_tests || 0}.`}</p>`;
+}
+
+/* ---- Разведчик каталога: агент сам читает сайты вузов ---------------------
+   Он приносит кандидатов и следит за изменениями, но в каталог ничего не
+   пишет: вуз заносит человек. Поэтому на карточке нет кнопки «добавить» —
+   есть только ссылка на источник, чтобы факт можно было проверить. */
+async function admScoutLoad() {
+  admState.scout = await api('/api/admissions/scout?limit=20');
+  return showAdmissions();
+}
+
+function admScoutCard(isRu) {
+  const scout = admState.scout;
+  if (!scout) {
+    return `<div class="card" id="admScout">
+      <h2>${isRu ? 'Разведчик' : 'Scout'}</h2>
+      <p class="muted">${isRu
+        ? 'Агент сам обходит сайты вузов, приносит то, чего нет в каталоге, и замечает изменения. В каталог он ничего не добавляет — это решает человек.'
+        : 'An agent crawls university sites, brings what the catalogue lacks and notices changes. It never adds to the catalogue — a human decides.'}</p>
+      <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admScoutLoad()">${isRu ? 'Что он нашёл' : 'What it found'}</button>
+    </div>`;
+  }
+  const counts = scout.counts || {};
+  const fresh = scout.candidates || [];
+  const when = scout.generated_at ? String(scout.generated_at).slice(0, 16).replace('T', ' ') : '';
+  const refused = (scout.errors || []).map((item) => item.source).join(', ');
+  return `<div class="card" id="admScout">
+    <h2>${isRu ? 'Разведчик' : 'Scout'}</h2>
+    <p class="meta muted">${isRu
+      ? `Обход: ${when || 'ещё не запускался'}. Кандидатов ${counts.candidates || 0}, из них новых для каталога ${counts.new || 0}, уже в каталоге ${counts.known || 0}.`
+      : `Last crawl: ${when || 'not run yet'}. Candidates: ${counts.candidates || 0}, new for the catalogue: ${counts.new || 0}, already there: ${counts.known || 0}.`}</p>
+    ${refused ? `<p class="meta muted">${isRu ? 'Не открылись:' : 'Refused to open:'} ${escapeAttr(refused)}</p>` : ''}
+    ${fresh.length
+      ? fresh.map((card) => `<div class="block">
+          <div class="row"><b>${escapeAttr(card.name_en || card.name_cn || '')}</b><span class="muted">${escapeAttr(card.name_en ? (card.name_cn || '') : '')}</span></div>
+          <div class="meta muted">${escapeAttr([card.track ? trackName(card.track) : '', card.cost_per_year, card.hsk_required ? 'HSK' : ''].filter(Boolean).join(' · '))}</div>
+          ${card.source_url ? `<div class="meta muted"><a href="${escapeAttr(card.source_url)}" target="_blank" rel="noopener">${isRu ? 'источник' : 'source'}</a></div>` : ''}
+        </div>`).join('')
+      : `<p class="muted">${isRu ? 'Новых вузов пока нет.' : 'No new universities yet.'}</p>`}
+    <p class="meta muted">${isRu
+      ? `Показаны первые ${fresh.length} из ${counts.new || 0}. Агент не публикует: вуз попадает в каталог только после проверки человеком.`
+      : `Showing the first ${fresh.length} of ${counts.new || 0}. The agent does not publish: a university enters the catalogue only after a human check.`}</p>
+  </div>`;
 }
 
 /* ---- 🤖 AI-подача: советник + агент ISSUT --------------------------------
@@ -6465,6 +6643,11 @@ function admSwitchTrack(key) {
   // Регионы Китая и Запада не пересекаются: старый фильтр после смены трека
   // дал бы пустой список без объяснения.
   admState.region = '';
+  // Сравнение и «что осталось закрыть» посчитаны для прошлого трека: id чужие,
+  // и таблица сравнивала бы китайский вуз с британским по полям, которых там нет.
+  admState.compare = [];
+  admState.gaps = {};
+  admState.gapsOn = false;
   return setTrack(key);
 }
 
@@ -6512,6 +6695,7 @@ async function showAdmissions() {
   let campaigns = [];
   let programs = [];
   let catalog = null;
+  let compared = null;
   try {
     const config = await api('/api/admissions/config');
     if (Array.isArray(config.required_documents) && config.required_documents.length) {
@@ -6526,7 +6710,9 @@ async function showAdmissions() {
       admState.campaignId = open.id;
     }
     if (admState.campaignId) {
-      programs = (await api(`/api/admissions/programs?campaign_id=${encodeURIComponent(admState.campaignId)}`)).programs || [];
+      // Программы — по направлению: кампания наполнена обоими треками сразу, и
+      // без фильтра студентка, выбравшая только Китай, видела британские вузы.
+      programs = (await api(`/api/admissions/programs?campaign_id=${encodeURIComponent(admState.campaignId)}&track=${encodeURIComponent(trackKey())}`)).programs || [];
     }
     // Приёмка идёт по выбранному направлению: иначе «Китай» и «Запад» — слова,
     // а каталог под ними один и тот же.
@@ -6534,7 +6720,25 @@ async function showAdmissions() {
     if (admState.query) params.set('q', admState.query);
     if (admState.region) params.set('region', admState.region);
     if (admState.hskOnly) params.set('hsk', 'true');
+    if (admState.sort) params.set('sort', admState.sort);
     catalog = await api(`/api/admissions/universities?${params.toString()}`);
+    // «Что осталось закрыть» считает сервер, тем же правилом, что и подбор
+    // 🍖 Grill Me: экран не повторяет логику требований своими словами.
+    if (admState.gapsOn && (catalog.universities || []).length) {
+      const body = { ids: catalog.universities.map((uni) => uni.id), track: trackKey() };
+      if (admState.gapHsk) body.hsk = Number(admState.gapHsk);
+      if (admState.gapEnglish) body.languages = 'английский';
+      if (admState.gapTight) body.budget = 'нет денег';
+      const found = await api('/api/admissions/gaps', { method: 'POST', body: JSON.stringify(body) });
+      admState.gaps = {};
+      (found.results || []).forEach((row) => { admState.gaps[row.id] = row.gaps; });
+    } else if (!admState.gapsOn) {
+      admState.gaps = {};
+    }
+    // Сравнение идёт через сетку требований: одни и те же колонки для всех.
+    if (admState.compare.length >= 2) {
+      compared = await api(`/api/admissions/requirements?track=${encodeURIComponent(trackKey())}&ids=${admState.compare.join(',')}`);
+    }
     await admLoadMine();
     // Адрес анкеты живёт в заявлении на сервере, а не в состоянии экрана.
     const current = admState.applications.find((item) => item.id === admTargetId());
@@ -6600,7 +6804,7 @@ async function showAdmissions() {
           ? admState.applications.map((item) => admApplicationBlock(item, programs, isRu)).join('')
           : `<p class="muted">${isRu ? 'Заявлений пока нет: выберите программу выше.' : 'No applications yet: pick a programme above.'}</p>`}
     </div>
-    <div class="card">
+    <div class="card" id="admCatalog">
       <h2>${isRu ? 'Вузы' : 'Universities'}</h2>
       <p class="muted">${isRu
         ? (onWest
@@ -6620,12 +6824,41 @@ async function showAdmissions() {
         ${onWest ? '' : `<button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admFilter({ hskOnly: ${admState.hskOnly ? 'false' : 'true'} })">
           ${admState.hskOnly ? (isRu ? 'HSK обязателен ✓' : 'HSK required ✓') : (isRu ? 'Только с HSK' : 'HSK required only')}
         </button>`}
+        <select onchange="admFilter({ sort: this.value })" style="padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--ink);">
+          <option value=""${admState.sort ? '' : ' selected'}>${isRu ? 'Порядок каталога' : 'Catalogue order'}</option>
+          <option value="name"${admState.sort === 'name' ? ' selected' : ''}>${isRu ? 'По названию' : 'By name'}</option>
+          <option value="cost"${admState.sort === 'cost' ? ' selected' : ''}>${isRu ? 'Сначала дешёвые' : 'Cheapest first'}</option>
+          <option value="programs"${admState.sort === 'programs' ? ' selected' : ''}>${isRu ? 'Больше программ' : 'Most programmes'}</option>
+        </select>
         <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admFilter({ query: document.getElementById('admQuery').value })">
           ${isRu ? 'Найти' : 'Search'}
         </button>
+        <button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="window.print()">
+          🖨 ${isRu ? 'Печать списка' : 'Print the list'}
+        </button>
       </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+        <span class="meta muted">${isRu ? 'Что осталось закрыть:' : 'Still to close:'}</span>
+        ${onWest ? '' : `<select onchange="admFilter({ gapHsk: this.value })" style="padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--ink); font-size:13px;">
+          <option value="">${isRu ? 'HSK не указан' : 'HSK not set'}</option>
+          ${[3, 4, 5, 6].map((level) => `<option value="${level}"${String(admState.gapHsk) === String(level) ? ' selected' : ''}>HSK ${level}</option>`).join('')}
+        </select>`}
+        <button type="button" class="ghost" style="margin:0; padding:8px 12px; font-size:13px; border:1px solid ${admState.gapEnglish ? 'var(--accent)' : 'var(--line)'};" onclick="admFilter({ gapEnglish: ${admState.gapEnglish ? 'false' : 'true'} })">
+          ${isRu ? 'нужен английский' : 'English needed'}${admState.gapEnglish ? ' ✓' : ''}
+        </button>
+        <button type="button" class="ghost" style="margin:0; padding:8px 12px; font-size:13px; border:1px solid ${admState.gapTight ? 'var(--accent)' : 'var(--line)'};" onclick="admFilter({ gapTight: ${admState.gapTight ? 'false' : 'true'} })">
+          ${isRu ? 'бюджет ограничен' : 'tight budget'}${admState.gapTight ? ' ✓' : ''}
+        </button>
+        <button type="button" class="start-mock-btn" style="margin:0; padding:9px 12px; font-size:13px;" onclick="admFilter({ gapsOn: true })">
+          ${admState.gapsOn ? (isRu ? 'Пересчитать' : 'Recalculate') : (isRu ? 'Проверить' : 'Check')}
+        </button>
+      </div>
+      ${admState.gapsOn ? `<p class="meta muted">${isRu
+        ? 'Строка под вузом — что осталось закрыть до подачи. Она собрана из ваших ответов и карточки вуза; где в каталоге пусто, так и написано.'
+        : 'The line under a university is what is still open before applying. It comes from your answers and the card; where the catalogue is empty it says so.'}</p>` : ''}
       ${catalog
         ? `<p class="muted">${isRu ? `Найдено ${catalog.total} из ${totalUnis}` : `${catalog.total} of ${totalUnis} found`}</p>
+          ${admCompareTable(compared, isRu)}
           ${catalog.universities.map((uni) => `<div class="block">
             <div class="row"><b>${escapeAttr(uni.name_en)}</b><span class="muted">${escapeAttr(uni.name_cn || '')}</span></div>
             <div class="meta muted">${[uni.location_city, uni.location_region, uni.cost_per_year].filter(Boolean).map((value) => escapeAttr(String(value))).join(' · ')}</div>
@@ -6633,8 +6866,26 @@ async function showAdmissions() {
               ? `<div class="meta muted">${escapeAttr(uni.special_requirement || (isRu ? 'языковые требования — в программе' : 'language requirement — see the programme'))}</div>`
               : `<div class="meta muted">${uni.hsk_required ? (isRu ? 'HSK обязателен' : 'HSK required') : (isRu ? 'можно без HSK' : 'no HSK needed')} · ${(uni.csca_requirements || []).length ? (uni.csca_requirements || []).map((value) => escapeAttr(String(value))).join(', ') : (isRu ? 'предметных требований CSCA нет' : 'no CSCA subject requirement')}</div>`}
             ${uni.programs_count ? `<div class="meta muted">${isRu ? 'программ' : 'programmes'}: ${uni.programs_count}</div>` : ''}
+            ${admAdmGapsInline(uni.id)}
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px;">
+              ${admState.campaignId
+                ? `<button type="button" class="ghost" style="border:1px solid var(--line); margin:0; padding:9px 12px; font-size:13px;" onclick="admApplyUni(${uni.id})">${isRu ? 'Подать заявление' : 'Apply here'}</button>`
+                : ''}
+              <label class="meta muted" style="display:flex; gap:6px; align-items:center; margin:0; cursor:pointer;">
+                <input type="checkbox"${admState.compare.includes(uni.id) ? ' checked' : ''}${(admState.compare.length >= ADM_COMPARE_MAX && !admState.compare.includes(uni.id)) ? ' disabled' : ''} onchange="admCompare(${uni.id})">
+                <span>${isRu ? 'сравнить' : 'compare'}</span>
+              </label>
+            </div>
           </div>`).join('')}`
         : ''}
+      ${admState.compare.length === 1 ? `<p class="meta muted">${isRu ? 'Отметьте второй вуз — и появится таблица сравнения требований.' : 'Tick a second university and the comparison table appears.'}</p>` : ''}
+      <details style="margin-top:14px;">
+        <summary class="muted" style="cursor:pointer;">📖 ${isRu ? 'Словарь: что значат слова на этой странице' : 'Glossary: what the words on this page mean'}</summary>
+        <div class="meta" style="margin-top:8px; line-height:1.7;">
+          ${ADM_GLOSSARY.map((item) => `<div><b>${escapeAttr(isRu ? item.term : (item.term_en || item.term))}</b> — ${escapeAttr(isRu ? item.ru : item.en)}</div>`).join('')}
+        </div>
+      </details>
+      ${admScoutCard(isRu)}
     </div>`;
 
   // Without this the footer kept whatever the previous screen left there — the

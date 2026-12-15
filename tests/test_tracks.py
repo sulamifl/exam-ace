@@ -158,7 +158,9 @@ class TestCatalogueScoping(unittest.TestCase):
 
     def test_unscoped_catalogue_holds_both(self):
         facets = self.catalog.facets()
-        self.assertGreaterEqual(facets["total"], 340)
+        # 334, а не 341: семь записей Китая — дубли одного вуза, каталог
+        # склеивает их в одну карточку (`app/universities.py`).
+        self.assertGreaterEqual(facets["total"], 334)
         self.assertIn("CN", facets["countries"])
 
 
@@ -197,7 +199,7 @@ class TestTracksEndpoint(unittest.TestCase):
             "/api/admissions/universities", params={"track": "mars"}
         ).json()
         # Неизвестный трек — не повод отдавать 500: каталог остаётся полным.
-        self.assertGreaterEqual(payload["total"], 340)
+        self.assertGreaterEqual(payload["total"], 334)
 
 
 if __name__ == "__main__":  # pragma: no cover

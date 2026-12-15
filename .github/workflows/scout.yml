@@ -1,0 +1,40 @@
+# Разведчик каталога вузов: раз в неделю агент обходит сайты из белого списка
+# `data/scout/sources.json`, приносит вузы, которых нет в каталоге, и замечает
+# изменения (новая цена, дедлайн, HSK). Он ничего не публикует: `data/*` в git
+# не едет, а вуз попадает в каталог только руками человека.
+#
+# Прошлый снимок лежит в кэше, поэтому «изменилось с прошлой недели» видно
+# не только в одном прогоне. Отчёт и кандидаты — в артефактах запуска.
+name: scout
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # каждый понедельник, 06:00 UTC
+  workflow_dispatch:
+
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python3 -m pip install -r requirements.txt
+
+      - uses: actions/cache@v4
+        with:
+          path: data/scout
+          key: scout-state-${{ github.run_id }}
+          restore-keys: scout-state-
+
+      - run: python3 -m app.scout --run
+      - run: python3 -m app.scout --report
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scout-candidates
+          path: |
+            data/scout/candidates.json
+            data/scout/changes.jsonl

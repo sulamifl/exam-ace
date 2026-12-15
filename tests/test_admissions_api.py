@@ -153,17 +153,19 @@ class TestAdmissionsApi(unittest.TestCase):
     def test_catalog_serves_all_317_universities_with_requirements(self):
         """Каталог — источник требований HSK/CSCA, а не декоративный список.
 
-        Китайская часть остаётся ровно 317 записей. Западный трек лежит
-        отдельным файлом и добавляется в ту же выдачу, поэтому итог — сумма
-        двух каталогов, а не константа.
+        В файле 317 записей Китая, но семь пар описывают один и тот же вуз
+        (одинаковое китайское имя и город) — каталог склеивает их в одну
+        карточку, поэтому уникальных 310. Западный трек лежит отдельным файлом
+        и добавляется в ту же выдачу, поэтому итог — сумма двух каталогов, а не
+        константа.
         """
         body = self.client.get("/api/admissions/universities", params={"limit": 200}).json()
-        self.assertEqual(body["facets"]["countries"].get("CN"), 317)
+        self.assertEqual(body["facets"]["countries"].get("CN"), 310)
         self.assertEqual(body["facets"]["countries"].get("GB"), 6)
         self.assertEqual(body["facets"]["countries"].get("US"), 6)
         self.assertEqual(body["facets"]["countries"].get("CA"), 6)
         self.assertEqual(body["facets"]["countries"].get("AU"), 6)
-        self.assertGreaterEqual(body["facets"]["total"], 341)
+        self.assertGreaterEqual(body["facets"]["total"], 334)
         self.assertEqual(body["total"], body["facets"]["total"])
         self.assertEqual(len(body["universities"]), 200)
         for university in body["universities"]:

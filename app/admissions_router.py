@@ -23,7 +23,10 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from . import admissions as adm
+from . import admissions_grid as grid
+from . import admissions_match as match
 from . import countries
+from . import scout
 from . import tracks
 from . import universities as uni
 from .issut import counselor
@@ -56,6 +59,13 @@ class ProgramIn(BaseModel):
     language: str = Field(default="ru", max_length=8)
     city: str = Field(default="", max_length=120)
     requirements: List[str] = Field(default_factory=list)
+
+
+class PickIn(BaseModel):
+    """Взять программу вуза из каталога: кампания + id вуза, и всё."""
+
+    campaign_id: str = Field(max_length=40)
+    university_id: int
 
 
 class ApplicantIn(BaseModel):
@@ -146,8 +156,45 @@ class AdviceIn(BaseModel):
     recommendations: Optional[List[Dict[str, Any]]] = None
 
 
+class GapsIn(BaseModel):
+    """Профиль для «что осталось закрыть».
+
+    Либо готовые ответы 🍖 Grill Me (`answers`), либо три поля с экрана:
+    экран приёма не обязан прогонять допрос ради одной строки под вузом.
+    """
+
+    ids: List[int] = Field(default_factory=list)
+    hsk: int = Field(default=0, ge=0, le=9)
+    languages: str = Field(default="", max_length=120)
+    budget: str = Field(default="", max_length=200)
+    track: Optional[str] = Field(default=None, max_length=20)
+    answers: Optional[Dict[str, Any]] = None
+
+
 def _fail(error: Exception) -> HTTPException:
     return HTTPException(status_code=400, detail=str(error))
+
+
+#: Сколько вузов можно сравнить разом. Три колонки ещё читаются с телефона,
+#: шесть — уже нет; поэтому лимит здесь, а не в разметке.
+MAX_COMPARE = 6
+
+
+def _id_list(raw: Optional[str]) -> List[int]:
+    """`"3,7,12"` → [3, 7, 12]. Мусор игнорируется, дубли убираются.
+
+    Список приходит из строки запроса: `?ids=` с пробелами и повторами не
+    должен превращаться в 422 и пустой экран.
+    """
+    found: List[int] = []
+    for piece in str(raw or "").replace(";", ",").split(","):
+        text = piece.strip()
+        if not text.lstrip("-").isdigit():
+            continue
+        value = int(text)
+        if value not in found:
+            found.append(value)
+    return found[:MAX_COMPARE]
 
 
 def _absolute(url: str) -> str:
@@ -172,6 +219,7 @@ def create_router(
     viewer_of: Optional[Callable[..., str]] = None,
     counselor_transport: Optional[Callable[..., str]] = None,
     live_browser: bool = False,
+    scout_dir: Optional[Path] = None,
 ) -> APIRouter:
     """Собрать роутер приёма. По умолчанию — файл из `admissions.DEFAULT_PATH`.
 
@@ -347,8 +395,50 @@ def create_router(
             raise _fail(error) from error
 
     @router.get("/programs")
-    def program_list(campaign_id: Optional[str] = Query(default=None)) -> Dict[str, Any]:
-        return {"programs": state.list_programs(campaign_id=campaign_id)}
+    def program_list(
+        campaign_id: Optional[str] = Query(default=None),
+        track: Optional[str] = Query(default=None, max_length=20),
+    ) -> Dict[str, Any]:
+        """Программы кампании — по направлению, а не все сразу.
+
+        Кампания наполняется программами обоих треков (по три на трек), и
+        экран показывал их одним списком: студентка, выбравшая только Китай,
+        видела британские программы с кнопкой «Подать заявление». Направление —
+        фильтр, а не украшение.
+        """
+        programs = state.list_programs(campaign_id=campaign_id)
+        wanted = tracks.normalize(track) if track else None
+        if wanted:
+            codes = set(tracks.country_codes(wanted))
+            programs = [
+                item for item in programs
+                if countries.normalize_country(item.get("country")) in codes
+            ]
+        return {"programs": programs, "track": wanted}
+
+    @router.post("/programs/pick")
+    def program_pick(payload: PickIn) -> Dict[str, Any]:
+        """Найти программу вуза в кампании или завести её из карточки вуза.
+
+        «Подать заявление» было только у программ, заведённых при открытии
+        кампании, — то есть у шести вузов из 334. Теперь кнопка есть у каждого
+        вуза списка, а программа собирается теми же полями карточки и не
+        выдумывает ни мест, ни стоимости.
+        """
+        found = catalog.get(payload.university_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="вуза с таким id нет в каталоге")
+        name = str(found.get("name_en") or found.get("name_ru") or "").strip()
+        for item in state.list_programs(campaign_id=payload.campaign_id):
+            if str(item.get("university") or "").strip() == name:
+                return item
+        try:
+            created = adm.seed_programs(state, payload.campaign_id, [found])
+        except adm.AdmissionError as error:
+            raise _fail(error) from error
+        if not created:
+            raise HTTPException(status_code=400, detail="у вуза нет названия — программу собрать не из чего")
+        return created[0]
 
     @router.get("/universities")
     def university_list(
@@ -361,6 +451,7 @@ def create_router(
         english: Optional[bool] = Query(default=None),
         test: Optional[str] = Query(default=None, max_length=40),
         csca: Optional[str] = Query(default=None, max_length=80),
+        sort: Optional[str] = Query(default=None, max_length=20),
         limit: int = Query(default=50, ge=1, le=200),
         offset: int = Query(default=0, ge=0),
     ) -> Dict[str, Any]:
@@ -385,6 +476,7 @@ def create_router(
             test=test,
             csca=csca,
             only_countries=scoped,
+            sort=sort,
             limit=limit,
             offset=offset,
         )
@@ -398,6 +490,105 @@ def create_router(
         if found is None:
             raise HTTPException(status_code=404, detail="вуза с таким id нет в каталоге")
         return found
+
+    @router.get("/requirements")
+    def requirements_grid(
+        track: Optional[str] = Query(default=None, max_length=20),
+        ids: Optional[str] = Query(default=None, max_length=400),
+        sort: Optional[str] = Query(default=None, max_length=20),
+        limit: int = Query(default=60, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
+    ) -> Dict[str, Any]:
+        """Сетка требований: все вузы направления одной таблицей.
+
+        `ids` — сравнение выбранных вузов: они идут первыми и остаются, даже
+        если не попали на текущую страницу выдачи. Без `ids` — сетка целиком.
+
+        `coverage` считается по всему направлению: рядом с таблицей студент
+        видит, у скольких вузов вообще заполнены стоимость и предметы, и не
+        принимает пустую клетку за «не требуется».
+        """
+        wanted_track = tracks.normalize(track) if track else None
+        scoped = tracks.country_codes(wanted_track) if wanted_track else None
+        everything = catalog.all(only_countries=scoped)
+        picked = _id_list(ids)
+        if picked:
+            by_id = {item.get("id"): item for item in everything}
+            chosen = [by_id[one] for one in picked if one in by_id]
+            built = grid.build(chosen, track=wanted_track, population=everything)
+            built["not_found"] = [one for one in picked if one not in by_id]
+            built["compared"] = True
+            return built
+        found = catalog.search(
+            None, only_countries=scoped, sort=sort, limit=limit, offset=offset
+        )
+        built = grid.build(
+            found["universities"], track=wanted_track, population=everything
+        )
+        built["limit"] = found["limit"]
+        built["offset"] = found["offset"]
+        built["sort"] = found["sort"]
+        built["compared"] = False
+        return built
+
+    @router.post("/gaps")
+    def requirements_gaps(payload: GapsIn) -> Dict[str, Any]:
+        """Что осталось закрыть до подачи — по каждому выбранному вузу.
+
+        Ответ строится тем же правилом, что и подбор в 🍖 Grill Me
+        (`admissions_match.gaps`): два разных объяснения одного вуза на одном
+        продукте — это как раз то, чему студент перестаёт верить.
+        """
+        answers = dict(payload.answers or {})
+        if not answers:
+            if payload.hsk:
+                answers["level"] = f"HSK {payload.hsk}"
+            if payload.languages:
+                answers["languages"] = payload.languages
+            if payload.budget:
+                answers["budget"] = payload.budget
+        profile = {"answers": answers}
+        wanted_track = tracks.normalize(payload.track) if payload.track else None
+        scoped = tracks.country_codes(wanted_track) if wanted_track else None
+        everything = catalog.all(only_countries=scoped)
+        by_id = {item.get("id"): item for item in everything}
+        median = match.median_cost(everything)
+        # Порог «дорого / дёшево» — свой для каждой валюты: иначе 43 000 AUD
+        # сравнивалось бы с медианой китайских карточек в юанях.
+        medians = match.medians_by_currency(everything)
+        picked = [one for one in payload.ids if one in by_id][:MAX_COMPARE * 10]
+        rows = []
+        for one in picked:
+            item = by_id[one]
+            rows.append(
+                {
+                    "id": item.get("id"),
+                    "name_en": item.get("name_en"),
+                    "location_city": item.get("location_city"),
+                    "gaps": match.gaps(item, profile, median=medians),
+                }
+            )
+        return {
+            "profile": profile,
+            "track": wanted_track,
+            "median_cost": median,
+            "median_by_currency": medians,
+            "results": rows,
+            "not_found": [one for one in payload.ids if one not in by_id],
+        }
+
+    @router.get("/scout")
+    def scout_report(limit: int = Query(default=20, ge=1, le=100)) -> Dict[str, Any]:
+        """Что принёс разведчик каталога: кандидаты, события, ошибки обхода.
+
+        Только чтение: обход запускает человек командой `python -m app.scout
+        --run`, и в каталог кандидат попадает лишь после его решения. Поэтому
+        здесь нет ни `POST`, ни записи в `data/universities*.json`.
+        """
+        directory = Path(scout_dir) if scout_dir is not None else scout.SCOUT_DIR
+        payload = scout.report(directory, limit=limit)
+        payload["catalog_total"] = len(catalog.all())
+        return payload
 
     @router.post("/applicants")
     def applicant_upsert(payload: ApplicantIn, who: Optional[str] = viewer) -> Dict[str, Any]:

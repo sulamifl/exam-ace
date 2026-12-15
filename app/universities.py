@@ -20,6 +20,7 @@ ISO-3166 регистром `app/countries.py`. Иначе 317 записей п
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -59,8 +60,139 @@ PUBLIC_FIELDS = (
 )
 
 
+#: «Requirements to be specified» — это не предмет CSCA, а честная пометка файла
+#: «ещё не заполнили»: 247 карточек из 334. Наружу она не отдаётся: экран,
+#: получивший её, печатает требование вуза, которого вуз не выдвигал.
+PLACEHOLDER_RE = re.compile(
+    r"^(requirements?\s+to\s+be\s+specified|to\s+be\s+specified|tbd|n/?a|уточн)",
+    re.IGNORECASE,
+)
+
+
+def is_placeholder(value: Any) -> bool:
+    """Заглушка вместо данных, а не требование вуза."""
+    return bool(PLACEHOLDER_RE.match(str(value or "").strip()))
+
+
 def _matches(value: str, needle: str) -> bool:
     return needle in (value or "").lower()
+
+
+#: Как можно отсортировать выдачу каталога. Неизвестный ключ — не ошибка:
+#: остаётся порядок файла, тот же, что был до появления сортировки.
+SORTS = ("name", "cost", "programs")
+
+
+def _cost_number(value: Any) -> Optional[int]:
+    """Нижняя граница стоимости: «¥24,000 - ¥27,700» → 24000. Нет цифр — None."""
+    digits = ""
+    for char in str(value or ""):
+        if char.isdigit():
+            digits += char
+        elif digits:
+            break
+    if not digits:
+        return None
+    try:
+        return int(digits)
+    except ValueError:  # pragma: no cover - сюда попадают только цифры
+        return None
+
+
+def _sort_rows(items: List[Dict[str, Any]], sort: Optional[str]) -> List[Dict[str, Any]]:
+    """Отсортировать выдачу. Пустые поля уезжают в конец, а не на первое место.
+
+    Сортировка по стоимости без этого правила ставила наверх вузы, у которых
+    стоимость не заполнена: «самый дешёвый» оказывался тем, о ком мы не знаем
+    ничего (стоимость есть у 65 записей из 317).
+    """
+    key = str(sort or "").strip().lower()
+    if key not in SORTS:
+        return items
+    if key == "name":
+        return sorted(
+            items,
+            key=lambda item: (str(item.get("name_en") or "").lower(), item.get("id") or 0),
+        )
+    if key == "cost":
+        return sorted(
+            items,
+            key=lambda item: (
+                _cost_number(item.get("cost_per_year")) is None,
+                _cost_number(item.get("cost_per_year")) or 0,
+                str(item.get("name_en") or "").lower(),
+            ),
+        )
+    return sorted(
+        items,
+        key=lambda item: (
+            -int(item.get("programs_count") or 0),
+            str(item.get("name_en") or "").lower(),
+        ),
+    )
+
+
+#: Поля-списки: у дубля требования объединяются, а не затираются — иначе один
+#: из двух файлов молча отменял бы требования другого.
+_UNION_FIELDS = ("csca_requirements", "available_tests")
+
+#: Флаги: «да», если это сказал хотя бы один из источников.
+_ANY_FIELDS = ("hsk_required", "english_programs_available", "has_details")
+
+#: Счётчики: после слияния у вуза не может стать меньше программ.
+_MAX_FIELDS = ("programs_count", "english_programs_count")
+
+
+def _identity(item: Dict[str, Any]) -> Optional[tuple]:
+    """Ключ одного вуза: китайское имя + город, а если его нет — английское.
+
+    Город в ключе не даёт склеить кампусы в разных городах. Китайское имя в
+    ключе оставляет двумя разными вузами «暨南大学» (Гуанчжоу) и «济南大学»
+    (Цзинань): по-английски оба — Jinan University, но это две школы.
+    """
+    city = str(item.get("location_city") or "").strip().lower()
+    name_cn = str(item.get("name_cn") or "").strip().lower()
+    if name_cn:
+        return ("cn", name_cn, city)
+    name_en = " ".join(str(item.get("name_en") or "").lower().split())
+    if name_en:
+        return ("en", name_en, city)
+    return None
+
+
+def _merge(base: Dict[str, Any], extra: Dict[str, Any]) -> Dict[str, Any]:
+    """Слить две записи одного вуза, ничего не потеряв.
+
+    Оба файла описывают один и тот же вуз по-разному: в одном HSK обязателен,
+    в другом — нет, в одном 10 программ, в другом 20. Раньше экран показывал
+    обе строки, и студент видел «два» вуза с разными требованиями. Слияние
+    берёт объединение требований, «да» у флагов и большее число программ —
+    запись становится полнее, а не пропадает.
+    """
+    merged = dict(base)
+    for field in _UNION_FIELDS:
+        values = list(base.get(field) or [])
+        for value in extra.get(field) or []:
+            if value not in values:
+                values.append(value)
+        if values:
+            merged[field] = values
+    for field in _ANY_FIELDS:
+        if field in base or field in extra:
+            merged[field] = bool(base.get(field) or extra.get(field))
+    for field in _MAX_FIELDS:
+        numbers = [
+            value for value in (base.get(field), extra.get(field))
+            if isinstance(value, (int, float))
+        ]
+        if numbers:
+            merged[field] = max(numbers)
+    for field, value in extra.items():
+        if field in _UNION_FIELDS or field in _ANY_FIELDS or field in _MAX_FIELDS:
+            continue
+        if not merged.get(field) and value:
+            merged[field] = value
+    return merged
 
 
 class UniversityCatalog:
@@ -74,6 +206,9 @@ class UniversityCatalog:
         self.path = Path(path) if path is not None else DEFAULT_PATH
         self._items: List[Dict[str, Any]] = []
         self._stamp: Any = None
+        #: id слитой записи → id оставленной: ссылка на «второй» вуз каталога
+        #: не должна превращаться в 404 после слияния дубля.
+        self._aliases: Dict[Any, Any] = {}
 
     # -- чтение ---------------------------------------------------------
     def _sources(self) -> List[Path]:
@@ -92,7 +227,7 @@ class UniversityCatalog:
         try:
             stamp = tuple(path.stat().st_mtime for path in sources)
         except OSError:
-            self._items, self._stamp = [], None
+            self._items, self._aliases, self._stamp = [], {}, None
             return self._items
         if self._stamp == stamp and self._items:
             return self._items
@@ -104,9 +239,37 @@ class UniversityCatalog:
                 continue
             chunk = raw.get("universities") if isinstance(raw, dict) else raw
             items.extend(item for item in (chunk or []) if isinstance(item, dict))
-        self._items = items
+        self._items, self._aliases = self._unique(items)
         self._stamp = stamp
         return self._items
+
+    @staticmethod
+    def _unique(items: List[Dict[str, Any]]) -> tuple:
+        """Убрать дубли вузов, слить их поля и запомнить старые id.
+
+        В каталоге 317 записей Китая нашлось семь пар с одним и тем же вузом:
+        экран показывал «Beijing Normal University» дважды с разными HSK и
+        числом программ. Дубль — это одна карточка с объединёнными данными, а
+        не две строки, из которых студент выбирает наугад.
+        """
+        unique: List[Dict[str, Any]] = []
+        index: Dict[tuple, int] = {}
+        aliases: Dict[Any, Any] = {}
+        for item in items:
+            key = _identity(item)
+            if key is None:
+                unique.append(item)
+                continue
+            at = index.get(key)
+            if at is None:
+                index[key] = len(unique)
+                unique.append(item)
+                continue
+            kept = unique[at]
+            unique[at] = _merge(kept, item)
+            if item.get("id") is not None and item.get("id") != kept.get("id"):
+                aliases[item["id"]] = kept.get("id")
+        return unique, aliases
 
     def total(self) -> int:
         return len(self._load())
@@ -124,19 +287,42 @@ class UniversityCatalog:
         code = cls._country_of(item)
         # `country` и `country_name` дописываются всегда, даже если в файле их
         # нет: экран обязан показать страну, а не пустую ячейку.
-        return {
+        public = {
             **{field: item.get(field) for field in PUBLIC_FIELDS if field in item},
             "country": code,
             "country_code": code,
             "country_name": countries.country_name(code),
         }
+        # Заглушку в предметах выбрасываем здесь, а не в разметке: иначе её
+        # печатали бы и карточка, и сетка требований, и «что осталось закрыть».
+        if isinstance(public.get("csca_requirements"), list):
+            public["csca_requirements"] = [
+                value for value in public["csca_requirements"] if not is_placeholder(value)
+            ]
+        return public
 
     # -- запросы --------------------------------------------------------
     def get(self, university_id: int) -> Optional[Dict[str, Any]]:
-        for item in self._load():
-            if item.get("id") == university_id:
+        items = self._load()
+        # id слитого дубля ведёт к оставленной записи: старая ссылка не 404.
+        wanted = self._aliases.get(university_id, university_id)
+        for item in items:
+            if item.get("id") == wanted:
                 return self._public(item)
         return None
+
+    def all(self, only_countries: Optional[Iterable[str]] = None) -> List[Dict[str, Any]]:
+        """Весь каталог без пагинации — для подбора, а не для экрана.
+
+        `search` режет выдачу двумя сотнями записей: экрану это нормально,
+        а ранжировать по обрезанному списку значит не увидеть лучший вуз.
+        """
+        allowed = {str(code).strip().upper() for code in only_countries or () if str(code).strip()}
+        return [
+            self._public(item)
+            for item in self._load()
+            if not allowed or self._country_of(item) in allowed
+        ]
 
     def facets(self, only_countries: Optional[Iterable[str]] = None) -> Dict[str, Any]:
         """Что вообще есть в каталоге — чтобы фильтры на экране не врали.
@@ -196,6 +382,7 @@ class UniversityCatalog:
         test: Optional[str] = None,
         csca: Optional[str] = None,
         only_countries: Optional[Iterable[str]] = None,
+        sort: Optional[str] = None,
         limit: int = 50,
         offset: int = 0,
     ) -> Dict[str, Any]:
@@ -258,11 +445,14 @@ class UniversityCatalog:
             found.append(self._public(item))
         safe_limit = max(1, min(int(limit or 50), 200))
         start = max(0, int(offset or 0))
+        ordered = _sort_rows(found, sort)
+        order = str(sort or "").strip().lower()
         return {
             "total": len(found),
             "limit": safe_limit,
             "offset": start,
             "country": wanted_country,
             "error": country_error or None,
-            "universities": found[start : start + safe_limit],
+            "sort": order if order in SORTS else "",
+            "universities": ordered[start : start + safe_limit],
         }

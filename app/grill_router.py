@@ -9,17 +9,18 @@ exam-ace живёт на cookie-сессиях, но допрос **не** тр�
     GET  /api/grill/slots    — что спрашиваем и почему
     POST /api/grill/session  — новая сессия (+ первый вопрос)
     POST /api/grill/answer   — ответ (+ следующий вопрос)
-    POST /api/grill/finish   — профиль `grill_profile.v1`
+    POST /api/grill/finish   — профиль `grill_profile.v1` и подбор вузов
 """
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from . import admissions_match as match
 from . import grill_me as grill
 from . import grill_page as _page
 
@@ -83,8 +84,18 @@ def _payload(state: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def create_router() -> APIRouter:
-    """Собрать роутер Grill Me. Состояния не хранит — всё в теле запроса."""
+#: Подбор без профиля: страница допроса показывает только `summary`, поэтому
+#: вместо пустого «профиль готов» она говорит, чего для подбора не хватает.
+NO_MATCH_NOTE = "Подобрать вуз пока не по чему: назовите страну, город или уровень HSK."
+
+
+def create_router(match_of: Optional[Callable[[Dict[str, Any]], List[Dict[str, Any]]]] = None) -> APIRouter:
+    """Собрать роутер Grill Me. Состояния не хранит — всё в теле запроса.
+
+    `match_of` — подбор вузов по готовому профилю. Допрос без подбора
+    возвращал студенту его же ответы под подписью «профиль готов»: движок
+    не знает про каталог, а транспорт знает, поэтому подбор приходит отсюда.
+    """
     router = APIRouter(prefix="/api/grill", tags=["grill-me"])
 
     @router.get("/slots")
@@ -115,13 +126,29 @@ def create_router() -> APIRouter:
     @router.post("/finish")
     def finish(payload: FinishIn):
         profile = grill.finish(_validate(payload.state))
+        found: List[Dict[str, Any]] = []
+        if match_of is not None:
+            try:
+                found = match_of(profile)
+            except Exception as error:  # noqa: BLE001 - подбор не должен ронять допрос
+                logger.warning("grill match failed: %s", error)
+        # Сначала — что делать дальше, потом «что я понял»: подбор в конце
+        # длинной строки про цель уезжал за пределы экрана телефона, а экран
+        # обязан отвечать на вопрос «что мне делать» (AGENTS.md).
+        summary = grill.describe(profile)
+        line = match.describe(found)
+        if line:
+            summary = f"{line} · {summary}"
+        elif match_of is not None:
+            summary = f"{summary} · {NO_MATCH_NOTE}"
         logger.info(
-            "grill finish module=%s status=%s completeness=%s",
+            "grill finish module=%s status=%s completeness=%s matches=%s",
             profile.get("module"),
             profile.get("status"),
             profile.get("completeness"),
+            len(found),
         )
-        return {"profile": profile, "summary": grill.describe(profile)}
+        return {"profile": profile, "summary": summary, "matches": found}
 
     @router.get("/page", response_class=HTMLResponse, include_in_schema=False)
     def page() -> HTMLResponse:
