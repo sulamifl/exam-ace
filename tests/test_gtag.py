@@ -128,6 +128,37 @@ def test_the_mock_funnel_marks_start_answer_and_finish(client, monkeypatch):
     assert "gtagEvent('mock_completed'" in page
 
 
+def test_the_admissions_features_report_themselves(client, monkeypatch):
+    """Три новые возможности приёма видны только как экран `admissions`.
+
+    «Что осталось закрыть», таблица сравнения и разведчик — это действия, а не
+    экраны: без своих событий в отчёте оставалось «зашёл на admissions», и
+    отличить просмотр каталога от проверки требований было нельзя.
+    """
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "gtagEvent('gaps_checked'" in page
+    assert "gtagEvent('universities_compared'" in page
+    assert "gtagEvent('scout_opened'" in page
+
+
+def test_the_gaps_question_is_asked_once_per_answer_set():
+    """Экран перерисовывается на каждый чих, а вопрос один.
+
+    Без подписи один и тот же набор ответов уходил бы в отчёт десятки раз:
+    поиск, сортировка и сравнение заново дёргают /api/admissions/gaps.
+    """
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    start = source.index("gtagEvent('gaps_checked'")
+    block = source[max(0, start - 600):start]
+    assert "admState.gapsAsked !== asked" in block
+    # Подпись — набор ответов, а не тело запроса: живой прогон в браузере ловил
+    # второе событие на смене сортировки, потому что порядок id в теле менялся.
+    assert "JSON.stringify(body)" not in block
+    for field in ("body.track", "body.hsk", "body.languages", "body.budget"):
+        assert field in block
+
+
 def test_the_language_of_the_student_is_reported(client, monkeypatch):
     """Bilingual UI: the choice lives in localStorage, so it is read off the document."""
     monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)

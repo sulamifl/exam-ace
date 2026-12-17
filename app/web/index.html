@@ -6152,6 +6152,9 @@ const admState = {
   gapHsk: '',
   gapEnglish: false,
   gapTight: false,
+  // Набор ответов, о котором уже спросили сервер: по нему видно, новый ли это
+  // вопрос «что мне не хватает», или просто перерисовка того же экрана.
+  gapsAsked: null,
   compare: [],
   // Разведчик: что агент нашёл в интернете и чего ещё нет в каталоге.
   scout: null,
@@ -6338,6 +6341,11 @@ function admCompare(id) {
   if (at >= 0) list.splice(at, 1);
   else if (list.length < ADM_COMPARE_MAX) list.push(id);
   admState.compare = list;
+  // Считаем решение сравнить, а не открытие экрана: без этого события новая
+  // таблица остаётся невидимой в отчётах, как было две недели до неё.
+  if (list.length >= 2) {
+    gtagEvent('universities_compared', { track: trackKey(), count: list.length });
+  }
   return showAdmissions();
 }
 
@@ -6389,6 +6397,11 @@ function admCompareTable(compared, isRu) {
    есть только ссылка на источник, чтобы факт можно было проверить. */
 async function admScoutLoad() {
   admState.scout = await api('/api/admissions/scout?limit=20');
+  const counts = (admState.scout && admState.scout.counts) || {};
+  gtagEvent('scout_opened', {
+    candidates: counts.candidates || 0,
+    new_for_catalogue: counts.new || 0,
+  });
   return showAdmissions();
 }
 
@@ -6732,8 +6745,24 @@ async function showAdmissions() {
       const found = await api('/api/admissions/gaps', { method: 'POST', body: JSON.stringify(body) });
       admState.gaps = {};
       (found.results || []).forEach((row) => { admState.gaps[row.id] = row.gaps; });
+      // Экран перерисовывается на каждый чих (поиск, сортировка, сравнение), и
+      // без этой подписи один и тот же вопрос «что мне не хватает» уходил бы в
+      // отчёт десятки раз. Подпись — набор ответов, а не тело запроса: список id
+      // меняется от сортировки и поиска, но нового вопроса это не задаёт.
+      const asked = [body.track, body.hsk || '', body.languages || '', body.budget || ''].join('|');
+      if (admState.gapsAsked !== asked) {
+        admState.gapsAsked = asked;
+        gtagEvent('gaps_checked', {
+          track: body.track,
+          universities: (found.results || []).length,
+          hsk: body.hsk ? String(body.hsk) : 'unknown',
+          english: Boolean(body.languages),
+          tight_budget: Boolean(body.budget),
+        });
+      }
     } else if (!admState.gapsOn) {
       admState.gaps = {};
+      admState.gapsAsked = null;
     }
     // Сравнение идёт через сетку требований: одни и те же колонки для всех.
     if (admState.compare.length >= 2) {
