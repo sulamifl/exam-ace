@@ -159,6 +159,29 @@ def test_the_gaps_question_is_asked_once_per_answer_set():
         assert field in block
 
 
+def test_the_numbers_the_ga4_metrics_read_exist_as_twins(client, monkeypatch):
+    """Метрику по тому же имени GA4 не даёт: параметр уже занят измерением.
+
+    Поэтому баллы и время уходят вторым параметром с суффиксом `_num` — его и
+    регистрируют как Custom metric (Scope Event, Unit Standard).
+    """
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "function gtagNumber(" in page
+    for name in ("score_num", "max_score_num", "estimated_score_num", "elapsed_seconds_num"):
+        assert f"gtagNumber('{name}'" in page
+
+
+def test_a_missing_score_is_not_reported_as_zero():
+    """Ноль вместо пустого балла тянет среднее вниз — пустое не отправляем."""
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    start = source.index("function gtagNumber(")
+    block = source[start : start + 500]
+    assert "if (value === null || value === undefined || value === '') return {};" in block
+    assert "Math.round(Number(value))" in block
+    assert "Number.isFinite(number)" in block
+
+
 def test_the_language_of_the_student_is_reported(client, monkeypatch):
     """Bilingual UI: the choice lives in localStorage, so it is read off the document."""
     monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)

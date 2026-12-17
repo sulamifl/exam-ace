@@ -1353,6 +1353,19 @@ function gtagEvent(name, params) {
   }
 }
 
+/* GA4 не даёт завести один параметр и измерением, и метрикой: имя параметра
+   уже занято (`score`, `max_score`, `estimated_score`, `elapsed_seconds`
+   зарегистрированы измерениями). Поэтому число уходит вторым параметром с
+   суффиксом `_num` — его и регистрируют метрикой. Метрики GA4 считает только
+   по целым, отсюда округление; пустое значение не отправляем вовсе: «балла
+   нет» — не то же самое, что ноль, иначе ноль потащит среднее вниз. */
+function gtagNumber(name, value) {
+  if (value === null || value === undefined || value === '') return {};
+  const number = Math.round(Number(value));
+  if (!Number.isFinite(number)) return {};
+  return { [name]: number };
+}
+
 // Номер шага воронки: где человек находится между визитом и возвращением.
 // Неизвестный экран получает 0, а не выпадает из отчёта.
 const FUNNEL_STEPS = {
@@ -3527,6 +3540,7 @@ async function submitDiagnostic() {
     question_count: state.answers.length,
     estimated_score: finished.estimatedScore,
     target_score: finished.targetScore,
+    ...gtagNumber('estimated_score_num', finished.estimatedScore),
   });
   showResults(data);
 }
@@ -4644,6 +4658,7 @@ async function submitAnswer(question) {
     topic: (question.topic || 'unknown'),
     correct: Boolean(outcome.correct),
     elapsed_seconds: elapsed,
+    ...gtagNumber('elapsed_seconds_num', elapsed),
   });
   if (outcome.twinResult) return showTwinResult(outcome);
   if (outcome.correct) return showCorrect(outcome, question);
@@ -5871,6 +5886,8 @@ async function showMockResult(data) {
     paper_id: (state.mock && state.mock.paper && state.mock.paper.id) || 'unknown',
     score: completed.score ?? null,
     max_score: completed.maxScore ?? null,
+    ...gtagNumber('score_num', completed.score),
+    ...gtagNumber('max_score_num', completed.maxScore),
   });
   setActiveNav('mocks');
   state.lastMockResultData = data;
