@@ -828,6 +828,18 @@
     .landing-hero-ctas { flex-direction: row; }
     .landing-hero-ctas button { width: auto; }
   }
+  /* Остальные входы — тихой строкой под главной кнопкой. Четыре крупные
+     кнопки в первом экране телефона не выбирают за человека, а спрашивают:
+     так на лендинге не остаётся ни одного «следующего шага». */
+  .landing-hero-quiet {
+    display: flex; flex-wrap: wrap; gap: 8px 18px; margin: -10px 0 22px;
+    font-size: 13px;
+  }
+  .landing-hero-quiet a {
+    color: var(--muted); text-decoration: none; cursor: pointer;
+    border-bottom: 1px dashed var(--line-light); padding-bottom: 2px;
+  }
+  .landing-hero-quiet a:hover { color: var(--ink); }
   .landing-hero-trust {
     display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: #CBD5E1;
   }
@@ -2737,35 +2749,37 @@ async function showLanding() {
     <!-- 4.1 HERO SECTION WITH BALANCED 2-COLUMN WIDE LAYOUT -->
     <div class="landing-hero-grid">
       <div class="landing-hero-left">
-        <div class="landing-hero-badge">🤖 ${isRu ? 'AI-подача в вузы: советник, план и заполнение анкеты' : 'AI application: counsellor, plan, and a filled-in form'}</div>
-        <h1>${isRu ? 'Экзамен сдан — документы в вуз подаёт ИИ-агент.' : 'You pass the exam; our AI agent handles the application.'}</h1>
+        <div class="landing-hero-badge">🎯 ${isRu
+          ? (trackKey() === 'west' ? 'Бесплатная подготовка · IELTS, TOEFL iBT, SAT · без регистрации' : 'Бесплатная подготовка к CSCA · без регистрации')
+          : (trackKey() === 'west' ? 'Free preparation · IELTS, TOEFL iBT, SAT · no signup' : 'Free CSCA preparation · no signup needed')}</div>
+        <h1>${isRu ? 'Не думай, что учить дальше. Просто открой следующее задание.' : 'Never wonder what to study next.'}</h1>
         <p>${isRu
-          ? 'Один план, одна практика и один каталог вузов — для Китая и Запада. ИИ-советник говорит, куда реально подаваться и каких документов не хватает, а агент ISSUT заполняет анкету вуза по смыслу полей и останавливается перед кнопкой «Отправить»: отправку подтверждает человек.'
-          : 'One plan, one practice loop and one university catalogue for both the China track and the West track. The AI counsellor says where you realistically stand and which documents are missing, and the ISSUT agent fills the university form by field meaning, stopping before “Submit” so a human confirms the sending.'}</p>
-        
+          ? 'Диагностика показывает, где вы сейчас. Дальше — план до дня экзамена по вашей дате и целевому баллу: что учить сегодня, какое задание следующее и почему именно оно. Каждая ошибка даёт разбор, микроурок и похожую задачу, а каталог вузов говорит, куда реально подаваться.'
+          : 'The diagnostic shows where you stand. After it — a plan up to your exam date built around your target score: what to study today, which task comes next and why that one. Every mistake gives a review, a micro-lesson and a twin question, and the university catalogue says where you realistically apply.'}</p>
+
         <div class="landing-hero-ctas">
-          <button class="dash-cta-btn" onclick="startFreePracticeLanding(firstTopicOfTrack('Sets and Inequalities'))">
-            ${isRu ? (trackKey() === 'west' ? 'Открыть IELTS / TOEFL / SAT →' : 'Начать практику бесплатно →') : (trackKey() === 'west' ? 'Open IELTS / TOEFL / SAT →' : 'Start free practice →')}
+          <button class="dash-cta-btn" onclick="startFreeDiagnosticLanding()">
+            ${isRu ? `Пройти диагностику (${diagnosticQuestions()} вопросов) — это шаг 1 из 3 →` : `Take the diagnostic (${diagnosticQuestions()} questions) — step 1 of 3 →`}
           </button>
-          <button class="ghost" style="border: 1px solid var(--line-light); text-align:center; font-weight:600; justify-content:center;" onclick="startFreeDiagnosticLanding()">
-            ${isRu ? 'Пройти бесплатную диагностику' : 'Take free diagnostic test'}
-          </button>
-          <!-- Спринт: третий вход, но с другим обещанием — 90 секунд на время,
-               без сессии и без диагностики. Тот же банк вопросов. -->
-          <a class="ghost" href="/api/sprint/page" target="_blank" rel="noopener"
-             style="border: 1px solid var(--line-light); text-align:center; font-weight:600; padding:10px 14px; border-radius:10px; color:inherit; text-decoration:none; display:inline-flex; align-items:center; justify-content:center;"
-             title="${isRu ? 'Спринт: 12 вопросов за 90 секунд. Балл ЦТ не считается.' : 'Sprint: 12 questions in 90 seconds. No band score claimed.'}">
-            ${isRu ? '⚡ Спринт: 90 секунд' : '⚡ 90-second sprint'}
+        </div>
+
+        <!-- Один главный шаг в первом экране. Практика без диагностики, спринт и
+             подача в вуз остаются в одном такте ниже: гость всё так же может
+             начать с любого места (PRD §22), но выбор ему не вываливают. -->
+        <div class="landing-hero-quiet">
+          <a onclick="startFreePracticeLanding(firstTopicOfTrack('Sets and Inequalities'))">
+            ${isRu ? (trackKey() === 'west' ? 'Или сразу практика: IELTS / TOEFL / SAT →' : 'Или сразу практика без диагностики →') : (trackKey() === 'west' ? 'Or straight to practice: IELTS / TOEFL / SAT →' : 'Or straight to practice, no diagnostic →')}
           </a>
-          <button class="dash-cta-btn" style="background:linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);" onclick="showAdmissions()">
-            🤖 ${isRu ? 'AI-подача в вузы →' : 'AI university application →'}
-          </button>
+          <!-- Спринт: другой вход с другим обещанием — 90 секунд на время,
+               без сессии и без диагностики. Тот же банк вопросов. -->
+          <a href="/api/sprint/page" target="_blank" rel="noopener"
+             title="${isRu ? 'Спринт: 12 вопросов за 90 секунд. Балл ЦТ не считается.' : 'Sprint: 12 questions in 90 seconds. No band score claimed.'}">${isRu ? '⚡ Спринт: 90 секунд' : '⚡ 90-second sprint'}</a>
         </div>
 
         <div class="landing-hero-trust">
           <span>${isRu ? '✓ 100% бесплатно' : '✓ 100% free'}</span>
           <span>${isRu ? '✓ Без регистрации' : '✓ Instant guest access'}</span>
-          <span style="color:#A5B4FC; font-weight:700;">${isRu ? '✓ ИИ заполняет анкету сам' : '✓ The AI fills the form for you'}</span>
+          <span style="color:#A5B4FC; font-weight:700;">${isRu ? '✓ План, разбор и микроурок' : '✓ Plan, review and micro-lesson'}</span>
           <span>${isRu
             ? (trackKey() === 'west' ? '✓ IELTS, TOEFL iBT и Digital SAT' : '✓ Все 4 модуля экзамена')
             : (trackKey() === 'west' ? '✓ IELTS, TOEFL iBT and Digital SAT' : '✓ Full syllabus coverage')}</span>
@@ -2830,6 +2844,22 @@ async function showLanding() {
         <p class="section-subtitle">${isRu ? 'Оба трека ведут от диагностики до заявления: практика с разбором каждой ошибки, пробный экзамен, каталог вузов и приёмка. Выбор запоминается.' : 'Both tracks run from a diagnostic to an application: practice with a review of every mistake, a timed mock, the university catalogue, and admissions. Your choice is remembered.'}</p>
       </div>
       ${trackCardBlock()}
+    </div>
+
+    <!-- КУДА ПОДАВАТЬ. Экран приёма открывался только пунктом в навигации: за
+         сутки в аналитике ноль его открытий при 317 вузах в каталоге. Карточка
+         ставит вопрос «куда я прохожу» рядом с вопросом «что учить». -->
+    <div class="card" id="sec-admissions" style="margin-bottom:48px;">
+      <div class="row" style="margin-bottom:6px;">
+        <span class="pill free">${isRu ? 'КУДА ПОДАВАТЬ' : 'WHERE TO APPLY'}</span>
+      </div>
+      <h2 class="section-title">${isRu ? 'Куда подавать — по вашим баллам, а не по слухам' : 'Where to apply — matched to your scores, not to rumours'}</h2>
+      <p class="section-subtitle" style="margin-bottom:16px;">${isRu
+        ? `Каталог вузов направления «${trackName(trackKey())}»: проходные баллы, HSK, стоимость и сроки. Отметьте свой балл, язык и бюджет — покажем, где вы проходите, и что осталось закрыть. Анкету заполняет агент ISSUT и останавливается перед кнопкой «Отправить»: отправку подтверждает человек.`
+        : `The university catalogue for the “${trackName(trackKey())}” track: entry scores, HSK, tuition and deadlines. Mark your score, language and budget and we show where you pass and what is still missing. The ISSUT agent fills the form and stops before “Submit”: a human confirms the sending.`}</p>
+      <button class="dash-cta-btn" style="background:linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);" onclick="showAdmissions()">
+        🤖 ${isRu ? 'Куда подавать: открыть каталог →' : 'Where to apply: open the catalogue →'}
+      </button>
     </div>
 
     <!-- 4.2 PRACTICE PREVIEW & INDEPENDENT TOPIC PRACTICE -->
@@ -3746,6 +3776,16 @@ function showResults(data, note = '') {
           <div class="row"><b>${isRu ? tTopic(topic.topic) : topic.topic}</b>${statusPill(topic.status, isRu ? tStatus(topic.status) : topic.statusLabel)}</div>
           <div class="meta muted">${pct(topic.score)} ${isRu ? 'точность' : 'weighted accuracy'} · ${topic.attempts} ${isRu ? ruPlural(topic.attempts, 'вопрос', 'вопроса', 'вопросов') + ' в диагностике' : 'questions in the diagnostic'}</div>
         </div>`).join('')}
+    </div>
+    <!-- КУДА ПОДАВАТЬ. После диагностики человек уже знает свой балл — это
+         единственный момент, когда вопрос «куда я прохожу» у него на языке.
+         Экран приёма открывался только из навигации: за сутки ноль открытий. -->
+    <div class="card" id="resultsAdmissions">
+      <h2>${isRu ? 'Куда подавать с таким баллом' : 'Where to apply with this score'}</h2>
+      <p class="muted" style="margin:0 0 12px;">${isRu
+        ? `Ориентировочный балл — ${result.estimatedScore} из 100. Каталог вузов сравнит его с проходными: где вы проходите, каких документов не хватает и какой HSK нужен.`
+        : `Your estimated score is ${result.estimatedScore} out of 100. The university catalogue compares it with entry requirements: where you pass, which documents are missing and how much HSK is needed.`}</p>
+      <button class="primary" style="width:auto; margin:0;" onclick="showAdmissions()">${isRu ? '🤖 Куда подавать →' : '🤖 Where to apply →'}</button>
     </div>
     ${state.profileAuto ? html`
     <div class="card" id="profileAsk" style="border-color: rgba(99, 102, 241, 0.35);">
