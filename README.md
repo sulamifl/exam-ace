@@ -1,414 +1,418 @@
 # CSCA Prep
 
-Personalized CSCA preparation — adaptive study plans, targeted practice, and smarter learning.
+**Бесплатная платформа подготовки к экзаменам и поступлению: диагностика, персональный план, практика, пробные экзамены и сопровождение подачи в вузы.**
 
-## Product
+CSCA Prep помогает школьнику не гадать, что учить сегодня. Платформа определяет текущий уровень, находит слабые темы, строит роадмап до экзамена, собирает план на день и после каждой ошибки показывает, что делать дальше.
 
-CSCA Prep helps students prepare for the exam by turning their preparation into a personalized daily plan.
+> Главная идея продукта: **никогда не задаваться вопросом, что изучать следующим**.
 
-Core loop:
+Проект вырос из подготовки к математике CSCA в два трека:
 
-Diagnostic → Roadmap → Daily Plan → Practice → Mistake → Micro-lesson → Similar Question → Mastery
+- **Китай** — CSCA Mathematics, CSCA Physics, CSCA Chemistry, HSK и каталог из 317 вузов Китая.
+- **Запад** — IELTS Academic, TOEFL iBT, Digital SAT и каталог из 24 вузов Великобритании, США, Канады и Австралии.
 
-Alongside the loop: full-length timed mock exams from `content/mock-test-*.json`, a
-topic drill for attacking one weak area on demand, and a Progress screen that
-answers "am I improving?" — accuracy trend, mock scores, weakest topics, the
-recent mistakes and the countdown to exam day. An interrupted mock is a saved
-draft, not lost work: the next visit offers Resume — the same answers, the same
-position and the clock still running — or Discard.
+Весь продукт бесплатный: нет тарифов, платных функций, лимитов на попытки и платёжного кода. Гостю доступны диагностика, практика, все пробники, история ошибок и прогресс; аккаунт нужен, чтобы сохранять результат между браузерами и открывать персональные страницы — роадмап и план на сегодня.
 
-Around it, an account layer: a visitor sees the promise first, can start as a guest,
-and can create an account at any moment without losing the work already done. The
-whole product is free and open to everyone (ТЗ §4) — guests get the full mock library,
-the complete mistake history and the deeper analytics — so money buys nothing, ever.
+## Содержание
 
-An account adds two things that belong together: progress that survives a new browser,
-and the two pages that are only meaningful as *yours* — the roadmap and the Daily Plan
-(ТЗ §7.5). Those two answer `403` before signup and `409` before the first answers,
-each with a sentence saying what to do next; the diagnostic test, practice and every
-mock test stay open to guests. The gate is never a dead end and never a paywall: a
-gated page points back into the loop.
+- [Возможности](#возможности)
+- [Учебный цикл](#учебный-цикл)
+- [Треки, экзамены и контент](#треки-экзамены-и-контент)
+- [Поступление и вузы](#поступление-и-вузы)
+- [Дополнительные форматы](#дополнительные-форматы)
+- [Технологии](#технологии)
+- [Архитектура](#архитектура)
+- [Быстрый старт](#быстрый-старт)
+- [Тесты](#тесты)
+- [Контент, экзамен-паки и PDF](#контент-экзамен-паки-и-pdf)
+- [Метрики и аналитика](#метрики-и-аналитика)
+- [Напоминания](#напоминания)
+- [Конфигурация](#конфигурация)
+- [API](#api)
+- [Развёртывание](#развёртывание)
+- [Документация](#документация)
 
-## AI application — the flagship module
+## Возможности
 
-Admission is the step a student cannot rehearse alone: which universities are realistic,
-which documents are missing, what an online form actually asks. That is what the
-`AI-подача` module answers, and it is the product's headline offer — the first card on
-the University admission screen and the leading call to action on the landing page.
+### Выбор трека и экзамена
 
-Two halves, one promise:
+- Онбординг выбирает трек и конкретный экзамен: CSCA Mathematics, CSCA Physics, CSCA Chemistry, HSK, IELTS, TOEFL или SAT.
+- Ученик указывает дату экзамена и целевой балл (1–100); рекомендуемая дневная нагрузка (15–90 минут) подбирается автоматически.
+- У каждого трека и экзамена свой банк вопросов, свои темы и свой срез диагностики и практики.
+- Дату и цель можно изменить позже, не потеряв ответы и историю.
 
-- **counsellor** ([`app/issut/counselor.py`](app/issut/counselor.py)) reads the profile,
-  the programme and the current application and says where the student realistically
-  stands, in which order to apply (safe → balanced → ambitious) and what is missing
-  before the form is opened. It talks to any OpenAI-compatible provider; with no key it
-  answers from the same deterministic plan and labels itself `source="rules"`
-- **agent** ([`app/issut/`](app/issut/perception.py): perception → strategy → executor →
-  guardrails) reads the live page, fills fields by their meaning, uploads the documents
-  it has, and **stops before the submit button** — sending needs a one-time token that a
-  human confirms
+### Диагностика и результаты
 
-The model writes text only: it never supplies a field value, never picks a document and
-never clicks anything, so an invented sentence cannot become a wrong application. A
-provider timeout degrades to the rule-based answer instead of an error screen.
+- Диагностический тест по выбранному экзамену с вопросами без показа ответов.
+- Результат: стартовый уровень, разрыв до цели, сильные и слабые темы, рекомендуемая интенсивность, разбор ошибок и превью персонального плана.
+- Результатом можно поделиться.
 
-```bash
-export ISSUT_LLM_API_KEY=...                     # any OpenAI-compatible key; unset = rules mode
-export ISSUT_LLM_BASE_URL=https://api.deepseek.com/v1
-export ISSUT_LLM_MODEL=deepseek-chat
-export ISSUT_LLM_TIMEOUT=30
+### Персональный роадмап и план на сегодня
+
+- Роадмап распределяет недели до экзамена с учётом веса модуля на экзамене, текущего освоения темы и целевого балла.
+- Каждая неделя объясняет своё решение в числах: сколько примерно процентов экзамена занимает модуль, какая у ученика точность и сколько ответов на эту тему уже было.
+- План на сегодня состоит из коротких блоков: работа над ошибками, фокус по слабой теме, целевая практика и быстрая проверка. У блока есть длительность и причина.
+- Выполненные блоки отмечаются; после пропущенных дней план пересчитывается — второстепенный обзор сокращается первым, а приоритетная работа над слабыми темами сохраняется.
+- Роадмап и план на сегодня — единственные персональные страницы, которые требуют аккаунт и первых ответов. Без аккаунта API отвечает `403`, без ответов — `409`; экран объясняет следующий шаг и не становится тупиком.
+
+### Практика
+
+- Целевая практика по слабым темам и навыкам, практика по теме, навыку и уровню сложности.
+- Длина тренировки: 10, 15, 20 или 25 вопросов.
+- Внутри темы вопросы распределяются по подтемам, чтобы одна узкая тема не вытеснила остальные.
+- Смешанная тренировка собирается по весам модулей экзамена; начиная с 10 вопросов каждый модуль получает хотя бы один вопрос, даже самый лёгкий по весу.
+- Выбор вопросов детерминированный: учитываются слабость темы, ценность навыка для экзамена, повторяющиеся ошибки, подходящая сложность, похожие вопросы после ошибки и новые задания.
+
+### Работа над ошибками
+
+Неправильный ответ запускает полный учебный цикл:
+
+1. объяснение правильного решения;
+2. пошаговый разбор, если он есть для вопроса;
+3. почему неверен именно выбранный вариант;
+4. ключевая концепция и тип ошибки;
+5. микроурок по навыку;
+6. похожий вопрос для проверки понимания;
+7. обновление освоения темы и следующий рекомендуемый шаг.
+
+Типы ошибок определяются правилами: пробел в концепции, вычислительная ошибка, невнимательное чтение условия, неверная формула или метод, логическая ошибка, невнимательность, нехватка времени и неизвестная ошибка.
+
+### Пробные экзамены
+
+- Для математики CSCA — четыре полных пробника: по 48 вопросов, 60 минут, 100 баллов.
+- Для западного трека — три пробника: IELTS Academic Reading, Digital SAT (R&W + Math), TOEFL iBT Reading.
+- Таймер, навигация по вопросам, отправка работы, итоговый балл и разбивка по темам, подробный разбор каждого ответа.
+- Прерванный пробник сохраняется как черновик: можно продолжить с теми же ответами, позицией и оставшимся временем или удалить черновик.
+- В экзаменационном режиме действуют более строгие правила прогона; незавершённая попытка даёт прогноз, а не измерение.
+
+### Прогресс и мотивация
+
+Экран прогресса отвечает на вопросы «расту ли я?» и «над чем работать дальше?»:
+
+- текущая точность и динамика по последним ответам;
+- освоение тем и навыков, слабые места и повторяющиеся ошибки;
+- лучший и последний результат пробных экзаменов;
+- последние ошибки с выбранным и правильным ответом;
+- обратный отсчёт до экзамена и целевой балл;
+- XP, уровень, серия дней, история попыток и достижения;
+- выгрузка PDF-отчёта о прогрессе.
+
+### Аккаунт и доступ
+
+- Можно начать как гость: диагностика, практика, все пробники, разбор ошибок и прогресс доступны без регистрации.
+- Регистрация по email и паролю; подтверждение email кодом не блокирует доступ.
+- Аккаунт сохраняет прогресс между браузерами и открывает роадмап и план на сегодня.
+- Пароли хранятся как PBKDF2-HMAC-SHA256 с индивидуальной солью; сессия — в cookie с `HttpOnly` и `SameSite=Lax`.
+- Если почтовый транспорт не настроен, включается sandbox-режим: код подтверждения показывается на экране.
+
+### Интерфейс
+
+- Мобильный-first, адаптивная вёрстка.
+- Два языка интерфейса: русский и английский; выбор хранится в браузере.
+- Светлая и тёмная тема.
+- Основной интерфейс — одностраничное приложение с hash-навигацией; отдельные самодостаточные страницы есть у спринта, Grill Me, экзамен-паков, приёмной кампании и живой комнаты.
+- Баннеры потери соединения и устаревшей сессии; незавершённый пробник можно досохранить из вкладки.
+- Опциональная оболочка экосистемы EduOS с меню продуктов; плитки без настроенного адреса не показываются.
+
+## Учебный цикл
+
+```text
+Диагностика
+  → Результаты
+  → Персональный роадмап
+  → План на сегодня
+  → Целевая практика
+  → Ошибка
+  → Объяснение и тип ошибки
+  → Микроурок
+  → Похожий вопрос
+  → Обновление освоения
+  → Следующая рекомендуемая задача
 ```
 
-API: `GET /api/admissions/counselor`, `POST /api/admissions/advice`,
-`POST /api/admissions/applications/{id}/advice`, plus the agent's `.../plan|run|status|confirm`.
+Освоение темы считается по последним 8 ответам: новые пять ответов имеют полный вес, более старые — половинный, сложные вопросы весят больше, а повторяющиеся ошибки по одной концепции немного снижают итог. Пороги статусов: ниже 60% — слабо, 60–79% — в развитии, 80% и выше — освоено. Все правила читаемы и детерминированы: одинаковые входные данные всегда дают одинаковую рекомендацию.
 
-## Documentation
+## Треки, экзамены и контент
 
-- `PRD.md` — product requirements and MVP specification
-- `AGENTS.md` — instructions for AI coding agents
-- `content/README.md` — content model for the question bank
-- `app/README.md` — application core: modules, rules, API
-- `pdf/README.md` — the generated paper set
+Все учебные материалы лежат в `content/` в машиночитаемом JSON.
 
-## Application
+| Банк | Диагностика | Практика | Пробники | Микроуроки | Уникальных вопросов |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CSCA Mathematics | 48 | 194 | 4 × 48 | 71 | 434 |
+| CSCA Physics | 12 | 8 | — | 2 | 20 |
+| CSCA Chemistry | 12 | 8 | — | 2 | 20 |
+| HSK | 12 | 10 | — | 2 | 22 |
+| Западный трек (IELTS / TOEFL / SAT) | 36 | 202 | 3 (18, 20, 20) | 12 | 202 |
 
-The working vertical slice lives in `app/`: a deterministic Python engine plus a
-mobile-first web UI that runs the whole core loop from the section above.
+Всего в банках **698 уникальных вопросов** и **89 микроуроков**. Западная диагностика и пробники собираются из общего западного банка на 202 вопроса. Банки физики, химии и HSK — компактные пилотные наборы по сравнению с математикой и западным треком.
+
+Каждый вопрос содержит тему, подтему, навык, сложность, четыре варианта ответа, правильный ответ, объяснение, типичную ошибку, ссылки на похожие вопросы; где нужно — разбор каждого неверного варианта, контекст для чтения или аудирования и пошаговое решение. Для математики в `content/steps/` лежат 62 пошаговых разбора.
+
+Веса модулей берутся из `content/exam-blueprint.json`, составленного по официальным вариантам, а не из собственных пробников. Для математики CSCA это:
+
+| Модуль | Доля экзамена |
+| --- | ---: |
+| Functions | ~50% |
+| Geometry and Algebra | ~35,4% |
+| Sets and Inequalities | ~12,5% |
+| Probability and Statistics | ~2,1% |
+
+Дополнительные наборы IELTS, TOEFL и SAT для страницы экзаменов лежат в `data/exams/`. Для письменной и устной части используются рубрики из `app/rubrics.py`; объективные ответы проверяются кодом, ключи не отдаются до проверки.
+
+## Поступление и вузы
+
+Каталог приёма объединяет 341 вуз: 317 вузов Китая (`data/universities.json`) и 24 вуза западного трека (`data/universities-west.json`, по шесть в Великобритании, США, Канаде и Австралии).
+
+- **Grill Me** — пошаговый допрос абитуриента: страна, город, бюджет, язык, HSK и другие параметры. Подбор вузов идёт по каталогу с объяснением причин; допрос работает без cookie и аккаунта.
+- **Сетка требований** — сравнение вузов направления по требованиям HSK/CSCA, программам, стоимости и тестам с честными счётчиками заполненности данных.
+- **Приёмная кампания** — путь «кампания → программа → заявление → документы → портал → подача → решение»; данные хранятся в JSON рядом с сессиями.
+- **Сопровождение подачи** — советник объясняет шансы, порядок подач и чего не хватает; без внешнего ключа отвечает по детерминированным правилам. Автозаполнение формы идёт по плану, построенному из разметки страницы, а отправка требует одноразового подтверждения человека. Для живого браузера нужен отдельный пакет `requirements-issut.txt` и Playwright; по умолчанию доступен безопасный replay-режим.
+- **Демо-форма вуза** — учебная цель для проверки подачи с настоящим приёмом заявки.
+- **Разведчик каталога** — обходит сайты только из белого списка, складывает кандидатов и изменения в отчёт и не публикует их без человека; запускается по расписанию в GitHub Actions.
+
+Страница приёмной кампании доступна по `/api/admissions/page`, допрос — по `/api/grill/page`.
+
+## Дополнительные форматы
+
+- **Спринт** — разминка на 90 секунд без аккаунта и cookie; прогон детерминированно выводится из seed, после завершения показывается разбор и следующий шаг.
+- **Интерактивные уроки OpenMAIC** — урок собирается из микроуроков и вопросов банка и проигрывается встроенным плеером без внешнего сервиса; доступны озвучка, экспорт, офлайн-версия и медиа при настроенных провайдерах.
+- **Живые комнаты** — учитель создаёт комнату, ученики подключаются по WebSocket; события комнаты синхронизируются между участниками.
+- **Диалоговый разбор ошибки** — тьютор ведёт ученика к ответу по сценарию из авторского решения; при наличии внешнего ключа может использовать языковую модель, а без него всегда отвечает по скрипту.
+- **Произношение** — опциональный отдельный sidecar-сервис в `pronunciation/` оценивает произношение по GOP; без настроенного адреса API честно сообщает `not_configured`.
+- **Напоминания** — письма после пропущенных дней по лестнице 1 / 3 / 7 дней, только на подтверждённые живые адреса.
+- **Федеративная интеграция** — опциональный SSO-мост, обратная запись попыток в outbox и федеративные события для хаба EduOS; выключено, пока не задан общий секрет.
+
+## Технологии
+
+| Слой | Технологии |
+| --- | --- |
+| Язык | Python 3.11+ (в Docker и CI — Python 3.12) |
+| Backend | FastAPI, Uvicorn, Pydantic, `python-dotenv` |
+| Учебное ядро | `csca_engine` — отдельный пакет на чистом Python без зависимостей и без состояния |
+| Frontend | HTML5, CSS3 и vanilla JavaScript без фреймворка и сборщика; Fetch API, hash-навигация, CSS-переменные для тем, `localStorage` для языка и темы |
+| Встроенные компоненты | Плеер OpenMAIC и KaTeX в `app/web/vendor/openmaic`, оболочка EduOS в `app/web/euos-shell.*`; отдельные HTML-страницы для спринта, Grill Me, экзамен-паков, приёма и комнат |
+| Хранение данных | JSON-файлы в `data/` (сессии, аккаунты, прогресс, приём, напоминания); без базы данных и брокера сообщений |
+| Аутентификация | Cookie `HttpOnly` + `SameSite=Lax`, пароли — PBKDF2-HMAC-SHA256 (120 000 итераций, индивидуальная соль), SSO-токены — HMAC-SHA256 |
+| Почта | Webhook (Gmail Apps Script / HTTP), Mailjet, Resend, Brevo, SMTP или sandbox-режим без сети |
+| PDF | `fpdf2` для генерации бланков и отчётов, `pypdf` для проверки PDF |
+| Медиа и сервисы | `imageio-ffmpeg` для монтажа OpenMAIC; опциональные внешние провайдеры изображений, видео и озвучки; опциональный внешний провайдер, совместимый с OpenAI API, для тьютора, советника и контент-фабрики |
+| Произношение | Отдельный sidecar в `pronunciation/` (опционально torch/transformers, espeak-ng, ffmpeg) |
+| Интеграции | Опциональные Google Analytics 4, SSO-мост и федеративный outbox EduOS, меню экосистемы |
+| Тестирование | `pytest`, `httpx`, `TestClient`; GitHub Actions с тестами, валидацией контента, PDF-гейтом и недельным разведчиком |
+| Инфраструктура | Docker, Render Blueprint с постоянным диском, `.env.example` |
+
+Приложение намеренно не использует базу данных, внешний identity-провайдер, тяжёлый фронтенд-стек и обязательные внешние сервисы: минимальный запуск требует только Python и `requirements.txt`.
+
+## Архитектура
+
+```text
+.
+├── app/                 HTTP-слой, аккаунты, почта, метрики, приём, роутеры, UI
+│   ├── issut/           сопровождение подачи: восприятие, стратегия, исполнитель, guardrails
+│   └── web/             одностраничный интерфейс, переводы, оболочка EduOS, плеер OpenMAIC
+├── csca_engine/         чистое учебное ядро: mastery, mistakes, practice, mocks, mockrun, roadmap, planner, loop, analytics, reminders, sprint, tutor, report
+├── content/             банки вопросов и микроуроков: математика, физика, химия, HSK, западный трек, шаги решений
+├── data/                статические каталоги вузов и экзамен-паки; изменяемые данные создаются во время работы
+├── factory/             конвейер подготовки и проверки учебного контента
+├── pronunciation/       опциональный sidecar оценки произношения
+├── tools/               валидация контента, сборка и проверка PDF, напоминания, служебные скрипты
+├── scripts/             вспомогательные демо и интеграционные скрипты
+├── pdf/                 собранные PDF-варианты
+├── tests/               автоматические тесты
+├── Dockerfile
+├── render.yaml
+├── requirements.txt
+└── requirements-issut.txt
+```
+
+`csca_engine` не зависит от FastAPI, не читает файлы во время расчётов и не хранит состояние. Он получает банк вопросов и попытки ученика, а возвращает результат по одним и тем же правилам. `app/` — тонкая оболочка: принимает HTTP-запросы, вызывает методы ядра, сохраняет JSON-сессии и отдаёт интерфейс и отдельные страницы.
+
+Основные модули ядра:
+
+- `content.py` — загрузка и индексация банков, blueprint и весов;
+- `mastery.py` — освоение тем, навыков и концепций;
+- `mistakes.py` — классификация ошибок и обратная связь;
+- `practice.py` — подбор вопросов и сборка тренировок;
+- `diagnostic.py` — оценка диагностики;
+- `mocks.py` и `mockrun.py` — пробные экзамены, баллы, разбор и правила экзаменационного режима;
+- `roadmap.py` — персональный роадмап;
+- `planner.py` — план на сегодня и пересчёт после пропусков;
+- `analytics.py` — прогресс и аналитика;
+- `loop.py` — состояние учебного цикла;
+- `tutor.py` — сценарий диалогового разбора ошибки;
+- `sprint.py` — детерминированная разминка;
+- `reminders.py` — правила напоминаний;
+- `report.py` — компактная сводка прогресса для внешней интеграции.
+
+## Быстрый старт
+
+Требуется Python 3.11 или новее.
 
 ```bash
 python3 -m pip install -r requirements.txt
-python3 -m app.server            # http://127.0.0.1:8000
-python3 -m app.metrics           # product metrics of PRD §31, from the local store
-python3 -m pytest tests -q       # engine + API tests — the same command the hook runs
-git config core.hooksPath .githooks   # once per clone: no push without green tests
-
+python3 -m app.server
 ```
 
-What makes it tick:
+Приложение откроется по адресу <http://127.0.0.1:8000>. Интерактивная документация API — по адресу <http://127.0.0.1:8000/docs>.
 
-- every decision is a readable rule — mastery weighting, mistake classification,
-  question selection, roadmap allocation and missed-day recalculation are plain
-  `if` statements, never machine learning
-- the same wrong answer always yields the same explanation, mistake type,
-  micro-lesson and twin question, so recommendations can be argued with
-- sessions persist as JSON in `data/sessions/` and accounts in `data/users.json`, so a
-  student can close the tab, sign in from another browser and come back to the same
-  plan rebuilt from the fresh state
-- the whole product is free to guests and accounts alike (ТЗ §4): every mock paper, the
-  full mistake history and the deeper analytics are included, and the only pages that
-  ask for an account are the roadmap and the Daily Plan (ТЗ §7.5) — plus the progress
-  that survives a new browser
-- every allocation is explainable in the UI: a module says *“~48 % of the exam, your
-  accuracy there is 0 % over 8 answers (Weak) → 5 of 13 weeks”* instead of just
-  reordering the list, and a mixed drill is budgeted by exam share with a guaranteed
-  seat for the smallest module (PRD §11.3)
-- the product metrics of PRD §31 are a read-only CLI over those two files, and every
-  number carries the sample it came from, so a rate is never read without its `n`
-- the Saiyan bridge is **off until `CSCA_BRIDGE_SECRET` is set**: a linking host can
-  then hand a student in with a signed, short-lived link and read back a compact
-  progress summary — and nothing else (`app/README.md` §API)
+Полезные параметры запуска:
 
-Module map, rule details and the API reference: [`app/README.md`](app/README.md).
+```bash
+python3 -m app.server --host 0.0.0.0 --port 9000
+python3 -m app.server --reload
+```
 
-## Content
+Локальный файл `.env` читается автоматически через `python-dotenv`; шаблон со всеми основными параметрами и комментариями — [`.env.example`](.env.example).
 
-`content/` holds the machine-readable question bank:
+```bash
+cp .env.example .env
+python3 -m app.server
+```
 
-| File | Questions | Purpose |
-| --- | --- | --- |
-| `content/diagnostic.json` | 28 | Adaptive diagnostic that builds the initial study plan |
-| `content/practice.json` | 77 | Topic-based practice bank, grouped into sections |
-| `content/mock-test-1.json` | 48 | Full-length exam simulation |
-| `content/mock-test-2.json` | 48 | Full-length exam simulation |
-| `content/mock-test-3.json` | 48 | Full-length exam simulation |
-| `content/micro-lessons.json` | 66 lessons | One 30-90 s remedial lesson per skill, closing the mistake loop |
+Без `.env` приложение всё равно запускается, а почта остаётся в sandbox-режиме. Каталог `data/` создаётся автоматически при первом сохранении; сессии, аккаунты, прогресс и журналы в git не коммитятся.
 
-Each question carries `question`, four `options`, `correctAnswer`, `explanation`,
-`commonMistake`, `topic` and `difficulty`, so the same source data drives the app,
-the PDF papers and any future analytics. Every question also carries a `skill`, and
-each skill maps to exactly one micro-lesson, so a wrong answer always resolves to
-remediation material.
+## Тесты
 
-## Generated papers
+```bash
+python3 -m pytest tests -q
+python3 tools/validate_content.py
+```
 
-`pdf/` holds print- and screen-ready papers built from that content — one PDF per
-source file, each with the question paper first and the answer key with full
-explanations afterwards:
+Тесты покрывают учебное ядро, API, аккаунты, пробные экзамены и черновики, аналитику, приём и подбор вузов, экзамен-паки и рубрики, спринт, Grill Me, тьютора, прогресс, напоминания, живые комнаты, OpenMAIC, почту, аналитику, федеративный мост/outbox, интерфейс и Docker-образ. Они не требуют сети и внешних сервисов.
 
-| PDF | Pages |
+Чтобы проверять тесты перед каждым push, включите git-хук:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+GitHub Actions запускает `pytest` и валидатор контента на каждый push и pull request, отдельной задачей собирает и проверяет PDF, а раз в неделю запускает разведчик каталога вузов.
+
+## Контент, экзамен-паки и PDF
+
+Проверка структуры банка вопросов, ссылок на похожие задачи, покрытия навыков микроуроками и соответствия blueprint:
+
+```bash
+python3 tools/validate_content.py
+```
+
+Приведение JSON-контента к каноническому формату:
+
+```bash
+python3 tools/format_content.py check
+python3 tools/format_content.py write
+```
+
+Пересборка PDF-вариантов диагностики, практики и пробных экзаменов:
+
+```bash
+python3 tools/build_pdfs.py
+python3 tools/verify_pdfs.py
+```
+
+В `pdf/` лежат диагностика, практика и четыре пробных экзамена по математике. Для сборки нужен пакет `fpdf2`; для проверки — `pypdf`. Скрипт использует Arial Unicode, а при его отсутствии переходит на DejaVu. PDF-файлы — генерируемые артефакты, вручную их править не нужно. `tools/check_fonts.py` сообщает, какие не-ASCII символы встречаются в контенте и покрыты ли они шрифтами.
+
+## Метрики и аналитика
+
+Локальные продуктовые метрики читают только файлы аккаунтов и сессий и показывают три группы: активацию, вовлечённость и обучение. Каждое значение сопровождается размером выборки.
+
+```bash
+python3 -m app.metrics
+python3 -m app.metrics --json
+```
+
+Google Analytics 4 подключается в `app/gtag.py` только при корректном `GA_MEASUREMENT_ID`. Без него страница отдаётся без тега и не обращается к `googletagmanager.com`. При включённой аналитике hash-переходы отправляются как `page_view`, а выбранный язык — отдельным событием.
+
+## Напоминания
+
+Правила напоминаний после пропущенных дней лежат в `csca_engine/reminders.py`, CLI — в `tools/send_reminders.py`.
+
+```bash
+python3 tools/send_reminders.py                 # dry-run: почему каждое письмо существует
+python3 tools/send_reminders.py --send          # отправить всё, что положено сегодня
+python3 tools/send_reminders.py --show-opt-out  # кто попросил не писать
+```
+
+Письмо получает только аккаунт с подтверждённым и живым адресом. В веб-процессе расписание запускает `app/reminders_runner.py`: оно просыпается каждые 15 минут и отправляет дневную партию после часа `REMINDERS_HOUR`; повторный запуск безопасен благодаря журналу `data/reminders.json`. Статус доступен по `GET /api/reminders`. Для хостов без долгоживущего процесса есть `tools/reminders_cron.sh`.
+
+## Конфигурация
+
+Основные переменные окружения описаны в [`.env.example`](.env.example).
+
+| Переменные | Назначение |
 | --- | --- |
-| `pdf/diagnostic.pdf` | 9 |
-| `pdf/practice.pdf` | 17 |
-| `pdf/mock-test-1.pdf` | 14 |
-| `pdf/mock-test-2.pdf` | 14 |
-| `pdf/mock-test-3.pdf` | 14 |
+| `PUBLIC_BASE_URL` | Публичный адрес сервиса для ссылок и плитки продукта |
+| `ECOSYSTEM_*_URL` | Адреса продуктов в меню экосистемы EduOS; пустая переменная скрывает плитку |
+| `REMINDERS_HOUR`, `REMINDERS_ENABLED` | Час дневной рассылки напоминаний и выключатель расписания |
+| `RESEND_API_KEY`, `RESEND_FROM` | Отправка писем через Resend API (HTTPS, порт 443) |
+| `BREVO_API_KEY` | Отправка писем через Brevo API (HTTPS) |
+| `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`, `MAILJET_FROM` | Отправка писем через Mailjet API |
+| `GMAIL_WEBHOOK_URL`, `MAIL_WEBHOOK_URL` | Отправка писем через HTTP-webhook |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_TLS`, `SMTP_FROM`, `SMTP_FROM_NAME` | Отправка через SMTP; на Render заблокированный порт автоматически заменяется на 2525 |
+| `GA_MEASUREMENT_ID` | ID потока Google Analytics 4; пусто — тег не подключается |
+| `CSCA_BRIDGE_SECRET` | Общий секрет SSO-моста и федеративных запросов; пусто — маршруты выключены |
+| `FEDERATION_HUB_URL`, `FEDERATION_OUTBOX_DIR` | Адрес хаба EduOS и каталог outbox для обратной записи попыток |
+| `ISSUT_LLM_API_KEY`, `ISSUT_LLM_BASE_URL`, `ISSUT_LLM_MODEL`, `ISSUT_LLM_TIMEOUT` | Опциональный внешний провайдер для советника, тьютора и контент-фабрики; без ключа работают правила |
+| `PRONUNCIATION_URL`, `PRONUNCIATION_TIMEOUT_MS`, `PRONUNCIATION_BACKEND` | Адрес и параметры sidecar-сервиса произношения |
+| `OPENMAIC_CLASSROOMS_DIR` | Каталог хранения интерактивных уроков и комнат |
 
-## Rebuilding the PDFs
+Транспорт письма выбирается по первому настроенному варианту: webhook → Mailjet → Resend → Brevo → SMTP. Если не настроен ни один, письмо никуда не уходит, а код подтверждения показывается на экране. Дополнительные параметры медиа-провайдеров OpenMAIC, изображений и живого браузера читаются соответствующими модулями; для живого браузера нужен отдельный файл `requirements-issut.txt`.
 
-The builder is pure Python and only needs `fpdf2`:
+## API
 
-```bash
-python3 -m venv .venv-pdf
-.venv-pdf/bin/python -m pip install fpdf2
-.venv-pdf/bin/python tools/validate_content.py   # checks content against the PRD
-.venv-pdf/bin/python tools/build_pdfs.py         # writes pdf/*.pdf
-.venv-pdf/bin/python tools/verify_pdfs.py        # confirms every item rendered
-```
+Основные группы маршрутов:
 
-`tools/`:
+| Метод и путь | Назначение |
+| --- | --- |
+| `GET /api/health` | Состояние сервиса, размеры банков, режим почты, федерация и собранный коммит |
+| `GET /api/tracks` | Треки, экзамены, банки и доступные данные |
+| `GET /api/state`, `POST /api/session/guest` | Текущее состояние ученика и гостевой старт |
+| `POST /api/auth/signup`, `/verify`, `/resend-verification`, `/login`, `/logout` | Регистрация, подтверждение email, вход и выход |
+| `GET /api/account`, `POST /api/onboarding`, `POST /api/profile` | Аккаунт, онбординг и изменение профиля без потери ответов |
+| `GET /api/diagnostic`, `POST /api/diagnostic/submit` | Получение диагностики и её оценивание |
+| `GET /api/roadmap`, `GET /api/plan`, `POST /api/plan/complete`, `POST /api/plan/missed-day` | Роадмап, план на сегодня и пересчёт после пропусков |
+| `GET /api/next`, `GET /api/practice`, `GET /api/lessons`, `POST /api/answer` | Следующая задача, практика, библиотека микроуроков и ответ с разбором |
+| `GET /api/mastery`, `GET /api/analytics` | Освоение тем и аналитика прогресса |
+| `GET /api/mocks`, `GET /api/mocks/{paper_id}`, `POST /api/mocks/{paper_id}/draft`, `POST /api/mocks/draft/discard`, `POST /api/mocks/{paper_id}/submit`, `GET /api/mocks/attempts/{attempt_id}` | Библиотека пробников, черновик, отправка и разбор |
+| `GET/POST /api/progress/*` | XP, история попыток, достижения и PDF-отчёт |
+| `GET/POST /api/exams/*` | Экзамен-паки IELTS/TOEFL/SAT, рубрики и проверка |
+| `GET/POST /api/sprint/*` | Спринт без аккаунта |
+| `GET/POST /api/tutor/*` | Диалоговый разбор ошибки |
+| `GET/POST /api/grill/*` | Допрос Grill Me и подбор вузов |
+| `GET/POST /api/admissions/*` | Каталог, приёмная кампания, заявления, советник и сопровождение подачи |
+| `GET/POST /api/openmaic*`, `/api/rooms*` | Интерактивные уроки и живые комнаты, включая WebSocket |
+| `POST /api/pronunciation/score` | Оценка произношения через sidecar |
+| `GET /api/bridge/*` | Опциональный SSO-мост, единый выход и сводка прогресса |
+| `GET /api/reminders`, `GET /api/translations/ru`, `/euos-shell-config.js` | Расписание напоминаний, переводы и конфигурация оболочки |
 
-- `validate_content.py` — validates the question bank and the micro-lessons
-  (required fields, four options, twin references, blueprint counts, one
-  micro-lesson per skill, resolvable example questions); exits non-zero on error
-- `build_pdfs.py` — turns `content/*.json` into `pdf/*.pdf`
-- `verify_pdfs.py` — re-reads the PDFs and checks that every question, option,
-  correct answer and explanation is present in the output
-- `check_fonts.py` — reports which non-ASCII glyphs the content uses and whether
-  the system fonts cover them
-- `format_content.py` — renders `content/*.json` in the canonical layout (one key
-  per line, scalar arrays inline); `check` proves the committed files already
-  match it, `write` re-formats them after an edit
+Маршруты `/api/plan` и `/api/roadmap` требуют аккаунт и хотя бы один ответ ученика. Остальные возможности, включая все пробники, разбор ошибок и прогресс, доступны гостям. Полное описание запросов и ответов — в интерактивной документации `/docs`.
 
-Notation note: Unicode superscripts/subscripts in the JSON are converted to real
-`<sup>`/`<sub>` markup at build time, so the papers render proper mathematical
-notation using only the bundled `Arial Unicode` system font.
+## Развёртывание
 
-## Analytics
+### Render
 
-Google Analytics 4 lives in `app/gtag.py` and is **off until it is given a
-stream ID**. With `GA_MEASUREMENT_ID` unset the landing page goes out exactly as
-it is on disk: no `gtag.js`, no request to `googletagmanager.com`, nothing to
-consent to. A value that does not look like a stream ID is ignored too, with a
-warning in the server log — an empty dashboard is easier to notice than a tag
-that silently reports nothing.
+В репозитории есть `render.yaml` — Blueprint, который собирает `Dockerfile`, запускает веб-сервис, проверяет здоровье по `/api/health` и подключает постоянный диск к `/app/data`.
 
-```bash
-GA_MEASUREMENT_ID=G-XXXXXXXXXX python3 -m app.server   # local run
-```
+1. В Render Dashboard выберите **New → Blueprint** и укажите репозиторий.
+2. Render прочитает `render.yaml`, соберёт образ и запустит приложение.
+3. После первого деплоя при необходимости заполните переменные окружения в настройках сервиса.
+4. Проверка здоровья сервиса — `/api/health`.
 
-Two details that are easy to get wrong:
+Состояние хранится в файлах, поэтому для сохранности данных нужен постоянный диск, а сервис должен работать в одном экземпляре. Контейнер копирует в образ `app/`, `csca_engine/`, `content/`, `factory/`, нужные скрипты `tools/` и статические каталоги вузов и экзамен-паков; PDF в образ не входят.
 
-- the UI is one page whose screens live behind the hash, so the tag turns
-  `hashchange` into a `page_view`; without it the dashboard would show a single
-  visit per reload and no screen names
-- the product is bilingual and keeps the choice in `localStorage`, so the tag
-  reports the language as an `app_language` event, read from the document on load
-  and whenever the switcher changes it
-- the ID is read from the environment on every request and is never written into
-  `app/web/index.html` — a test fails if a tracker ID is ever committed there
-
-`tests/test_gtag.py` pins both states: no tag without an ID, and a tag with the
-`hashchange` handler when one is set.
-
-## Saiyan link (SSO bridge)
-
-CSCA Prep can be handed a student from Saiyan's agency console and hand back a
-compact, read-only progress summary (Модель A in
-`plans/saiyan-exam-ace-synergy.md` §5). The hand-off is **off until
-`CSCA_BRIDGE_SECRET` is set**: `/api/bridge/health` then reports `false` and
-`/api/bridge/sso` and `/api/bridge/summary` answer `404`, so the free product is
-byte-for-byte what it was before.
-
-```bash
-CSCA_BRIDGE_SECRET=shared-with-saiyan python3 -m app.server
-```
-
-With the secret set, Saiyan signs a short-lived token for a student's email;
-`/api/bridge/sso?token=…` verifies it, finds or creates the account, issues the
-usual session cookie and redirects into the app, while `/api/bridge/summary`
-returns the read-only projection from `csca_engine.report`. Nothing of Saiyan's
-tenancy, RBAC or billing crosses the hop, and the student loop is untouched either
-way. The secret must be byte-identical to Saiyan's `PREP_BRIDGE_SECRET`; the code
-is `app/bridge.py`, and `tests/test_bridge.py` pins it.
-
-## Registration email (SMTP)
-
-Confirming an address is the only place the app sends mail, and `app/mailer.py`
-picks a transport so the host stays configuration-free. They are tried in order:
-
-- **Resend (HTTPS API).** With `RESEND_API_KEY` set the message goes out over
-  `https://api.resend.com` (port `443`). This is the most reliable option on
-  hosts that block SMTP ports, but the sender `SMTP_FROM` must live on a domain
-  verified in Resend (resend.com/domains).
-- **Brevo (HTTPS API).** With `BREVO_API_KEY` set (and no `RESEND_API_KEY`) it
-  uses `https://api.brevo.com` (port `443`); the sender must be a verified
-  sender in Brevo (Senders & IP).
-- **SMTP.** With `SMTP_HOST` set the message really leaves the process through
-  `smtplib`. On Render the blocked ports `25`/`465`/`587` are remapped to `2525`
-  automatically (see the checklist below).
-- **Sandbox (default).** While none of the above is set nothing is sent over the
-  network: the message is captured in an in-memory outbox and the confirmation
-  code is shown right on the sign-up screen. Registration can be tested with no
-  mail account at all, and this is what the test suite exercises.
-
-A failed send never breaks the request (`send_email()` records the error on the
-message, logs it, and returns), so a misconfigured relay can never make sign-up
-fail — but the failure is now visible in the host logs instead of silent. For an
-HTTPS transport the provider's own reason is surfaced too: an `HTTP 403` from
-Resend/Brevo is reported together with the response body (see the checklist).
-
-The app reads a local `.env` on import (`python-dotenv` in
-[`requirements.txt`](requirements.txt)) and falls back to real OS environment
-variables — on a cloud host (Render/Docker) there is simply no `.env`, so the
-variables from the dashboard are used. A missing `python-dotenv` or an `.env`
-without any transport prints a warning on stderr instead of silently staying in
-the sandbox. [`.env.example`](.env.example) is the template:
-
-```bash
-cp .env.example .env          # then edit .env
-python3 -m app.server         # .env is picked up automatically
-```
-
-Without a read `.env` the app still starts, but `GET /api/health` reports
-`"mail": "sandbox"` and nothing leaves the process.
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `SMTP_HOST` | _(empty)_ | SMTP server; empty keeps sandbox mode. e.g. `smtp.gmail.com` |
-| `SMTP_PORT` | `587` | `587` = STARTTLS, `465` = implicit TLS |
-| `SMTP_USER` | _(empty)_ | login that authenticates against the server |
-| `SMTP_PASSWORD` | _(empty)_ | password / app password for that login |
-| `SMTP_TLS` | `true` | `starttls()` before login; port `465` uses implicit TLS automatically, `ssl`/`implicit` forces it, `false` only for a trusted plain relay |
-| `SMTP_FROM` | `no-reply@cscaprep.app` | sender address (many providers require it to equal `SMTP_USER`) |
-| `SMTP_FROM_NAME` | `CSCA Prep` | sender display name |
-| `RESEND_API_KEY` | _(empty)_ | Resend HTTPS API key; takes priority over SMTP. Sender must be on a verified domain |
-| `BREVO_API_KEY` | _(empty)_ | Brevo HTTPS API key; used when `RESEND_API_KEY` is unset |
-
-Gmail note: enable 2-Step Verification and create an **App Password**
-(Google Account → Security → App passwords); your normal Google password will
-not work, and `SMTP_FROM` must equal `SMTP_USER`.
-
-On Render the SMTP keys are already declared in `render.yaml`; fill them in the
-Blueprint's env screen (the ones marked `sync: false`). While `SMTP_HOST` is
-empty the deployed app stays in sandbox mode.
-
-### "No confirmation email arrives" — checklist
-
-If nobody receives the code, check in order:
-
-1. **Is `SMTP_HOST` actually set?** An empty value keeps the app in *sandbox*
-   mode, where the code is only shown on screen and no mail is sent at all. The
-   startup log prints `Outbound email mode: sandbox …`, and `GET /api/health`
-   reports `"mail": "sandbox"`, when this is the case.
-2. **Does the host log show `… was NOT delivered`?** A rejected relay prints the
-   exact SMTP error there (authentication failure, `550` sender not allowed,
-   connection timeout).
-3. **Does `SMTP_FROM` match what the provider expects?** Gmail and Yandex require
-   `SMTP_FROM` to equal `SMTP_USER`; a mismatch is a quiet `550`.
-4. **Port `465` negotiates implicit TLS on its own** — do *not* set
-   `SMTP_TLS=false` to "fix" it; that would speak plaintext to a TLS-only port.
-5. **Render blocks SMTP ports `25`, `465` and `587`.** The mailer detects the
-   `RENDER*` env vars and remaps a blocked port to `2525` automatically; or set
-   `SMTP_PORT=2525` yourself. The cleanest fix on Render is an HTTPS transport
-   (`RESEND_API_KEY`/`BREVO_API_KEY`), which uses port `443` and is never
-   blocked.
-6. **`HTTPError: HTTP 403: Forbidden` (Resend/Brevo).** The provider refused the
-   send — not the network. With Resend this usually means the sender domain is
-   not verified, or mail is sent from the test address `onboarding@resend.dev`,
-   which may only reach the account owner's own address; verify a domain in
-   Resend and set `SMTP_FROM` to an address on it. With Brevo, confirm the
-   account is activated and the sender is verified. The mailer logs the
-   provider's JSON message together with the 403.
-
-## Reminder letters (schedule)
-
-Missed-day reminders (PRD §28, §30) go out on their own schedule. The rules are
-pure and live in [`csca_engine/reminders.py`](csca_engine/reminders.py) (ladder of
-1 / 3 / 7 silent days, nothing two letters in one day, nothing past 14 days); the
-CLI that actually reads accounts, sessions and the ledger is
-[`tools/send_reminders.py`](tools/send_reminders.py):
-
-```bash
-python3 tools/send_reminders.py            # dry run: says why each letter exists
-python3 tools/send_reminders.py --send     # deliver what is due today
-python3 tools/send_reminders.py --show-opt-out   # who asked to be left alone
-```
-
-Two guards matter for who *receives* a letter:
-
-- **only a confirmed address** — an account whose `email_verified` is false is
- skipped in `review()`;
-- **only a live address** — `is_live_address()` drops documentation and test
- domains (`example.com`, `.test`, `invalid`, `localhost`, …), because those are
- never real inboxes. `--allow-example` keeps them for a rehearsal.
-
-The schedule runs **inside the web process** ([`app/reminders_runner.py`](app/reminders_runner.py),
-started by the FastAPI lifespan): the daily batch depends on `data/`, and on
-Render the persistent disk is mounted only on the web service — a separate cron
-service would see an empty directory and send nothing. The runner wakes every
-15 minutes and posts once a day, after `REMINDERS_HOUR`:
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `REMINDERS_HOUR` | `9` | Local hour (0–23) after which the daily batch may run |
-| `REMINDERS_ENABLED` | `1` | `0`/`false`/`off`/`no` switches the schedule off |
-
-`GET /api/reminders` answers `{"enabled", "hour", "lastRunDay", "lastReport"}` so
-a deploy can be checked without reading logs. Re-running is safe: the ledger
-(`data/reminders.json`) records a date, so a restart mid-day never sends twice.
-
-On a host without a long-lived process, `tools/reminders_cron.sh` does the same
-from cron (it loads `.env` first, otherwise the transporter would fall back to
-sandbox):
-
-```cron
-0 9 * * * cd /srv/exam-ace && ./tools/reminders_cron.sh >> factory/work/reminders.log 2>&1
-```
-
-## Deployment
-
-The app runs on Render from a Blueprint: `render.yaml` builds `Dockerfile` and
-mounts a persistent disk at `/app/data`, because sessions and accounts are files
-rather than rows in a database.
-
-1. Render Dashboard → **New → Blueprint** → pick this repository.
-2. Render reads `render.yaml`, builds the image and starts the server. There is no
-   card payment provider to configure: the whole product is already open to everyone
-   (ТЗ §4).
-3. After the first deploy set `PUBLIC_BASE_URL` to the service URL so the app can link
-   back to itself.
-4. Optional: set `GA_MEASUREMENT_ID` to the GA4 stream ID (`G-XXXXXXXXXX`) to switch
-   analytics on. While it is empty the page carries no tracker at all.
-5. Optional: set the `SMTP_*` keys to deliver the registration confirmation email
-   (see *Registration email (SMTP)*). While `SMTP_HOST` is empty the app stays in
-   sandbox mode and shows the code on screen instead.
-6. Optional: set `CSCA_BRIDGE_SECRET` to switch the Saiyan SSO bridge on (Model A,
-   `plans/saiyan-exam-ace-synergy.md` §5) — the *same* value as Saiyan's
-   `PREP_BRIDGE_SECRET`. While it is empty the three `/api/bridge/*` routes stay
-   dark and the product is exactly as it was before.
-
-What matters about the image:
-
-- the entry point is `uvicorn app.server:app --host 0.0.0.0 --port ${PORT}` —
-  Render injects `PORT`, and `--proxy-headers` keeps client addresses correct
-  behind its TLS terminator
-- health is Render's `healthCheckPath: /api/health`, which reports the size of
-  the question bank
-- the disk is **required** for durable state: without it every redeploy starts
-  from an empty `data/`, and a persistent disk is only available on paid instance
-  types (`plan: starter` in the Blueprint)
-- exactly one instance: the state lives in local files, so a second instance
-  would see a different `data/`
-
-The same image runs anywhere Docker does:
+### Docker
 
 ```bash
 docker build -t csca-prep .
 docker run -d -p 8000:8000 -v csca-prep-data:/app/data csca-prep
 ```
 
-## Status
+Точка входа использует `uvicorn app.server:app`, переменную `PORT` и `--proxy-headers`.
 
-MVP — in development. Phase 1 (the personalised practice vertical slice) works end
-to end: onboarding, diagnostic, roadmap, daily plan, practice, the mistake loop
-with micro-lessons and twin questions, and mastery tracking.
+## Документация
 
-Phase 2 is in progress: timed mock exams with per-question review, topic drills
-(10/15/20/25 questions, sub-topic spread, exam-share budget), the basic analytics of
-PRD §21 (trend, mock scores, weak spots, recent mistakes), the account layer — guest
-start and signup/login, where an account keeps progress across browsers and unlocks
-the two personal pages of ТЗ §7.5 (roadmap and Daily Plan) — the session recovery of
-PRD §30 (mock autosave, Resume/Discard, the offline banner and the "session expired"
-note), and the product metrics of PRD §31 — activation, engagement and learning,
-reported by `python3 -m app.metrics` from the stored accounts and sessions. Spaced
-repetition and the AI mentor hooks are next.
+- [`PRD.md`](PRD.md) — продуктовая спецификация и описание MVP.
+- [`app/README.md`](app/README.md) — модули приложения, правила, API и тесты.
+- [`csca_engine/README.md`](csca_engine/README.md) — публичный API учебного ядра.
+- [`content/README.md`](content/README.md) — модель данных и структура банка заданий.
+- [`pdf/README.md`](pdf/README.md) — описание сгенерированных PDF-вариантов.
