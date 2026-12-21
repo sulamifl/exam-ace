@@ -48,6 +48,24 @@ def available() -> bool:
     return True
 
 
+def _pipeline_on_cpu(pipeline: Any, name: str) -> Any:
+    """Собрать whisper строго на CPU.
+
+    ZeroGPU (единственное бесплатное железо для Gradio Space) подменяет
+    `torch.cuda.is_available` на `lambda: True`, а настоящая инициализация CUDA
+    в этом режиме убивает процесс: «Low-level CUDA init (`torch._C._cuda_init`)
+    reached. This means ZeroGPU's PyTorch CUDA emulation mode did not intercept
+    a CUDA operation in your code». `transformers.pipeline` спрашивает про CUDA
+    и уводит модель на GPU — поэтому устройство задаём явно.
+    """
+    for device in ("cpu", -1):  # -1 — устаревший, но всё ещё «cpu» у старых версий
+        try:
+            return pipeline("automatic-speech-recognition", model=name, device=device)
+        except (TypeError, ValueError):
+            continue
+    return pipeline("automatic-speech-recognition", model=name)
+
+
 def _pipeline() -> Any:
     global _PIPELINE, _PIPELINE_MODEL
     name = model_name()
@@ -55,7 +73,7 @@ def _pipeline() -> Any:
         return _PIPELINE
     from transformers import pipeline  # ленивый импорт: без него сервис работает
 
-    _PIPELINE = pipeline("automatic-speech-recognition", model=name)
+    _PIPELINE = _pipeline_on_cpu(pipeline, name)
     _PIPELINE_MODEL = name
     return _PIPELINE
 

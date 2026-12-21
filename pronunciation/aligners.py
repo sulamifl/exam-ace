@@ -48,6 +48,11 @@ try:  # запуск из папки: python3 service.py, python3 -m unittest te
 except ImportError:  # импорт как пакета: from pronunciation import aligners
     from .gop import Segment
 
+try:  # wav читаем своим `wave`: torchaudio 2.9 требует torchcodec
+    import audio
+except ImportError:  # pragma: no cover - импорт как пакета
+    from . import audio
+
 log = logging.getLogger("pronunciation.aligners")
 
 SAMPLE_RATE = 16000
@@ -112,12 +117,21 @@ class CtcGopAligner:
         raise NotImplementedError
 
     def _waveform(self, wav_path: str):
-        import torchaudio
+        """Моно 16 кГц в тензор — своим `wave`, а не `torchaudio.load`.
 
-        wav, rate = torchaudio.load(wav_path)
-        if wav.shape[0] > 1:
-            wav = wav.mean(dim=0, keepdim=True)
-        if rate != SAMPLE_RATE:
+        torchaudio 2.9 читает файлы только через torchcodec, которого в образе
+        нет: живой Space отвечал `ImportError: TorchCodec is required for
+        load_with_torchcodec`, и это ломало оба бэкенда. Сервис всё равно
+        присылает уже приведённый моно 16 кГц wav (`service.to_wav16k`),
+        поэтому декодер здесь не нужен.
+        """
+        torch = self.torch
+        with open(wav_path, "rb") as handle:
+            samples, rate = audio.read_wav(handle.read())
+        wav = torch.tensor(samples, dtype=torch.float32).div(32768.0).unsqueeze(0)
+        if rate != SAMPLE_RATE:  # resample — чистый torch, torchcodec не нужен
+            import torchaudio
+
             wav = torchaudio.functional.resample(wav, rate, SAMPLE_RATE)
         return wav.to(self.device)
 
@@ -132,6 +146,44 @@ class CtcGopAligner:
             with open(path, "wb") as handle:
                 handle.write(wav)
             return self.segments(path, text)
+
+    @staticmethod
+    def _owners(
+        labels: Sequence[int], plan: Sequence[Tuple[int, str, str]], blank: int = 0
+    ) -> List[int]:
+        """Какая фонема эталона владеет кадром выравнивания.
+
+        `forced_align` отдаёт id токенов словаря (`[0, 40, 40, 12, …]`), а не
+        номер фонемы в эталоне — у eSpeak это id до 40, у MMS до 10 000, и
+        `alignment - 1` улетал за границы эталона (`IndexError: list index out
+        of range` на живом Space). Одинаковые фонемы различаются только
+        очередью («thistle» — два `t`), поэтому подряд идущие токены
+        сопоставляются с эталоном по порядку: токен, разорванный blank-кадром,
+        остаётся той же фонемой, а незнакомый токен кадров не получает вовсе.
+        """
+        owner = [-1] * len(labels)
+        cursor = 0
+        frame = 0
+        while frame < len(labels):
+            value = int(labels[frame])
+            if value == blank:
+                frame += 1
+                continue
+            end = frame
+            while end < len(labels) and int(labels[end]) == value:
+                end += 1
+            if cursor < len(plan) and plan[cursor][0] == value:
+                index = cursor
+                cursor += 1
+            elif cursor > 0 and plan[cursor - 1][0] == value:
+                index = cursor - 1  # та же фонема, разорванная blank-кадром
+            else:
+                index = -1  # этого токена в эталоне на этом месте нет
+            if index >= 0:
+                for f in range(frame, end):
+                    owner[f] = index
+            frame = end
+        return owner
 
     def segments(self, wav_path: str, text: str) -> List[Segment]:
         """Посчитать дельты для каждой фонемы эталонного текста."""
@@ -167,15 +219,16 @@ class CtcGopAligner:
                 log_probs.unsqueeze(0), targets, blank=0
             )
 
-            # alignment[f] — 1..N для фонемы номер f и 0 для blank.
-            per_frame = alignment[0] - 1
+            # В выравнивании — id токена словаря (0 это blank), поэтому
+            # владелец кадра восстанавливается по порядку токенов.
+            owner = self._owners(alignment[0].tolist(), plan, blank=0)
+            # Дельта фонемы — по колонке её собственного токена, а не по номеру
+            # фонемы в эталоне: это разные числа.
+            columns = [plan[i][0] if i >= 0 else 0 for i in owner]
             best = log_probs.max(dim=1).values
-            safe = per_frame.clamp(min=0)
-            chosen = log_probs.gather(1, safe.unsqueeze(1)).squeeze(1)
-            deltas = chosen - best
-            # Кадры blank и «чужой» фонемы в чужую копилку не попадают.
-            owner = per_frame.tolist()
-            delta_list = deltas.tolist()
+            rows = torch.tensor(columns, dtype=torch.long)
+            chosen = log_probs.gather(1, rows.unsqueeze(1)).squeeze(1)
+            delta_list = (chosen - best).tolist()
 
         buckets: List[List[float]] = [[] for _ in plan]
         bounds: List[List[int]] = [[-1, -1] for _ in plan]
@@ -230,11 +283,24 @@ class EspeakAligner(CtcGopAligner):
         except Exception as exc:  # pragma: no cover - сеть/диск
             raise AlignerError(f"не удалось загрузить {_ESPEAK_MODEL}: {exc}") from exc
 
+    @staticmethod
+    def _phonemize(tokenizer, word: str) -> str:
+        """Фонемы слова — под обе версии transformers.
+
+        В 5.x ``phonemize`` переименовал ключ (``language`` → ``phonemizer_lang``)
+        и принимает одну строку вместо списка слов, поэтому новый вызов идёт
+        вторым: на 4.x он падает ``TypeError``, на 5.x — первый.
+        """
+        try:  # transformers 4.x: список слов, ключ `language`
+            return tokenizer.phonemize([word], language="en-us")[0]
+        except TypeError:  # transformers 5.x: одна строка, ключ `phonemizer_lang`
+            return tokenizer.phonemize(word, phonemizer_lang="en-us")
+
     def _ids_for_word(self, word: str) -> Tuple[List[int], List[str]]:
         self._load()
         tokenizer = self._processor.tokenizer
         try:
-            phonemized = tokenizer.phonemize([word], language="en-us")[0]
+            phonemized = self._phonemize(tokenizer, word)
         except Exception as exc:  # pragma: no cover - нужен espeak-ng
             raise AlignerError(f"phonemizer не смог разобрать «{word}»: {exc}") from exc
 
@@ -295,7 +361,11 @@ class MmsAligner(CtcGopAligner):
         # Цифра тона в словарь MMS не входит: она стала бы unknown-токеном и
         # съела кадры у слога. Тон всё равно считается отдельно, по F0.
         cleaned = re.sub(r"\d", "", word.lower()) or word.lower()
-        ids = list(self._tokenizer(cleaned))
+        # Токенизатор MMS_FA (`Tokenizer.__call__(transcript: List[str])`)
+        # ждёт список слов и отдаёт список списков id. Строка тоже итерируема —
+        # по символам, — и тогда в `_reverse.get()` прилетал список, а не id:
+        # `TypeError: unhashable type: 'list'`.
+        ids = list(self._tokenizer([cleaned])[0])
         return ids, [self._reverse.get(i, "?") for i in ids]
 
     def _log_probs(self, wav_path: str):

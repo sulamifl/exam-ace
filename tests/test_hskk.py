@@ -516,11 +516,110 @@ def test_tone_digit_never_reaches_the_mms_dictionary():
     aligner._model = object()  # чтобы _load() не полез за весами
     aligner._reverse = {1: "n", 2: "i"}
     seen = {}
-    aligner._tokenizer = lambda word: (seen.setdefault("word", word) and None) or [1, 2]
+
+    def tokenizer(words):
+        """Как настоящий Tokenizer MMS_FA: список слов → список списков id."""
+        seen["words"] = words
+        return [[1, 2] for _ in words]
+
+    aligner._tokenizer = tokenizer
     ids, units = aligner._ids_for_word("ni3")
-    assert seen["word"] == "ni"
+    assert seen["words"] == ["ni"]
     assert ids == [1, 2]
     assert units == ["n", "i"]
+
+
+def test_mms_tokenizer_gets_a_list_not_a_string():
+    """Строка тоже итерируема — по символам, и тогда в словарь летел list.
+
+    Живой Space падал на `mms` с `TypeError: unhashable type: 'list'`: в
+    `Tokenizer.__call__(transcript: List[str])` уходила строка, он возвращал по
+    списку id на каждый символ, а `_reverse.get()` получал list вместо id.
+    """
+    from aligners import MmsAligner
+
+    aligner = MmsAligner(language="zh")
+    aligner._model = object()
+    aligner._reverse = {1: "n", 2: "i"}
+
+    def tokenizer(words):  # строка тоже пройдёт, но результат будет «по буквам»
+        assert isinstance(words, list), "токенизатору нужен список слов"
+        return [[1, 2] for _ in words]
+
+    aligner._tokenizer = tokenizer
+    ids, units = aligner._ids_for_word("ni3")
+    assert ids == [1, 2] and units == ["n", "i"]
+
+
+def test_espeak_phonemize_survives_transformers_5():
+    """transformers 5 переименовал ключ `language` → `phonemizer_lang`.
+
+    Живой Space (transformers 5.x) отвечал 422
+    «phonemize() got an unexpected keyword argument 'language'».
+    """
+    from aligners import EspeakAligner
+
+    class OldTokenizer:  # transformers 4.x: список слов + language
+        def phonemize(self, text, language=None):
+            assert language == "en-us"
+            return ["θɪk"]
+
+        def convert_tokens_to_ids(self, tokens):
+            return [len(tokens)] * len(tokens)
+
+    class NewTokenizer:  # transformers 5.x: одна строка + phonemizer_lang
+        def phonemize(self, text, phonemizer_lang=None):
+            assert phonemizer_lang == "en-us"
+            return "θɪk"
+
+        def convert_tokens_to_ids(self, tokens):
+            return [len(tokens)] * len(tokens)
+
+    for tokenizer in (OldTokenizer(), NewTokenizer()):
+        aligner = EspeakAligner(language="en")
+        aligner._model = object()
+        aligner._processor = type("P", (), {"tokenizer": tokenizer})()
+        ids, units = aligner._ids_for_word("thick")
+        assert units == ["θ", "ɪ", "k"]
+        assert ids == [3, 3, 3]
+
+
+def test_waveform_does_not_need_torchcodec():
+    """torchaudio 2.9 грузит wav только через torchcodec — его в образе нет.
+
+    Живой Space отвечал `ImportError: TorchCodec is required for
+    load_with_torchcodec`, поэтому wav читается своим `wave` (`audio.read_wav`).
+    """
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1] / "pronunciation" / "aligners.py"
+    ).read_text(encoding="utf-8")
+    assert "torchaudio.load(" not in source, "нужен вызов, а не упоминание в докстринге"
+    assert "audio.read_wav" in source
+
+
+def test_forced_align_ids_become_the_plan_index():
+    """`forced_align` отдаёт id токенов словаря, а не номер фонемы в эталоне.
+
+    Живой Space падал на `buckets[owner_index]` с `IndexError: list index out
+    of range`: из id токена (до 40 у eSpeak, до 10 000 у MMS) делали номер
+    фонемы, вычитая единицу.
+    """
+    from aligners import CtcGopAligner
+
+    plan = [(40, "t", "thistle"), (12, "ɪ", "thistle"), (40, "t", "thistle")]
+    labels = [0, 40, 40, 0, 12, 12, 40, 0]
+    assert CtcGopAligner._owners(labels, plan) == [-1, 0, 0, -1, 1, 1, 2, -1]
+
+
+def test_repeated_phoneme_gets_its_own_seat():
+    """Две одинаковые фонемы подряд — это две фонемы, а не одна."""
+    from aligners import CtcGopAligner
+
+    plan = [(7, "s", "s"), (7, "s", "s")]
+    owner = CtcGopAligner._owners([7, 7, 0, 7, 7, 0], plan)
+    assert owner == [0, 0, -1, 1, 1, -1]
 
 
 # -- расшифровка и 词汇语法 --------------------------------------------------
@@ -548,6 +647,49 @@ def test_transcribe_returns_the_words(client, monkeypatch):
     assert body["text"] == "我喜欢打篮球"
     assert body["source"] == "asr"
     assert "lang=zh" in seen["path"]
+
+
+def test_whisper_is_pinned_to_cpu_not_to_zerogpu_cuda():
+    """ZeroGPU подменяет `torch.cuda.is_available` на `lambda: True`.
+
+    Живой Space отвечал `Low-level CUDA init (torch._C._cuda_init) reached` —
+    `transformers.pipeline` видел «CUDA есть» и уводил whisper на GPU, которого
+    на бесплатном железе нет. Поэтому устройство задаём явно.
+    """
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1] / "pronunciation" / "asr.py"
+    ).read_text(encoding="utf-8")
+    assert "device=device" in source, "устройство должно уходить в pipeline()"
+    assert '"cpu"' in source
+
+
+def test_pipeline_on_cpu_passes_device_and_takes_the_first():
+    import asr as asr_module
+
+    seen = []
+
+    def pipeline(task, *, model, device=None):
+        seen.append((task, model, device))
+        if device is None:
+            raise AssertionError("без device transformers уедет на GPU")
+        return f"pipe:{device}"
+
+    assert asr_module._pipeline_on_cpu(pipeline, "openai/whisper-small") == "pipe:cpu"
+    assert seen == [("automatic-speech-recognition", "openai/whisper-small", "cpu")]
+
+
+def test_pipeline_on_cpu_falls_back_to_minus_one():
+    """Старый transformers не знает устройство строкой — тогда -1, но не GPU."""
+    import asr as asr_module
+
+    def pipeline(task, *, model, device=None):
+        if device == "cpu":
+            raise ValueError("device must be an int")
+        return f"pipe:{device}"
+
+    assert asr_module._pipeline_on_cpu(pipeline, "m") == "pipe:-1"
 
 
 def test_transcribe_without_whisper_is_503_not_text(client, monkeypatch):
