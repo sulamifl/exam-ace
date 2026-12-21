@@ -756,8 +756,9 @@ def track_registry(lang: str = "ru") -> dict:
 app.include_router(pronunciation_router.create_router())
 
 # Устная часть HSKK: та же машинерия, но по-китайски — эталон пиньинь, бэкенд
-# `mms`, критерий 语音语调 считает код, остальные три — человек или модель.
-app.include_router(hskk_router.create_router())
+# `mms`. Три критерия из четырёх считает код (语音语调, 流利度, 内容完整),
+# 词汇语法 ставит модель по расшифровке; без ключа она просто не подключается.
+app.include_router(hskk_router.create_router(ask=hskk_router.default_ask()))
 
 # Прогресс: XP, история попыток, достижения и PDF-отчёт. Итоги пересчитываются
 # из попыток, поэтому сводку нельзя «испортить» правкой одного поля.

@@ -7,11 +7,11 @@
 
 * 听后重复 читает браузер (`speechSynthesis`, `zh-CN`) — это не запись носителя,
   и подпись об этом стоит рядом с кнопкой;
-* эталон сверки — пиньинь: иероглифы GOP-бэкенды не читают, поэтому тоны
-  остаются непроверенными, и страница это пишет прямо;
-* из четырёх критериев код считает один — 语音语调. Три остальных ставят
-  человек или модель, а итог всё равно считает код: среднее по критериям,
-  60 分 合格.
+* эталон сверки — пиньинь: иероглифы GOP-бэкенды не читают. Тоны меряются
+  отдельно, по форме F0 на слогах, и страница пишет, что именно померила;
+* из четырёх критериев код считает три — 语音语调 (слоги + тоны), 流利度
+  (темп и паузы) и 内容完整 (озвученность слогов). 词汇语法 ставит модель по
+  расшифровке или человек, а итог всё равно считает код: среднее, 60 分 合格.
 """
 from __future__ import annotations
 
@@ -55,9 +55,10 @@ PAGE_HTML = """<!DOCTYPE html>
 <body>
 <main>
   <h1>HSKK 口语 · устная часть по-китайски</h1>
-  <p class="lead">Задания HSKK: 听后重复, 朗读, 回答问题. Скажите фразу — GOP покажет
-    слоги, которые не расслышал, и поставит балл 语音语调. Остальные три критерия ставят
-    человек или модель, а итог считает код.</p>
+  <p class="lead">Задания HSKK: 听后重复, 朗读, 回答问题. Скажите фразу — код посчитает
+    слоги (GOP), тоны по контуру F0, темп с паузами и озвученность, а из этого сам
+    выведет 语音语调, 流利度 и 内容完整. 词汇语法 ставит модель по расшифровке.
+    Итог всё равно считает код.</p>
 
   <section class="card">
     <div class="row" id="filters"></div>
@@ -86,14 +87,32 @@ PAGE_HTML = """<!DOCTYPE html>
       <button id="stop" type="button" disabled>■ Стоп</button>
     </div>
     <p class="hint">Читает браузер, это не запись носителя. Сверка идёт по пиньиню:
-      иероглифы сервис не читает, а тоны не проверяет.</p>
+      иероглифы сервис не читает. Тон меряется по высоте голоса (F0) на слоге —
+      это не оценка интонации всей фразы, и порог здесь грубее экзаменационного.</p>
     <div class="status" id="gop-status"></div>
     <div id="gop-result"></div>
   </section>
 
+  <section class="card" id="speech-card" style="display:none">
+    <strong>Расшифровка и 词汇语法</strong>
+    <p class="lead">В 回答问题 готового ответа нет: слова берутся из расшифровки
+      записи (whisper), и 词汇语法 ставит модель. Критерии, которые посчитал код,
+      модель не перетирает.</p>
+    <div class="row">
+      <button id="transcribe" type="button">Расшифровать речь</button>
+      <button id="review" type="button">Оценить 词汇语法</button>
+    </div>
+    <textarea id="transcript" rows="3" placeholder="Что вы сказали — иероглифы можно поправить руками"
+      style="width:100%;box-sizing:border-box;margin-top:10px;padding:9px 12px;
+             border-radius:10px;border:1px solid #2a2f3a;background:#101319;
+             color:#e8eaf0;font:inherit"></textarea>
+    <div class="status" id="speech-status"></div>
+  </section>
+
   <section class="card">
     <strong>Балл HSKK</strong>
-    <p class="lead">语音语调 приходит из GOP. 流利度, 词汇语法 и 内容完整 ставите вы —
+    <p class="lead">语音语调, 流利度 и 内容完整 приходят из кода: GOP по слогам,
+      F0 по тонам, темп с паузами и озвученность. 词汇语法 ставит модель или вы —
       как преподаватель на экзамене. Итог считает код: среднее по критериям,
       60 分 合格.</p>
     <div id="criteria"></div>
@@ -106,7 +125,8 @@ PAGE_HTML = """<!DOCTYPE html>
 </main>
 <script>
 (function () {
-  var state = { prompts: [], prompt: null, spec: null, accuracy: null };
+  var state = { prompts: [], prompt: null, spec: null, accuracy: null,
+                criteria: {}, audio: null };
   var el = function (id) { return document.getElementById(id); };
   function say(id, text) { el(id).textContent = text || ""; }
 
@@ -223,7 +243,12 @@ PAGE_HTML = """<!DOCTYPE html>
     say("gop-status", "Нажмите «Записать» и произнесите фразу.");
     el("gop-result").textContent = "";
     say("rubric-status", "");
+    say("speech-status", "");
     el("rubric-score").textContent = "";
+    el("transcript").value = "";
+    state.criteria = {};
+    state.audio = null;
+    el("speech-card").style.display = prompt.task === "answer" ? "" : "none";
     renderPrompts();
     loadSpec(prompt.level);
   }
@@ -252,9 +277,13 @@ PAGE_HTML = """<!DOCTYPE html>
       input.min = "0";
       input.max = String(state.spec.max);
       input.step = String(state.spec.step);
-      if (item.id === "pronunciation") {
+      // Что посчитал код — то и стоит в поле, и человек его не переписывает.
+      if (state.criteria[item.id] != null) {
+        input.value = String(state.criteria[item.id]);
+        input.readOnly = true;
+        input.title = "Этот критерий посчитал код по вашей записи.";
+      } else if (item.id === "pronunciation") {
         input.title = "Этот критерий считает GOP, а не человек.";
-        if (state.accuracy !== null) { input.value = String(state.accuracy); input.readOnly = true; }
       }
       row.appendChild(name); row.appendChild(input);
       box.appendChild(row);
@@ -334,6 +363,7 @@ PAGE_HTML = """<!DOCTYPE html>
   });
 
   function sendAudio(blob) {
+    state.audio = blob;
     say("gop-status", "Считаю…");
     fetch("/api/hskk/speaking/score?prompt=" + encodeURIComponent(state.prompt.id), {
       method: "POST",
@@ -351,12 +381,10 @@ PAGE_HTML = """<!DOCTYPE html>
         return;
       }
       state.accuracy = data.gop && data.gop.accuracy != null ? data.gop.accuracy : null;
-      say("gop-status", "语音语调: " + state.accuracy + " / 100 · слогов: " +
-        ((data.gop && data.gop.words) || []).length);
+      state.criteria = data.criteria || {};
+      say("gop-status", scoreLine(data));
       renderWords(data.gop || {});
       renderCriteria();
-      var input = el("crit-pronunciation");
-      if (input && state.accuracy !== null) { input.value = String(state.accuracy); }
       if (data.note) { say("rubric-status", data.note); }
     }).catch(function (error) { say("gop-status", error.message); });
   }
@@ -382,6 +410,79 @@ PAGE_HTML = """<!DOCTYPE html>
       box.appendChild(line);
     });
   }
+
+  function scoreLine(data) {
+    var gop = data.gop || {};
+    var tones = data.tones || {};
+    var fluency = data.fluency || {};
+    var parts = ["слогов: " + ((gop.words || []).length)];
+    parts.push(gop.accuracy != null ? "слоги " + gop.accuracy : "слоги не оценены");
+    parts.push(tones.score != null ? "тоны " + tones.score + " (" + tones.matched +
+      "/" + tones.graded + ")" : "тоны не оценены");
+    parts.push(fluency.score != null ? "темп " + fluency.score + " · " +
+      fluency.units + " слог/с, паузы " + Number(fluency.longestPause || 0).toFixed(1) + " с"
+      : "темп не оценён");
+    return parts.join(" · ");
+  }
+
+  // -- расшифровка и 词汇语法 -----------------------------------------------
+  el("transcribe").addEventListener("click", function () {
+    if (!state.prompt) { return; }
+    if (!state.audio) { say("speech-status", "Сначала запишите ответ."); return; }
+    say("speech-status", "Расшифровываю…");
+    fetch("/api/hskk/speaking/transcribe?prompt=" + encodeURIComponent(state.prompt.id), {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/octet-stream" }, body: state.audio
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; })
+        .then(function (data) { return { ok: response.ok, data: data }; });
+    }).then(function (result) {
+      var data = result.data || {};
+      if (!result.ok || data.ok === false) {
+        var code = data.code || "";
+        if (code === "not_configured" || code === "asr") {
+          say("speech-status", "Расшифровка сейчас выключена: на сервере нет whisper. " +
+            "Скажите ответ в поле сами — 词汇语法 всё равно посчитаем.");
+        } else if (code === "silence") {
+          say("speech-status", "В записи не нашлось слов — перезапишите ответ.");
+        } else {
+          say("speech-status", data.error || code || "не удалось расшифровать");
+        }
+        return;
+      }
+      el("transcript").value = data.text || "";
+      say("speech-status", "Расшифровка (" + (data.model || "whisper") +
+        "). Поправьте иероглифы и нажмите «Оценить 词汇语法».");
+    }).catch(function (error) { say("speech-status", error.message); });
+  });
+
+  el("review").addEventListener("click", function () {
+    if (!state.prompt) { return; }
+    var text = String(el("transcript").value || "").trim();
+    if (text === "") {
+      say("speech-status", "Сначала расшифруйте запись или впишите ответ руками.");
+      return;
+    }
+    say("speech-status", "Спрашиваю модель…");
+    getJSON("/api/hskk/speaking/review", {
+      prompt: state.prompt.id, transcript: text, criteria: state.criteria
+    }).then(function (result) {
+      var data = result.data || {};
+      if (!result.ok || data.ok === false) {
+        say("speech-status", data.error || data.detail || "модель не ответила");
+        return;
+      }
+      state.criteria = data.criteria || state.criteria;
+      renderCriteria();
+      el("rubric-score").textContent = (data.rubric && data.rubric.display) || "";
+      var note = data.source === "model"
+        ? "词汇语法 поставила модель, балл посчитал код."
+        : "Модель не ответила (" + (data.error || "нет ключа") +
+          ") — остальные критерии посчитаны.";
+      say("speech-status", note + (data.why ? " " + data.why : ""));
+      say("rubric-status", data.note || "");
+    }).catch(function (error) { say("speech-status", error.message); });
+  });
 
   loadPrompts();
 })();

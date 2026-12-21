@@ -23,8 +23,9 @@
     не слышала ни одного слога, поэтому её accuracy по 中文 была бы выдумкой, и
     ``zh`` идёт только через ``mms``. MMS выравнивает по универсальному
     uroman-словарю, а эталон получает **пиньинем**: иероглифы эти токенизаторы
-    не читают. Ни один из бэкендов не слышит тон и интонацию — GOP меряет слоги,
-    а не мелодику, и об этом сказано в ответе сервиса.
+    не читают. Ни один из бэкендов не слышит тон — GOP меряет слоги, а не
+    мелодику. Тон считает отдельный модуль ``tones`` по форме F0, и в ответе
+    сервиса это два разных поля, а не одно число.
 
 Почему дельты считаются здесь, а не в ядре: у MMS словарь около 10 000
 токенов, и матрица 1500 x 10000 питоновских float — это сотни мегабайт ради
@@ -39,6 +40,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import Dict, List, Sequence, Tuple
 
 try:  # запуск из папки: python3 service.py, python3 -m unittest test_gop
@@ -81,6 +83,10 @@ class CtcGopAligner:
         self.device = device
         self.language = language
         self._torch = None
+        #: Сколько кадров выдала модель на последней записи. Из этого числа и
+        #: длительности звука получается длина кадра — по ней спаны становятся
+        #: секундами, а темп и паузы перестают быть догадкой.
+        self.last_frames = 0
 
     # -- ленивые импорты: модуль должен импортироваться без torch ------------
 
@@ -172,12 +178,23 @@ class CtcGopAligner:
             delta_list = deltas.tolist()
 
         buckets: List[List[float]] = [[] for _ in plan]
+        bounds: List[List[int]] = [[-1, -1] for _ in plan]
         for frame, owner_index in enumerate(owner):
             if owner_index >= 0:
                 buckets[owner_index].append(delta_list[frame])
+                if bounds[owner_index][0] < 0:
+                    bounds[owner_index][0] = frame
+                bounds[owner_index][1] = frame
+        self.last_frames = frames
 
         return [
-            Segment(phoneme=name, word=word, deltas=buckets[i])
+            Segment(
+                phoneme=name,
+                word=word,
+                deltas=buckets[i],
+                start=bounds[i][0],
+                end=bounds[i][1],
+            )
             for i, (_, name, word) in enumerate(plan)
         ]
 
@@ -275,7 +292,10 @@ class MmsAligner(CtcGopAligner):
 
     def _ids_for_word(self, word: str) -> Tuple[List[int], List[str]]:
         self._load()
-        ids = list(self._tokenizer(word.lower()))
+        # Цифра тона в словарь MMS не входит: она стала бы unknown-токеном и
+        # съела кадры у слога. Тон всё равно считается отдельно, по F0.
+        cleaned = re.sub(r"\d", "", word.lower()) or word.lower()
+        ids = list(self._tokenizer(cleaned))
         return ids, [self._reverse.get(i, "?") for i in ids]
 
     def _log_probs(self, wav_path: str):

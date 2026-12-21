@@ -150,13 +150,27 @@ class Segment:
     phoneme: str
     word: str
     deltas: Sequence[float]
+    #: Первый и последний кадр фонемы в выдаче модели. По ним считаются темп,
+    #: паузы и окна слогов для тонов; -1 значит «бэкенд границ не сообщил».
+    start: int = -1
+    end: int = -1
 
 
-def _row(phoneme: str, word: str, gop: Optional[float], frames: int, weak: float):
+def _row(
+    phoneme: str,
+    word: str,
+    gop: Optional[float],
+    frames: int,
+    weak: float,
+    start: int = -1,
+    end: int = -1,
+):
     return {
         "phoneme": phoneme,
         "word": word,
         "frames": frames,
+        "start": None if start < 0 else start,
+        "end": None if end < 0 else end,
         "gop": None if gop is None else round(gop, 4),
         "score": gop_to_score(gop),
         "weak": bool(gop is not None and gop <= weak),
@@ -173,7 +187,17 @@ def phoneme_scores_from_deltas(
     for segment in segments:
         deltas = list(segment.deltas)
         gop = math.fsum(deltas) / len(deltas) if deltas else None
-        rows.append(_row(segment.phoneme, segment.word, gop, len(deltas), weak))
+        rows.append(
+            _row(
+                segment.phoneme,
+                segment.word,
+                gop,
+                len(deltas),
+                weak,
+                segment.start,
+                segment.end,
+            )
+        )
     return rows
 
 
@@ -188,6 +212,7 @@ def phoneme_scores(
     for span in spans:
         bounds = _clamp_span(span, len(log_probs))
         deltas: List[float] = []
+        start, end = span.start, span.end
         if bounds is not None:
             start, end = bounds
             for frame in range(start, end):
@@ -195,7 +220,9 @@ def phoneme_scores(
                 if span.index < len(row):
                     deltas.append(row[span.index] - max(row))
         gop = math.fsum(deltas) / len(deltas) if deltas else None
-        rows.append(_row(span.phoneme, span.word, gop, len(deltas), weak))
+        rows.append(
+            _row(span.phoneme, span.word, gop, len(deltas), weak, start, end - 1)
+        )
     return rows
 
 

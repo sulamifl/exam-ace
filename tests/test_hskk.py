@@ -2,13 +2,18 @@
 
 Что проверяем:
 
-* балл считает код: среднее критериев, 合格 с 60, и только один критерий
-  (语音语调) приходит из GOP — остальные честно попадают в `missing`;
+* балл считает код: среднее критериев, 合格 с 60. Из четырёх критериев код
+  меряет три — 语音语调 (слоги + тоны), 流利度 (темп и паузы) и 内容完整
+  (озвученность); 词汇语法 ставит модель по расшифровке, а чего не посчитал
+  никто — то честно попадает в `missing`, а не в ноль;
 * неизвестная шкала — ошибка, а не «посчитаем как TOEFL»;
 * китайский идёт только через ``mms`` и только с пиньинем: английская фонемная
   модель китайских слогов не слышала, а иероглифы токенизаторы не читают;
-* нет сервиса — 503 с кодом, а не ``accuracy: 0``.
+* цифра тона не должна доезжать до словаря MMS: она стала бы unknown-токеном;
+* нет сервиса — 503 с кодом, а не ``accuracy: 0``;
+* модель не перетирает то, что посчитал код, а её отказ — не 500.
 """
+import json
 import sys
 from pathlib import Path
 
@@ -197,8 +202,9 @@ def test_level_rubric_says_who_scores_what(client):
     body = client.get("/api/hskk/speaking/rubric/intermediate").json()
     assert body["ok"] is True
     assert body["pass_mark"] == 60.0
-    assert body["scored_by_code"] == ["pronunciation"]
-    assert set(body["scored_by_human"]) == {"fluency", "grammar", "content"}
+    # Код меряет три критерия из четырёх; 词汇语法 остаётся человеку или модели.
+    assert body["scored_by_code"] == ["pronunciation", "fluency", "content"]
+    assert body["scored_by_human"] == ["grammar"]
 
 
 def test_unknown_level_rubric_is_404(client):
@@ -348,13 +354,16 @@ def test_page_asks_real_endpoints():
     assert "MediaRecorder" in page
     assert '/api/hskk/speaking?level=' in page
     assert '"/api/hskk/speaking/score?prompt="' in page
+    assert '"/api/hskk/speaking/transcribe?prompt="' in page
+    assert '"/api/hskk/speaking/review"' in page
     assert '/api/exams/hskk/' in page
 
 
 def test_page_is_honest_about_what_it_cannot_do():
     page = hskk_page.PAGE_HTML
     assert "не запись носителя" in page
-    assert "тоны не проверяет" in page
+    # Тон теперь меряется, но интонацию всей фразы не оценивает никто.
+    assert "это не оценка интонации всей фразы" in page
     assert "60 分 合格" in page
     assert "Проверка произношения сейчас выключена" in page
     # Разработческая подсказка не должна попадать на страницу ученика.
@@ -371,3 +380,190 @@ def test_exams_page_leads_to_the_hskk_screen():
     # Экран, на который ничто не ведёт, — тот же мёртвый конец.
     page = (_ROOT / "app" / "exams_page.py").read_text(encoding="utf-8")
     assert "/api/hskk/speaking/page" in page
+
+
+# -- три критерия из кода ----------------------------------------------------
+
+
+def test_pronunciation_is_syllables_plus_tones():
+    # 语音 и 语调 — половины одного критерия: среднее, а не только GOP.
+    assert hskk_router.blend_pronunciation(80, 60) == 70
+    assert hskk_router.blend_pronunciation(80, None) == 80
+    assert hskk_router.blend_pronunciation(None, 60) == 60
+    assert hskk_router.blend_pronunciation(None, None) is None
+
+
+def test_criteria_take_all_three_measured():
+    criteria = hskk_router.criteria_from_payload(
+        {
+            "accuracy": 80,
+            "tones": {"score": 60, "matched": 3, "graded": 4},
+            "fluency": {"score": 70},
+            "content": {"score": 90},
+        }
+    )
+    assert criteria == {"pronunciation": 70, "fluency": 70, "content": 90}
+    # 词汇语法 без расшифровки не выдумывается.
+    assert "grammar" not in criteria
+
+
+def test_unmeasured_criteria_are_missing_not_zero():
+    assert hskk_router.criteria_from_payload({"accuracy": 80}) == {"pronunciation": 80}
+    assert hskk_router.criteria_from_payload({}) == {}
+
+
+def test_score_returns_tones_fluency_and_content(client, monkeypatch):
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    payload = {
+        "ok": True,
+        "backend": "mms",
+        "accuracy": 80,
+        "words": [{"word": "ta1", "score": 80, "weakest": "t"}],
+        "weakest": [],
+        "tones": {"available": True, "score": 60, "matched": 3, "graded": 4},
+        "fluency": {"available": True, "score": 70, "units": 4, "longestPause": 0.2},
+        "content": {"available": True, "score": 90, "spoken": 4, "total": 4},
+    }
+    monkeypatch.setattr(pronunciation_router, "_call", lambda path, **kw: payload)
+    response = client.post("/api/hskk/speaking/score?prompt=hskk1-01", content=b"audio")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["criteria"] == {"pronunciation": 70, "fluency": 70, "content": 90}
+    assert body["tones"]["score"] == 60
+    assert body["fluency"]["units"] == 4
+    # 词汇语法 не посчитал никто — он в missing, а не «ноль».
+    assert body["rubric"]["missing"] == ["grammar"]
+    assert body["partial"] is True
+    assert "F0" in body["note"]
+
+
+def test_tone_digit_never_reaches_the_mms_dictionary():
+    from aligners import MmsAligner
+
+    aligner = MmsAligner(language="zh")
+    aligner._model = object()  # чтобы _load() не полез за весами
+    aligner._reverse = {1: "n", 2: "i"}
+    seen = {}
+    aligner._tokenizer = lambda word: (seen.setdefault("word", word) and None) or [1, 2]
+    ids, units = aligner._ids_for_word("ni3")
+    assert seen["word"] == "ni"
+    assert ids == [1, 2]
+    assert units == ["n", "i"]
+
+
+# -- расшифровка и 词汇语法 --------------------------------------------------
+
+
+def test_transcribe_is_only_for_answer_tasks(client, monkeypatch):
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    refused = client.post("/api/hskk/speaking/transcribe?prompt=hskk1-01", content=b"audio")
+    assert refused.status_code == 400
+    assert refused.json()["code"] == "not_answer_task"
+
+
+def test_transcribe_returns_the_words(client, monkeypatch):
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    seen = {}
+
+    def fake_call(path, *, data=None, timeout=None):
+        seen["path"] = path
+        return {"ok": True, "text": "我喜欢打篮球", "model": "openai/whisper-small"}
+
+    monkeypatch.setattr(pronunciation_router, "_call", fake_call)
+    response = client.post("/api/hskk/speaking/transcribe?prompt=hskk2-03", content=b"audio")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["text"] == "我喜欢打篮球"
+    assert body["source"] == "asr"
+    assert "lang=zh" in seen["path"]
+
+
+def test_transcribe_without_whisper_is_503_not_text(client, monkeypatch):
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(
+        pronunciation_router,
+        "_call",
+        lambda path, **kw: {"ok": False, "code": "not_configured", "error": "нет whisper"},
+    )
+    response = client.post("/api/hskk/speaking/transcribe?prompt=hskk2-03", content=b"audio")
+    assert response.status_code == 503
+    assert response.json()["code"] == "not_configured"
+
+
+def _review_client(ask):
+    app = FastAPI()
+    app.include_router(hskk_router.create_router(ask=ask))
+    return TestClient(app)
+
+
+def test_review_without_model_keeps_what_the_code_measured():
+    with _review_client(None) as test_client:
+        response = test_client.post(
+            "/api/hskk/speaking/review",
+            json={
+                "prompt": "hskk2-03",
+                "transcript": "我最喜欢打篮球",
+                "criteria": {"pronunciation": 70, "fluency": 65, "content": 80},
+            },
+        )
+    body = response.json()
+    assert response.status_code == 200
+    assert body["source"] == "none"
+    assert body["error"] == "no_model"
+    assert body["criteria"] == {"pronunciation": 70, "fluency": 65, "content": 80}
+    assert body["rubric"]["missing"] == ["grammar"]
+
+
+def test_model_sets_grammar_and_never_overwrites_the_code():
+    def ask(system, user):
+        assert "我最喜欢打篮球" in user
+        return json.dumps({"grammar": 88, "content": 41, "why": "простое предложение"}), {}
+
+    with _review_client(ask) as test_client:
+        body = test_client.post(
+            "/api/hskk/speaking/review",
+            json={
+                "prompt": "hskk2-03",
+                "transcript": "我最喜欢打篮球",
+                "criteria": {"pronunciation": 70, "content": 80},
+            },
+        ).json()
+    assert body["source"] == "model"
+    assert body["criteria"]["grammar"] == 88
+    # 内容完整 посчитал код по записи: модель видит только текст и его не перетирает.
+    assert body["criteria"]["content"] == 80
+    assert body["rubric"]["missing"] == ["fluency"]
+    assert body["why"] == "простое предложение"
+
+
+def test_model_may_fill_content_when_the_code_could_not():
+    def ask(system, user):
+        return json.dumps({"grammar": 70, "content": 60}), {}
+
+    with _review_client(ask) as test_client:
+        body = test_client.post(
+            "/api/hskk/speaking/review",
+            json={"prompt": "hskk3-03", "transcript": "人工智能会改变很多工作"},
+        ).json()
+    assert body["criteria"] == {"grammar": 70, "content": 60}
+
+
+def test_model_failure_is_reported_not_hidden():
+    def ask(system, user):
+        raise RuntimeError("429 too many requests")
+
+    with _review_client(ask) as test_client:
+        response = test_client.post(
+            "/api/hskk/speaking/review",
+            json={
+                "prompt": "hskk2-03",
+                "transcript": "你好",
+                "criteria": {"pronunciation": 60},
+            },
+        )
+    body = response.json()
+    # Отказ модели — не 500: ученик всё равно получает то, что посчитал код.
+    assert response.status_code == 200
+    assert body["source"] == "none"
+    assert "429" in body["error"]
+    assert body["criteria"] == {"pronunciation": 60}

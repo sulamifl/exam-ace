@@ -32,8 +32,22 @@
       "accuracy": 78,
       "weakest": [{"phoneme": "θ", "word": "thick", "gop": -2.1, "score": 12}],
       "words": [{"word": "thick", "score": 61, "weakest": "θ"}],
-      "phonemes": [...]
+      "phonemes": [...],
+      "timing": {"frames": 312, "seconds": 6.2, "frameSec": 0.0199},
+      "fluency": {"score": 82, "rate": 3.1, "longestPause": 0.4, ...},
+      "tones": {"score": 71, "graded": 7, "syllables": [...]},
+      "content": {"score": 100, "spoken": 9, "total": 9}
     }
+
+Темп, тоны и полнота — отдельные поля, а не одно «число произношения»: GOP
+меряет сегменты, ``tones`` — форму F0 против цифры тона в пиньине,
+``fluency`` — темп и паузы из кадров выравнивания, ``content`` — долю слогов,
+где в окне реально была речь. У каждого поля свой ``available``: если
+измерить нечего, оно честно выключено.
+
+``POST /transcribe?lang=zh`` с теми же байтами аудио даёт расшифровку
+(whisper) — она нужна для 词汇语法 и 内容完整 в 回答问题, где слов из эталона
+взять негде.
 
 Чего сервис намеренно не делает:
 
@@ -58,6 +72,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import audio as audio_io  # noqa: E402
+import fluency as fluency_mod  # noqa: E402
+import tones as tones_mod  # noqa: E402
 from gop import score_segments  # noqa: E402
 
 log = logging.getLogger("pronunciation")
@@ -96,8 +113,32 @@ def has_hanzi(text: str) -> bool:
     return any("\u4e00" <= char <= "\u9fff" for char in str(text or ""))
 
 
-#: Что честно сказать про китайский: слоги считаются, тоны — нет.
-ZH_NOTE = "считаются слоги пиньиня; тон и интонацию этот бэкенд не проверяет"
+#: Что честно сказать про китайский: слоги — по фонемам, тон — отдельно по F0.
+ZH_NOTE = (
+    "слоги считаются по фонемам пиньиня (GOP), тон — отдельно по форме F0; "
+    "интонацию всей фразы не оценивает никто"
+)
+
+
+def timing_of(samples, rate: int, total_frames: int) -> dict:
+    """Сколько длится кадр модели на этой записи.
+
+    Длина кадра не берётся из головы: она получается делением длительности
+    звука на число кадров, которое выдала модель. Так спаны становятся
+    секундами без магической константы 0.02.
+    """
+    total_seconds = audio_io.seconds(samples, rate) if rate else 0.0
+    if not total_frames or total_seconds <= 0:
+        return {
+            "frames": int(total_frames or 0),
+            "seconds": round(total_seconds, 3),
+            "frameSec": 0.0,
+        }
+    return {
+        "frames": int(total_frames),
+        "seconds": round(total_seconds, 3),
+        "frameSec": round(total_seconds / total_frames, 5),
+    }
 
 
 def handle_score(raw: bytes, text: str, backend: str, language: str = "en") -> dict:
@@ -129,7 +170,8 @@ def handle_score(raw: bytes, text: str, backend: str, language: str = "en") -> d
         return {"ok": False, "error": str(exc), "code": "audio"}
 
     try:
-        segments = build(backend, language=code).segments_bytes(wav, text)
+        aligner = build(backend, language=code)
+        segments = aligner.segments_bytes(wav, text)
     except AlignerError as exc:
         return {"ok": False, "error": str(exc), "code": "backend"}
     except Exception as exc:  # модель упала на конкретной записи
@@ -140,9 +182,45 @@ def handle_score(raw: bytes, text: str, backend: str, language: str = "en") -> d
     report.update(
         {"ok": True, "backend": backend, "language": code, "text": text.strip()}
     )
+
+    samples: list = []
+    rate = 0
+    try:
+        samples, rate = audio_io.read_wav(wav)
+    except (ValueError, EOFError) as exc:  # ffmpeg отдал не тот формат
+        log.warning("wav не разобран, темп и тоны пропущены: %s", exc)
+
+    timing = timing_of(samples, rate, getattr(aligner, "last_frames", 0))
+    report["timing"] = timing
+
+    windows: list = []
     if code == "zh":
+        # Тон — это слог, поэтому окна режутся по эталону, а не по фонемам.
+        windows = tones_mod.syllable_windows(report["phonemes"], timing["frameSec"])
+        report["tones"] = tones_mod.score_tones(samples, rate, windows)
+        report["content"] = fluency_mod.coverage(samples, rate, windows)
         report["note"] = ZH_NOTE
+
+    report["fluency"] = fluency_mod.from_report(
+        report["phonemes"],
+        len(windows) or None,
+        total_frames=timing["frames"],
+        seconds=timing["seconds"],
+        frame_sec=timing["frameSec"],
+    )
     return report
+
+
+def handle_transcribe(raw: bytes, language: str = "zh") -> dict:
+    """Расшифровка записи: слова нужны там, где эталона нет (回答问题)."""
+    try:
+        wav = to_wav16k(raw)
+    except RuntimeError as exc:
+        return {"ok": False, "error": str(exc), "code": "audio"}
+
+    from asr import transcribe
+
+    return transcribe(wav, language)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -171,6 +249,7 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         from aligners import available
+        from asr import available as asr_available
 
         ready = available()
         self._send(
@@ -179,6 +258,7 @@ class Handler(BaseHTTPRequestHandler):
                 "service": "gop",
                 "backends": ready,
                 "ffmpeg": bool(ffmpeg_path()),
+                "transcribe": asr_available(),
                 "hint": None
                 if ready
                 else "pip install torch torchaudio transformers phonemizer && brew install espeak-ng",
@@ -187,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path != "/score":
+        if parsed.path not in ("/score", "/transcribe"):
             self._send({"ok": False, "error": "нет такого пути"}, 404)
             return
 
@@ -221,6 +301,11 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as exc:
                 self._send({"ok": False, "error": f"битый base64: {exc}"}, 400)
                 return
+
+        if parsed.path == "/transcribe":
+            result = handle_transcribe(raw, language)
+            self._send(result, 200 if result.get("ok") else 422)
+            return
 
         result = handle_score(raw, text, backend, language)
         self._send(result, 200 if result.get("ok") else 422)
