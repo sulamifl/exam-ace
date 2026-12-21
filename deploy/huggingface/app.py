@@ -45,7 +45,9 @@ from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
 
-PORT = int(os.getenv("PORT", "7860"))
+# Gradio-Space слушает именно 7860. Если платформа положит порт в окружение
+# (GRADIO_SERVER_PORT), уважаем и его — но по умолчанию всё тот же 7860.
+PORT = int(os.getenv("PORT") or os.getenv("GRADIO_SERVER_PORT") or 7860)
 
 UNAUTHORIZED = {
     "ok": False,

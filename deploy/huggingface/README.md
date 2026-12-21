@@ -69,23 +69,38 @@ Gradio SDK — нет: карта не нужна, GPU не нужен. В фо�
 
 ## Как залить файлы в Space
 
-```sh
-# 1. создать Space: huggingface.co/new-space → SDK: Gradio → Blank
-#    Hardware: ZeroGPU (или CPU basic, если он есть в списке) — бесплатно
-git clone https://huggingface.co/spaces/<user>/csca-prep-gop /tmp/gop-space
+Space уже создан (SDK Gradio, например `gafuradm/csca-prep-gop`). Из корня
+репозитория:
 
-# 2. положить в него точку входа, зависимости и код сервиса
+```sh
+sh deploy/huggingface/push_space.sh
+```
+
+Скрипт клонирует Space в `/tmp/gop-space`, кладёт туда `app.py`,
+`requirements.txt`, `packages.txt`, `README.md` и `pronunciation/`, сохраняет
+`sdk_version` из карточки, которую сделал сам Space, коммитит и пушит. На
+`git push` он спросит логин (имя пользователя Hugging Face) и пароль — **токен**
+с правом записи (`huggingface.co/settings/tokens`). Токен нигде не сохраняется:
+скрипт его не спрашивает и не печатает.
+
+Руками то же самое:
+
+```sh
+git clone https://huggingface.co/spaces/gafuradm/csca-prep-gop /tmp/gop-space
 cp deploy/huggingface/app.py deploy/huggingface/requirements.txt \
    deploy/huggingface/packages.txt deploy/huggingface/README.md /tmp/gop-space/
 rm -rf /tmp/gop-space/pronunciation && cp -R pronunciation /tmp/gop-space/
-
-# 3. отправить
 cd /tmp/gop-space && git add -A && git commit -m "сайдкар произношения" && git push
 ```
 
-`README.md` с YAML-заголовком обязателен в корне: по нему Space узнаёт
-`sdk: gradio` и `app_file: app.py`. Первая сборка ставит torch CPU (~2 ГБ) —
-это минуты. Дальше Space спит после 48 часов без запросов.
+Шаблонный `app.py` с `demo.launch()`, который предлагает Space, **не нужен**:
+`app_file: app.py` — это наш файл, он сам поднимает сервер на 7860
+(`main()` → `uvicorn.run`), а `demo` внутри — обычный Gradio-интерфейс,
+смонтированный на `/ui`. `README.md` с YAML-заголовком обязателен в корне: по
+нему Space узнаёт `sdk: gradio` и `app_file: app.py`. Строку `sdk_version: …`,
+которую каркас Space уже положил в карточку, лучше сохранить — это и делает
+`push_space.sh`. Первая сборка ставит torch CPU (~2 ГБ) — это минуты. Дальше
+Space спит после 48 часов без запросов.
 
 Проверить локально, без Space (из корня репозитория):
 

@@ -140,7 +140,9 @@ def test_the_free_space_runs_on_the_gradio_sdk_not_on_our_image():
     assert "download.pytorch.org/whl/cpu" in requirements
 
     entry = (SPACE / "app.py").read_text(encoding="utf-8")
-    assert 'PORT = int(os.getenv("PORT", "7860"))' in entry
+    # 7860 — единственный порт, который слушает Gradio-Space.
+    assert "7860" in entry and 'os.getenv("PORT")' in entry
+    assert 'os.getenv("GRADIO_SERVER_PORT")' in entry
     # Считает тот же код, что и сайдкар: своей арифметики у Space нет.
     assert "service.handle_score" in entry and "service.handle_transcribe" in entry
     assert "service.token_ok" in entry
@@ -149,6 +151,12 @@ def test_the_free_space_runs_on_the_gradio_sdk_not_on_our_image():
     assert "@spaces.GPU" not in entry, "Space не должен просить GPU: квота и деньги"
     # В карточке сказано, что брать в форме (ZeroGPU) и где взять CPU basic.
     assert "ZeroGPU" in card and "Settings → Hardware" in card
+
+    # Заливка в Space — скриптом: он же не теряет sdk_version из карточки Space.
+    script = (SPACE / "push_space.sh").read_text(encoding="utf-8")
+    assert 'cp -R "$ROOT/pronunciation" "$WORK/"' in script
+    assert "sdk_version" in script and "git push" in script
+    assert "push_space.sh" in card
 
 
 def test_the_counselor_imports_without_the_repository(tmp_path):

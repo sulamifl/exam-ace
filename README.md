@@ -458,6 +458,10 @@ SDK**: `packages.txt` ставит `ffmpeg` и `espeak-ng`, `requirements.txt` �
 Контракт совпадает с сайдкаром — `app/pronunciation_router.py` не различает,
 где живёт сервис.
 
+- Заливка — одной командой: `sh deploy/huggingface/push_space.sh` (клонирует
+  Space, кладёт `app.py`, зависимости и `pronunciation/`, сохраняет
+  `sdk_version` из его карточки, коммитит и пушит; на `git push` спросит логин
+  и токен Hugging Face).
 - В Space (`Settings → Variables and secrets`) задайте `PRONUNCIATION_TOKEN`
   (Secret), `WHISPER_MODEL=openai/whisper-small` и `HF_HOME=/tmp/huggingface`
   (домашний каталог Space не для записи).
