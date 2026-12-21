@@ -328,4 +328,18 @@ def test_fomo_deadline_buddy_invite_is_available():
     assert "shareDeadlineInvite(" in home_body
 
 
+def test_the_progress_screen_names_every_topic_it_lists():
+    """`analytics.topic_rows()` отдаёт `key`, а карточка «Topic mastery» читала `t.topic`.
+
+    Экран прогресса показывал `undefined` вместо темы на каждой строке — при том
+    что `/api/analytics` отдавал правильные данные. Тест держит имя поля.
+    """
+    start, end = body_span("showProgress")
+    body = SOURCE[start:end]
+    assert not re.search(r"\bt\.topic\b", body), "строки тем приходят с `key`, не с `topic`"
+    assert "tTopic(t.key)" in body
+    assert "data.topics" in body, "карточка должна рисоваться из data.topics"
+    assert "item.key" in body, "слабые темы тоже адресуются по key"
+
+
 

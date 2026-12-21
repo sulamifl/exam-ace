@@ -7106,7 +7106,7 @@ async function showProgress() {
         ${data.topics.map((t) => html`
           <div class="block">
             <div class="row">
-              <b>${isRu ? tTopic(t.topic) : t.topic}</b>
+              <b>${isRu ? tTopic(t.key) : t.key}</b>
               ${statusPill(t.status, isRu ? tStatus(t.status) : t.statusLabel)}
             </div>
             <div class="bar" style="margin:6px 0;"><i style="width:${Math.round(t.score * 100)}%;"></i></div>
