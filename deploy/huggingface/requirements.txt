@@ -1,0 +1,13 @@
+# Зависимости Space (SDK: Gradio). Ровно то же, что в requirements-gop.txt:
+# образ ему не нужен, пакеты ставит сам Hugging Face.
+#
+# torch — CPU: на бесплатном Space GPU нет, а CUDA-колесо весит в разы больше.
+# `--extra-index-url` нужен именно для CPU-колёс, PyPI их не отличает.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+torchaudio>=2.2
+transformers>=4.40
+numpy>=1.26
+# phonemizer + системный espeak-ng (packages.txt): фонемы для бэкенда `espeak`.
+phonemizer>=3.3
+# gradio, fastapi и uvicorn Space ставит сам по строке `sdk: gradio` в карточке.

@@ -445,18 +445,26 @@ PRONUNCIATION_URL=http://127.0.0.1:8099 uvicorn app.server:app
 #### Бесплатный HF Space вместо платного Render
 
 Приватный сервис на Render — это план Standard (2 ГБ памяти нужны torch), то есть
-карта и ~$25/мес. Тот же `Dockerfile.gop` бесплатно едет на Hugging Face Spaces
-(CPU 2 vCPU / 16 ГБ, карта не нужна), поэтому сайдкар можно поднять там. Пошаговая
-инструкция и карточка Space — в [`deploy/huggingface/README.md`](deploy/huggingface/README.md).
+карта и ~$25/мес. Hugging Face Spaces даёт CPU 2 vCPU / 16 ГБ бесплатно, поэтому
+сайдкар можно поднять там: инструкция и карточка Space — в
+[`deploy/huggingface/README.md`](deploy/huggingface/README.md).
 
-- Space собирается из того же `Dockerfile.gop`, только в репозиторий Space он
-  кладётся под именем `Dockerfile` (Spaces ищет ровно это имя); порт объявлен
-  карточкой (`app_port: 8099`) — код сервиса и порт менять не нужно.
+Свой образ на HF тоже платный (Docker SDK), поэтому Space берётся на **Gradio
+SDK**: `packages.txt` ставит `ffmpeg` и `espeak-ng`, `requirements.txt` — torch
+(CPU), torchaudio, transformers и phonemizer, а
+[`deploy/huggingface/app.py`](deploy/huggingface/app.py) поднимает **те же**
+`handle_score`/`handle_transcribe` из `pronunciation/service.py` на порту 7860
+(единственном, который слушает Gradio-Space) плюс страницу `/ui` с микрофоном.
+Контракт совпадает с сайдкаром — `app/pronunciation_router.py` не различает,
+где живёт сервис.
+
 - В Space (`Settings → Variables and secrets`) задайте `PRONUNCIATION_TOKEN`
   (Secret), `WHISPER_MODEL=openai/whisper-small` и `HF_HOME=/tmp/huggingface`
-  (в Space процесс идёт от uid 1000, `/app` ему не принадлежит).
+  (домашний каталог Space не для записи).
 - В приложении: `PRONUNCIATION_URL=https://<пользователь>-csca-prep-gop.hf.space`,
   тот же `PRONUNCIATION_TOKEN` и увеличенный `PRONUNCIATION_TIMEOUT_MS=300000`.
+- Бесплатный Space публичен; закрывает его токен — без `X-Gop-Token` `/health`
+  и оба POST отвечают `401`, открыт только `GET /`.
 - Space засыпает после 48 часов простоя: первый запрос — холодный старт в
   несколько минут, поэтому таймаут придётся поднять, а неудачный первый вызов
   честно вернёт `upstream_timeout` (повтор проходит).

@@ -83,6 +83,21 @@ log = logging.getLogger("pronunciation")
 MAX_BODY = 25 * 1024 * 1024  # 25 МБ: минута webm/opus — это сотни килобайт
 
 
+def token_ok(header: str = "", query: str = "") -> bool:
+    """Пускать ли по предъявленному токену.
+
+    Одна функция на оба входа: `http.server` (`service.py`) и FastAPI-обёртку
+    бесплатного HF Space (`deploy/huggingface/app.py`). Заголовок старше
+    `?token=`: если он есть, но не тот — отказ, а не «попробуем ещё и query».
+    Пустой секрет — пускать всех: рядом с приложением проверять некого.
+    """
+    wanted = auth_token()
+    if not wanted:
+        return True
+    given = (header or "").strip() or (query or "").strip()
+    return hmac.compare_digest(given, wanted)
+
+
 def auth_token() -> str:
     """Общий секрет с приложением.
 
@@ -235,6 +250,30 @@ def handle_transcribe(raw: bytes, language: str = "zh") -> dict:
     return transcribe(wav, language)
 
 
+def handle_health(*, hint: str | None = None) -> dict:
+    """Что реально поднято: бэкенды, ffmpeg, whisper.
+
+    Один ответ на два входа — `http.server` здесь и FastAPI-обёртку Space
+    (`deploy/huggingface/app.py`): расходиться им нельзя, `/api/health`
+    приложения смотрит ровно на `ok`. Подсказка про установку — своя у каждого
+    хостинга, поэтому она параметр.
+    """
+    from aligners import available
+    from asr import available as asr_available
+
+    ready = available()
+    return {
+        "ok": bool(ready),
+        "service": "gop",
+        "backends": ready,
+        "ffmpeg": bool(ffmpeg_path()),
+        "transcribe": asr_available(),
+        "hint": hint
+        if ready
+        else "pip install torch torchaudio transformers phonemizer && brew install espeak-ng",
+    }
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "gop/1.0"
 
@@ -249,14 +288,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _authorized(self) -> bool:
         """Совпал ли токен из `X-Gop-Token` (или `?token=`)."""
-        wanted = auth_token()
-        if not wanted:
-            return True
-        given = (self.headers.get("X-Gop-Token") or "").strip()
-        if not given:
-            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            given = (query.get("token") or [""])[0].strip()
-        return hmac.compare_digest(given, wanted)
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        return token_ok(
+            self.headers.get("X-Gop-Token") or "", (query.get("token") or [""])[0]
+        )
 
     def _unauthorized(self) -> None:
         self._send(
@@ -290,22 +325,7 @@ class Handler(BaseHTTPRequestHandler):
             self._unauthorized()
             return
 
-        from aligners import available
-        from asr import available as asr_available
-
-        ready = available()
-        self._send(
-            {
-                "ok": bool(ready),
-                "service": "gop",
-                "backends": ready,
-                "ffmpeg": bool(ffmpeg_path()),
-                "transcribe": asr_available(),
-                "hint": None
-                if ready
-                else "pip install torch torchaudio transformers phonemizer && brew install espeak-ng",
-            }
-        )
+        self._send(handle_health())
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlparse(self.path)

@@ -12,7 +12,6 @@ Dockerfile копировал только `csca_engine/`, `app/` и `content/`,
 """
 from __future__ import annotations
 
-import re
 import shutil
 import subprocess
 import sys
@@ -115,28 +114,36 @@ def test_the_blueprint_declares_the_sidecar_and_its_address():
     assert "fromService" in text          # адрес берётся у сервиса, а не руками
 
 
-SPACE_README = ROOT / "deploy" / "huggingface" / "README.md"
+SPACE = ROOT / "deploy" / "huggingface"
 
 
-def test_the_free_space_card_reuses_the_sidecar_image():
-    """Бесплатный HF Space собирает тот же `Dockerfile.gop` — порт обязан совпасть.
+def test_the_free_space_runs_on_the_gradio_sdk_not_on_our_image():
+    """Docker SDK на Hugging Face платный, поэтому Space берётся на Gradio SDK.
 
-    Space объявляет порт своей карточкой (`app_port`), поэтому расхождение с
-    `ENV PORT` в образе выглядело бы как «Space собрался и не отвечает».
+    Своего образа у него нет вовсе: установку делают `packages.txt` и
+    `requirements.txt`, а порт — 7860, единственный, который слушает
+    Gradio-Space. Docker-образ (`Dockerfile.gop`) остаётся для Render.
     """
-    card = SPACE_README.read_text(encoding="utf-8")
-    image = SIDECAR_DOCKERFILE.read_text(encoding="utf-8")
-    port = re.search(r"ENV PORT=(\d+)", image)
-    assert port, "в Dockerfile.gop нет ENV PORT"
+    card = (SPACE / "README.md").read_text(encoding="utf-8")
     assert card.startswith("---"), "карточка Space начинается с YAML-заголовка"
-    assert "sdk: docker" in card
-    assert f"app_port: {port.group(1)}" in card
-    # В Space едут только образ и пакет сервиса; образ обязан называться
-    # `Dockerfile` — Spaces ищет ровно это имя и без него сборка падает.
-    assert "Dockerfile.gop" in card and "pronunciation/" in card
-    assert "/tmp/gop-space/Dockerfile" in card
-    # Без них публичный Space не запустится: токен и каталог весов (uid 1000).
-    assert "PRONUNCIATION_TOKEN" in card and "HF_HOME" in card
+    assert "sdk: gradio" in card and "app_file: app.py" in card
+    assert "sdk: docker" not in card, "Docker SDK на HF требует платного плана"
+
+    packages = (SPACE / "packages.txt").read_text(encoding="utf-8").split()
+    # ffmpeg превращает webm/ogg в 16 кГц wav, espeak-ng даёт фонемы.
+    assert "ffmpeg" in packages and "espeak-ng" in packages
+
+    requirements = (SPACE / "requirements.txt").read_text(encoding="utf-8")
+    for line in ("torch>=2.2", "torchaudio>=2.2", "transformers>=4.40", "phonemizer>=3.3"):
+        assert line in requirements, f"в requirements.txt Space нет {line}"
+    # torch — CPU: GPU на бесплатном Space нет, CUDA-колесо в разы тяжелее.
+    assert "download.pytorch.org/whl/cpu" in requirements
+
+    entry = (SPACE / "app.py").read_text(encoding="utf-8")
+    assert 'PORT = int(os.getenv("PORT", "7860"))' in entry
+    # Считает тот же код, что и сайдкар: своей арифметики у Space нет.
+    assert "service.handle_score" in entry and "service.handle_transcribe" in entry
+    assert "service.token_ok" in entry
 
 
 def test_the_counselor_imports_without_the_repository(tmp_path):
