@@ -1,11 +1,11 @@
 """Точка входа бесплатного HF Space: тот же GOP, но без своего образа.
 
 Почему не `Dockerfile.gop`: Docker SDK на Hugging Face требует платного плана.
-Gradio SDK — бесплатный (CPU basic, 2 vCPU / 16 ГБ), а свой образ ему и не
-нужен: `packages.txt` ставит `ffmpeg` и `espeak-ng`, `requirements.txt` —
-torch/torchaudio/transformers/phonemizer, а этот файл поднимает **те же**
-обработчики, что и `pronunciation/service.py`, на порту 7860 (единственный,
-который слушает Gradio-Space).
+Бесплатный Gradio Space живёт на ZeroGPU-железе (CPU basic для Gradio тоже
+только с PRO), а свой образ ему и не нужен: `packages.txt` ставит `ffmpeg` и
+`espeak-ng`, `requirements.txt` — torch/torchaudio/transformers/phonemizer, а
+этот файл поднимает **те же** обработчики, что и `pronunciation/service.py`,
+на порту 7860 (единственный, который слушает Gradio-Space).
 
 HTTP-контракт совпадает с сайдкаром, поэтому `app/pronunciation_router.py` не
 знает, где живёт сервис — в контейнере или в Space:
@@ -44,6 +44,26 @@ import service  # noqa: E402  - путь к пакету добавлен выш
 from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from starlette.concurrency import run_in_threadpool  # noqa: E402
+
+# ZeroGPU — единственное бесплатное железо для Gradio Space, но его рантайм на
+# старте требует хотя бы одну функцию с `@spaces.GPU`: без неё Space падает с
+# «No @spaces.GPU function detected during startup». Считать на GPU нам нечего
+# (GOP и whisper идут на CPU), поэтому помечаем пустышку, которую никто и
+# никогда не вызывает: квота ZeroGPU тратится только на настоящие вызовы, так
+# что она остаётся нетронутой. Импорт под `try` — локально и в Dockerfile.gop
+# пакета `spaces` нет и он не нужен.
+try:  # pragma: no cover - ветка Space
+    import spaces
+
+    @spaces.GPU
+    def zero_gpu_keepalive() -> None:
+        """Пустышка для рантайма ZeroGPU. Не вызывается: GPU нам не нужен."""
+        return None
+
+except ImportError:  # локальный запуск, тесты, Dockerfile.gop
+
+    def zero_gpu_keepalive() -> None:
+        return None
 
 # Gradio-Space слушает именно 7860. Если платформа положит порт в окружение
 # (GRADIO_SERVER_PORT), уважаем и его — но по умолчанию всё тот же 7860.
@@ -169,7 +189,15 @@ def main() -> None:
     except ImportError:  # gradio 5+
         from gradio import mount_gradio_app
 
-    mounted = mount_gradio_app(app, build_ui(), path="/ui")
+    # SSR выключаем намеренно. Space выставляет `GRADIO_SSR_MODE=True`, и тогда
+    # gradio 6 поднимает перед приложением Node-прокси, который занимает 7860
+    # первым (порт по умолчанию у него тот же) — нашему uvicorn остаётся
+    # «[Errno 98] address already in use» и Space падает. Серверу отдачи
+    # микрофона SSR не нужен вовсе, а API живёт на том же 7860.
+    try:
+        mounted = mount_gradio_app(app, build_ui(), path="/ui", ssr_mode=False)
+    except TypeError:  # в gradio 4 параметра `ssr_mode` ещё нет
+        mounted = mount_gradio_app(app, build_ui(), path="/ui")
     uvicorn.run(mounted, host="0.0.0.0", port=PORT)
 
 

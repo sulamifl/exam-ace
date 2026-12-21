@@ -146,11 +146,22 @@ def test_the_free_space_runs_on_the_gradio_sdk_not_on_our_image():
     # Считает тот же код, что и сайдкар: своей арифметики у Space нет.
     assert "service.handle_score" in entry and "service.handle_transcribe" in entry
     assert "service.token_ok" in entry
-    # В форме создания для Gradio предлагают ZeroGPU, а не CPU basic. Это
-    # бесплатно и нам подходит: GPU не запрашивается вовсе, считает CPU.
-    assert "@spaces.GPU" not in entry, "Space не должен просить GPU: квота и деньги"
-    # В карточке сказано, что брать в форме (ZeroGPU) и где взять CPU basic.
-    assert "ZeroGPU" in card and "Settings → Hardware" in card
+    # Единственное бесплатное железо для Gradio Space — ZeroGPU, и его рантайм
+    # на старте требует хотя бы одну функцию с @spaces.GPU, иначе Space падает с
+    # «No @spaces.GPU function detected during startup». GPU сервису не нужен,
+    # поэтому декоратор стоит на пустышке, которую никто не вызывает: квота
+    # ZeroGPU тратится только на настоящие вызовы. Импорт — под try, чтобы
+    # локальный запуск и Dockerfile.gop жили без пакета `spaces`.
+    assert "@spaces.GPU" in entry and "import spaces" in entry
+    assert "def zero_gpu_keepalive" in entry, "заглушка должна быть, но не вызываться"
+    assert "except ImportError" in entry
+    # Space выставляет GRADIO_SSR_MODE=True, и gradio 6 поднимает перед
+    # приложением Node-прокси, который занимает 7860 раньше нас: было
+    # «[Errno 98] address already in use» и Space падал на старте.
+    assert 'path="/ui", ssr_mode=False' in entry
+    assert "except TypeError" in entry, "старый gradio без ssr_mode не должен падать"
+    # В карточке честно: бесплатен только ZeroGPU, cpu-basic для Gradio — PRO.
+    assert "ZeroGPU" in card and "Settings → Hardware" in card and "cpu-basic" in card
 
     # Заливка в Space — скриптом: он же не теряет sdk_version из карточки Space.
     script = (SPACE / "push_space.sh").read_text(encoding="utf-8")

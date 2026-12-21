@@ -465,11 +465,14 @@ SDK**: `packages.txt` ставит `ffmpeg` и `espeak-ng`, `requirements.txt` �
 - В Space (`Settings → Variables and secrets`) задайте `PRONUNCIATION_TOKEN`
   (Secret), `WHISPER_MODEL=openai/whisper-small` и `HF_HOME=/tmp/huggingface`
   (домашний каталог Space не для записи).
-- Hardware: в форме для `SDK: Gradio` обычно предлагают только **ZeroGPU** —
-  берите его, это бесплатно. GPU сервису не нужен: `@spaces.GPU` в
-  [`deploy/huggingface/app.py`](deploy/huggingface/app.py) не вызывается, квота
-  ZeroGPU не расходуется. Нужен «чистый» CPU — `Settings → Hardware → CPU basic`,
-  код не меняется.
+- Hardware: единственное бесплатное железо для Gradio Space — **ZeroGPU**
+  (`cpu-basic` для Gradio и Docker тоже только с PRO, а перевод уже созданного
+  ZeroGPU-Space на `cpu-basic` бесплатному аккаунту запрещён). Рантайм ZeroGPU
+  требует на старте хотя бы одну функцию с `@spaces.GPU`, иначе Space падает с
+  «No @spaces.GPU function detected during startup», поэтому в
+  [`deploy/huggingface/app.py`](deploy/huggingface/app.py) стоит **пустышка**
+  `zero_gpu_keepalive` — она не вызывается ни разу, квота тратится только на
+  настоящие вызовы, а GOP и whisper считает CPU.
 - В приложении: `PRONUNCIATION_URL=https://<пользователь>-csca-prep-gop.hf.space`,
   тот же `PRONUNCIATION_TOKEN` и увеличенный `PRONUNCIATION_TIMEOUT_MS=300000`.
 - Бесплатный Space публичен; закрывает его токен — без `X-Gop-Token` `/health`

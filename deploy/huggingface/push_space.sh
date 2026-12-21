@@ -55,8 +55,9 @@ cat <<'DONE'
     PRONUNCIATION_TOKEN = <длинная случайная строка>   (Secret)
     WHISPER_MODEL       = openai/whisper-small
     HF_HOME             = /tmp/huggingface
-  Settings → Hardware: CPU basic (2 vCPU · 16 ГБ · FREE), если он есть в списке;
-  ZeroGPU тоже подходит — GPU сервис не просит.
+  Settings → Hardware: бесплатен только ZeroGPU (cpu-basic для Gradio — PRO);
+  в app.py стоит пустышка @spaces.GPU, которую требует рантайм ZeroGPU, — она
+  не вызывается, квота не тратится, сервис считает на CPU.
 Проверка:
   curl -s https://<user>-csca-prep-gop.hf.space/
   curl -s -o /dev/null -w "%{http_code}\n" https://<user>-csca-prep-gop.hf.space/health  # 401

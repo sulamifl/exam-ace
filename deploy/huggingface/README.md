@@ -18,11 +18,18 @@ short_description: Goodness of pronunciation for CSCA Prep (English + 中文)
 ## Почему Gradio SDK, а не Docker
 
 Свой образ (`Dockerfile.gop`) на Hugging Face требует **платного** плана, а
-Gradio SDK — нет: карта не нужна, GPU не нужен. В форме создания для Gradio
-выбирается **ZeroGPU** (бесплатного «CPU basic» в этом списке может не быть) —
-это тоже бесплатно, а квота тратится только на функции с `@spaces.GPU`, которых
-в `app.py` нет: сервис считает на CPU. Свой образ здесь и не нужен — установку
-делает сам Space:
+Gradio SDK — нет: карта не нужна. Единственное бесплатное железо для Gradio
+Space — **ZeroGPU**: «CPU basic» для Gradio и Docker тоже отдаётся только с PRO
+(проверено: на `POST /api/repos/create` с `hardware: cpu-basic` приходит
+`402 Static Spaces are free for everyone, but hosting Gradio and Docker Spaces
+on free cpu-basic requires a PRO subscription`), а у уже созданного
+ZeroGPU-Space понижение до `cpu-basic` тоже упирается в PRO. Поэтому Space
+живёт на ZeroGPU, а в `app.py` стоит **пустышка** `@spaces.GPU` — рантайму
+ZeroGPU нужно увидеть хотя бы одну такую функцию при старте, иначе
+`No @spaces.GPU function detected during startup`. Она не вызывается ни разу,
+поэтому квота ZeroGPU (она тратится только на настоящие вызовы) остаётся
+нетронутой: GOP и whisper считаются на CPU. Свой образ здесь и не нужен —
+установку делает сам Space:
 
 | Файл | Что даёт |
 |---|---|
@@ -33,6 +40,12 @@ Gradio SDK — нет: карта не нужна, GPU не нужен. В фо�
 Порт 7860 — единственный, который слушает Gradio-Space, поэтому он и здесь.
 Тот же код в контейнере (`Dockerfile.gop`) живёт на 8099 — это разные хостинги,
 и `app/pronunciation_router.py` их не различает: он просто ходит по URL.
+
+SSR у Gradio отключён явно (`ssr_mode=False`). Space выставляет
+`GRADIO_SSR_MODE=True`, и gradio 6 в этом режиме первым делом поднимает перед
+приложением Node-прокси, который занимает 7860 (порт по умолчанию у него тот
+же) — наш `uvicorn` после этого падал с `[Errno 98] address already in use`.
+Странице с микрофоном серверный рендер не нужен, а API живёт на том же 7860.
 
 ## Что отдаёт
 
@@ -61,11 +74,16 @@ Gradio SDK — нет: карта не нужна, GPU не нужен. В фо�
 сервис отвечает `401`, и открытым остаётся только `GET /`.
 
 **Hardware.** В `huggingface.co/new-space` при `SDK: Gradio` в списке железа
-обычно только **ZeroGPU** — берите его, это бесплатно и без карты. GPU сервису не
-нужен: `@spaces.GPU` в `app.py` не вызывается ни разу, поэтому квота ZeroGPU не
-расходуется и запросы идут на CPU. Если хочется «чистый» CPU или ZeroGPU-квота
-всё же мешает — `Settings → Hardware → CPU basic (2 vCPU · 16 ГБ · FREE)`,
-код от этого не меняется. Платный апгрейд (CPU upgrade, L4 и т. п.) не нужен.
+только **ZeroGPU** — это и есть бесплатный вариант, без карты. «CPU basic» для
+Gradio бесплатно не дают (он PRO-only), а перевести уже созданный ZeroGPU-Space
+на `cpu-basic` нельзя: `Settings → Hardware → CPU basic` для бесплатных
+аккаунтов отвечает отказом — «Without a PRO subscription, you can't downgrade
+this Space to cpu-basic». Для работы это ничего не меняет: в `app.py` есть
+пустышка `@spaces.GPU` (`zero_gpu_keepalive`), её требует рантайм ZeroGPU при
+старте, но она никогда не вызывается — квота расходуется только на настоящие
+GPU-вызовы, а сервис считает на CPU. Платный апгрейд (CPU upgrade, L4 и т. п.)
+не нужен. Если ZeroGPU-квоту хочется обойти совсем — нужен либо Static Space
+(он бесплатен всем, но это только JS/CSS), либо PRO.
 
 ## Как залить файлы в Space
 
