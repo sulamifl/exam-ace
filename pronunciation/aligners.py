@@ -18,6 +18,14 @@
 дельты ``log p(target) - max_q log p(q)``, посчитанные на тензоре. В ядро
 уходят только числа — см. второй вход :func:`gop.score_segments`.
 
+Язык: английский и китайский
+    ``espeak`` — английская фонемная модель (Common Voice EN). По-китайски она
+    не слышала ни одного слога, поэтому её accuracy по 中文 была бы выдумкой, и
+    ``zh`` идёт только через ``mms``. MMS выравнивает по универсальному
+    uroman-словарю, а эталон получает **пиньинем**: иероглифы эти токенизаторы
+    не читают. Ни один из бэкендов не слышит тон и интонацию — GOP меряет слоги,
+    а не мелодику, и об этом сказано в ответе сервиса.
+
 Почему дельты считаются здесь, а не в ядре: у MMS словарь около 10 000
 токенов, и матрица 1500 x 10000 питоновских float — это сотни мегабайт ради
 одного числа на кадр.
@@ -31,7 +39,7 @@
 from __future__ import annotations
 
 import logging
-from typing import List, Sequence, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 try:  # запуск из папки: python3 service.py, python3 -m unittest test_gop
     from gop import Segment
@@ -51,6 +59,11 @@ _INSTALL_ESPEAK = (
 
 _INSTALL_MMS = "бэкенд mms недоступен: pip install torch torchaudio"
 
+#: Язык → какими бэкендами его вообще можно считать. Пустой список здесь — не
+#: «по умолчанию английский», а честное «этим бэкендом нельзя».
+LANGUAGES: Dict[str, Tuple[str, ...]] = {"en": ("espeak", "mms"), "zh": ("mms",)}
+DEFAULT_LANGUAGE = "en"
+
 
 class AlignerError(RuntimeError):
     """Аудио и текст не выравниваются либо бэкенд не установлен."""
@@ -61,9 +74,12 @@ class CtcGopAligner:
 
     name = "ctc"
     install_hint = _INSTALL_MMS
+    #: На каких языках этот бэкенд имеет право считать.
+    languages: Tuple[str, ...] = ()
 
-    def __init__(self, device: str = "cpu") -> None:
+    def __init__(self, device: str = "cpu", language: str = DEFAULT_LANGUAGE) -> None:
         self.device = device
+        self.language = language
         self._torch = None
 
     # -- ленивые импорты: модуль должен импортироваться без torch ------------
@@ -167,13 +183,18 @@ class CtcGopAligner:
 
 
 class EspeakAligner(CtcGopAligner):
-    """Фонемная модель eSpeak: GOP по настоящим фонемам."""
+    """Фонемная модель eSpeak: GOP по настоящим фонемам.
+
+    Только английский: ``wav2vec2-lv-60-espeak-cv-ft`` обучен на Common Voice EN,
+    и китайские слоги для него шум. ``zh`` обслуживает :class:`MmsAligner`.
+    """
 
     name = "espeak"
     install_hint = _INSTALL_ESPEAK
+    languages = ("en",)
 
-    def __init__(self, device: str = "cpu") -> None:
-        super().__init__(device)
+    def __init__(self, device: str = "cpu", language: str = DEFAULT_LANGUAGE) -> None:
+        super().__init__(device, language)
         self._processor = None
         self._model = None
 
@@ -213,12 +234,19 @@ class EspeakAligner(CtcGopAligner):
 
 
 class MmsAligner(CtcGopAligner):
-    """Запасной путь: uroman-символы MMS_FA вместо фонем."""
+    """Универсальный путь: uroman-символы MMS_FA вместо фонем.
+
+    Годится и для ``zh``: словарь латинский, поэтому эталон приходит пиньинем —
+    один слог это один блок символов, и GOP показывает слог, который модель не
+    расслышала. Тоны в эталон не входят, и притворяться, что они проверены,
+    нельзя: это оговорено в ответе сервиса.
+    """
 
     name = "mms"
+    languages = ("en", "zh")
 
-    def __init__(self, device: str = "cpu") -> None:
-        super().__init__(device)
+    def __init__(self, device: str = "cpu", language: str = DEFAULT_LANGUAGE) -> None:
+        super().__init__(device, language)
         self._bundle = None
         self._model = None
         self._tokenizer = None
@@ -262,14 +290,33 @@ class MmsAligner(CtcGopAligner):
 BACKENDS = {cls.name: cls for cls in (EspeakAligner, MmsAligner)}
 
 
-def build(name: str = "espeak", device: str = "cpu") -> CtcGopAligner:
-    """Собрать бэкенд по имени. Неизвестное имя — ошибка, а не «по умолчанию»."""
+def build(
+    name: str = "espeak", device: str = "cpu", language: str = DEFAULT_LANGUAGE
+) -> CtcGopAligner:
+    """Собрать бэкенд по имени и языку.
+
+    Неизвестное имя, неизвестный язык и бэкенд, который этот язык не умеет, —
+    ошибки, а не «по умолчанию»: молча посчитать английской фонемной моделью
+    китайскую фразу значит выдать выдуманное число за оценку.
+    """
     try:
-        return BACKENDS[name](device=device)
+        backend = BACKENDS[name]
     except KeyError:
         raise AlignerError(
             f"неизвестный бэкенд «{name}»; доступны: {', '.join(sorted(BACKENDS))}"
         ) from None
+
+    code = str(language or DEFAULT_LANGUAGE).strip().lower()
+    if code not in LANGUAGES:
+        raise AlignerError(
+            f"язык «{language}» не поддержан; доступны: {', '.join(sorted(LANGUAGES))}"
+        )
+    if code not in backend.languages:
+        raise AlignerError(
+            f"бэкенд «{name}» не считает по-«{code}»: для этого языка доступны "
+            f"{', '.join(LANGUAGES[code])}"
+        )
+    return backend(device=device, language=code)
 
 
 def available() -> List[str]:
@@ -293,6 +340,8 @@ def available() -> List[str]:
     return ready
 
 
-def score(wav_path: str, text: str, backend: str = "espeak") -> List[Segment]:
+def score(
+    wav_path: str, text: str, backend: str = "espeak", language: str = DEFAULT_LANGUAGE
+) -> List[Segment]:
     """Удобный вход: сразу Segment-ы."""
-    return build(backend).segments(wav_path, text)
+    return build(backend, language=language).segments(wav_path, text)

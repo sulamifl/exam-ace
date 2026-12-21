@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import socket
 import urllib.error
 import urllib.parse
@@ -27,6 +28,25 @@ MAX_BODY = 25 * 1024 * 1024
 DEFAULT_TIMEOUT_MS = 45_000
 DEFAULT_BACKEND = "espeak"
 BACKENDS = ("espeak", "mms")
+
+#: Языки, которые понимает прокси. Для ``zh`` бэкенд только ``mms``: английская
+#: фонемная модель китайских слогов не слышала, и её «accuracy» была бы
+#: выдумкой. Эталон для ``zh`` — пиньинь: иероглифы токенизаторы не читают.
+LANGUAGES = ("en", "zh")
+LANGUAGE_BACKENDS = {"en": ("espeak", "mms"), "zh": ("mms",)}
+DEFAULT_LANGUAGE = "en"
+_LANG_ALIASES = {
+    "en": "en",
+    "en-us": "en",
+    "en-gb": "en",
+    "english": "en",
+    "zh": "zh",
+    "zh-cn": "zh",
+    "zh-hans": "zh",
+    "cmn": "zh",
+    "chinese": "zh",
+}
+_HANZI = re.compile(r"[\u4e00-\u9fff]")
 
 
 def _service_url() -> str:
@@ -43,6 +63,24 @@ def _timeout() -> float:
 def _backend(value: Optional[str]) -> str:
     wanted = str(value or os.getenv("PRONUNCIATION_BACKEND", DEFAULT_BACKEND)).strip().lower()
     return wanted if wanted in BACKENDS else DEFAULT_BACKEND
+
+
+def _language(value: Optional[str]) -> str:
+    """Код языка из запроса. Пустая строка — «такого языка нет», а не «en»."""
+    if value is None or not str(value).strip():
+        return DEFAULT_LANGUAGE
+    return _LANG_ALIASES.get(str(value).strip().lower(), "")
+
+
+def _backend_for(language: str, value: Optional[str]) -> str:
+    """Бэкенд, которому можно доверить этот язык.
+
+    Просили ``espeak`` для ``zh`` — не отказываем в проверке, а берём ``mms``:
+    английская фонемная модель по-китайски не считала бы вообще ничего.
+    """
+    wanted = _backend(value)
+    allowed = LANGUAGE_BACKENDS.get(language, BACKENDS)
+    return wanted if wanted in allowed else allowed[0]
 
 
 def _fail(code: str, message: str, status: int) -> JSONResponse:
@@ -95,6 +133,7 @@ def create_router() -> APIRouter:
                 "ready": False,
                 "backend": _backend(None),
                 "backends": list(BACKENDS),
+                "languages": list(LANGUAGES),
                 "hint": "задайте PRONUNCIATION_URL (python -m pronunciation.service)",
             }
         health = _call("/health", timeout=10.0)
@@ -104,6 +143,7 @@ def create_router() -> APIRouter:
             "ready": bool(health.get("ok")),
             "backend": _backend(None),
             "backends": list(BACKENDS),
+            "languages": list(LANGUAGES),
             "upstream": health,
         }
 
@@ -112,11 +152,27 @@ def create_router() -> APIRouter:
         request: Request,
         text: str = Query(default="", max_length=2000),
         backend: Optional[str] = Query(default=None, max_length=20),
+        lang: Optional[str] = Query(default=None, max_length=20),
     ) -> Any:
         """Аудио — тело запроса (`application/octet-stream` или webm/ogg/wav)."""
         wanted_text = (text or "").strip()
         if not wanted_text:
             return _fail("no_text", "нужен текст, который произносили (query `text`)", 400)
+        language = _language(lang)
+        if not language:
+            return _fail(
+                "language_unsupported",
+                f"язык «{lang}» не поддержан; доступны: {', '.join(LANGUAGES)}",
+                400,
+            )
+        if language == "zh" and _HANZI.search(wanted_text):
+            # Дублируем проверку сервиса: 400 «пришлите пиньинь» понятнее, чем
+            # 502 «ошибка выравнивания», которую вернул бы пустой эталон.
+            return _fail(
+                "need_pinyin",
+                "для 中文 пришлите пиньинь (ni3 hao3): иероглифы эти бэкенды не читают",
+                400,
+            )
         if not _service_url():
             return _fail(
                 "not_configured",
@@ -128,7 +184,13 @@ def create_router() -> APIRouter:
             return _fail("no_audio", "тело запроса пустое: нужен звук", 400)
         if len(raw) > MAX_BODY:
             return _fail("too_large", "аудио больше 25 МБ", 413)
-        query = urllib.parse.urlencode({"text": wanted_text, "backend": _backend(backend)})
+        query = urllib.parse.urlencode(
+            {
+                "text": wanted_text,
+                "backend": _backend_for(language, backend),
+                "lang": language,
+            }
+        )
         payload = _call(f"/score?{query}", data=raw)
         status_code = 200 if payload.get("ok") else (
             504 if payload.get("code") == "upstream_timeout" else
@@ -139,4 +201,4 @@ def create_router() -> APIRouter:
     return router
 
 
-__all__ = ["BACKENDS", "MAX_BODY", "create_router"]
+__all__ = ["BACKENDS", "LANGUAGES", "MAX_BODY", "create_router"]

@@ -8,7 +8,10 @@
 * IELTS: среднее четырёх критериев, округлённое до полубалла
   (`exampacks.round_ielts_band`);
 * TOEFL: средняя оценка рубрики (0–5 письмо, 0–4 устная) переводится в секцию
-  0–30 по официальной связке (`exampacks.toefl_rubric_to_section_score`).
+  0–30 по официальной связке (`exampacks.toefl_rubric_to_section_score`);
+* HSKK: критерии уже в стобалльной шкале (0–100), итог — их среднее, округлённое
+  до целого; официальная граница 合格 — 60 баллов (`HSKK_PASS`). Больше HSKK о
+  своей шкале ничего не публикует, поэтому ничего и не досочиняем.
 
 Оценки «прилипают» к шагу шкалы: 6.3 превращается в 6.5, а не остаётся
 недостижимым числом. Критерий вне 0..max не принимается — это ошибка входа,
@@ -19,6 +22,46 @@ from __future__ import annotations
 from typing import Any, Dict, List, Mapping, Optional
 
 from . import exampacks
+
+#: Граница 合格 у HSKK: 满分 100 分, 60 分合格.
+HSKK_PASS = 60.0
+
+
+def _hskk_definition(label: str, level: str) -> Dict[str, Any]:
+    """Рубрика HSKK: четыре критерия на всех трёх уровнях.
+
+    Устная часть HSKK оценивается целым баллом из ста, и 语音语调 — тот
+    критерий, который считается не человеком, а кодом (GOP по пиньиню).
+    """
+    return {
+        "label": label,
+        "scale": "hskk",
+        "max": 100.0,
+        "step": 1.0,
+        "criteria": [
+            {
+                "id": "pronunciation",
+                "label": "语音语调",
+                "hint": "Слоги и тоны: zh/ch/sh, j/q/x, ü, третий тон. Балл даёт GOP.",
+            },
+            {
+                "id": "fluency",
+                "label": "流利度",
+                "hint": "Темп, паузы, доведённая до конца фраза.",
+            },
+            {
+                "id": "grammar",
+                "label": "词汇语法",
+                "hint": f"Слова и конструкции уровня {level}.",
+            },
+            {
+                "id": "content",
+                "label": "内容完整",
+                "hint": "Услышал и повторил / дочитал / ответил по делу.",
+            },
+        ],
+    }
+
 
 #: Рубрики по экзаменам и секциям. `step` — шаг шкалы, `max` — верхняя оценка.
 RUBRICS: Dict[str, Dict[str, Any]] = {
@@ -100,6 +143,11 @@ RUBRICS: Dict[str, Dict[str, Any]] = {
             {"id": "topic", "label": "Topic development", "hint": "Полнота ответа."},
         ],
     },
+    # HSKK — устная часть китайского для иностранцев. Та же машинерия, что у
+    # IELTS/TOEFL Speaking, но шкала своя: 100 баллов и 合格 с 60.
+    "hskk:beginner": _hskk_definition("HSKK 初级 (Beginner)", "HSK 1–2"),
+    "hskk:intermediate": _hskk_definition("HSKK 中级 (Intermediate)", "HSK 3–4"),
+    "hskk:advanced": _hskk_definition("HSKK 高级 (Advanced)", "HSK 5–6"),
 }
 
 
@@ -133,6 +181,44 @@ def snap_to_scale(value: Any, *, max_value: float, step: float) -> float:
     return round(round(number / step) * step, 2)
 
 
+def _scale_result(spec: Mapping[str, Any], mean: float) -> Dict[str, Any]:
+    """Итог по шкале экзамена.
+
+    Неизвестная шкала — ошибка, а не «посчитаем как TOEFL»: молчаливый пересчёт
+    по чужому правилу и есть та самая невоспроизводимость, против которой эта
+    рубрика и сделана.
+    """
+    scale = spec.get("scale")
+    if scale == "band":
+        overall = exampacks.round_ielts_band(mean)
+        return {
+            "overall": overall,
+            "section_score": None,
+            "passed": None,
+            "display": f"Band {overall}",
+        }
+    if scale == "toefl":
+        section_score = exampacks.toefl_rubric_to_section_score(mean, int(spec["max"]))
+        return {
+            "overall": mean,
+            "section_score": section_score,
+            "passed": None,
+            "display": f"{section_score} / 30",
+        }
+    if scale == "hskk":
+        # Шкала целая (满分 100 分), поэтому и итог — целый балл: 56.25 не
+        # должно выглядеть как «56.2 из 100», которого в бланке не бывает.
+        step = float(spec.get("step") or 1.0)
+        overall = round(round(mean / step) * step, 2)
+        return {
+            "overall": overall,
+            "section_score": None,
+            "passed": overall >= HSKK_PASS,
+            "display": f"{overall:g} / 100",
+        }
+    raise RubricError(f"шкала «{scale}» неизвестна: итог считать нечем")
+
+
 def calibrate(exam: str, section: str, criteria: Mapping[str, Any]) -> Dict[str, Any]:
     """Посчитать итог по оценкам критериев. Итог считает код, не модель.
 
@@ -161,14 +247,7 @@ def calibrate(exam: str, section: str, criteria: Mapping[str, Any]) -> Dict[str,
         raise RubricError("ни одной оценки критерия: итог не из чего считать")
 
     mean = round(sum(item["score"] for item in scores) / len(scores), 4)
-    if spec["scale"] == "band":
-        overall = exampacks.round_ielts_band(mean)
-        section_score = None
-        label = f"Band {overall}"
-    else:
-        section_score = exampacks.toefl_rubric_to_section_score(mean, int(spec["max"]))
-        overall = mean
-        label = f"{section_score} / 30"
+    scaled = _scale_result(spec, mean)
 
     return {
         "exam": exam,
@@ -177,9 +256,10 @@ def calibrate(exam: str, section: str, criteria: Mapping[str, Any]) -> Dict[str,
         "scale": spec["scale"],
         "criteria": scores,
         "mean": mean,
-        "overall": overall,
-        "section_score": section_score,
-        "display": label,
+        "overall": scaled["overall"],
+        "section_score": scaled["section_score"],
+        "passed": scaled["passed"],
+        "display": scaled["display"],
         "missing": missing,
         "ignored": ignored,
     }
@@ -219,6 +299,7 @@ def list_rubrics() -> List[Dict[str, Any]]:
 
 
 __all__ = [
+    "HSKK_PASS",
     "RUBRICS",
     "RubricError",
     "calibrate",

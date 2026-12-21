@@ -49,6 +49,7 @@ from . import (
     classroom_router,
     exampacks,
     exams_router,
+    hskk_router,
     grill_router,
     mailer,
     openmaic,
@@ -753,6 +754,10 @@ def track_registry(lang: str = "ru") -> dict:
 # Произношение по GOP: вход в отдельный sidecar (`pronunciation/service.py`).
 # Без PRONUNCIATION_URL эндпоинт честно отвечает `not_configured`, а не нулём.
 app.include_router(pronunciation_router.create_router())
+
+# Устная часть HSKK: та же машинерия, но по-китайски — эталон пиньинь, бэкенд
+# `mms`, критерий 语音语调 считает код, остальные три — человек или модель.
+app.include_router(hskk_router.create_router())
 
 # Прогресс: XP, история попыток, достижения и PDF-отчёт. Итоги пересчитываются
 # из попыток, поэтому сводку нельзя «испортить» правкой одного поля.

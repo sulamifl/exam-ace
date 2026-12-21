@@ -14,6 +14,12 @@
     curl -s localhost:8099/health
     curl -s --data-binary @answer.wav \\
       "localhost:8099/score?text=The%20thick%20thistle&backend=espeak"
+    curl -s --data-binary @answer.wav \\
+      "localhost:8099/score?text=ni3%20hao3&backend=mms&lang=zh"
+
+``lang=zh`` — китайский: эталон приходит пиньинем (иероглифы эти бэкенды не
+читают), бэкенд только ``mms`` (английская фонемная модель китайских слогов не
+слышала), тоны не проверяются, и в ответе об этом сказано в ``note``.
 
 Тело запроса — сырые байты аудио (wav/webm/ogg/mp3, что дал MediaRecorder).
 Либо JSON ``{"text": "...", "audio_base64": "..."}`` — браузеру так проще.
@@ -85,19 +91,45 @@ def to_wav16k(raw: bytes, suffix: str = ".webm") -> bytes:
             return handle.read()
 
 
-def handle_score(raw: bytes, text: str, backend: str) -> dict:
+def has_hanzi(text: str) -> bool:
+    """Есть ли в эталоне иероглифы: такие токенизаторы их просто пропустят."""
+    return any("\u4e00" <= char <= "\u9fff" for char in str(text or ""))
+
+
+#: Что честно сказать про китайский: слоги считаются, тоны — нет.
+ZH_NOTE = "считаются слоги пиньиня; тон и интонацию этот бэкенд не проверяет"
+
+
+def handle_score(raw: bytes, text: str, backend: str, language: str = "en") -> dict:
     if not text.strip():
         return {"ok": False, "error": "нужен эталонный текст: ?text=...", "code": "no_text"}
+
+    from aligners import AlignerError, LANGUAGES, build
+
+    code = str(language or "en").strip().lower()
+    if code not in LANGUAGES:
+        return {
+            "ok": False,
+            "error": f"язык «{language}» не поддержан; доступны: "
+            f"{', '.join(sorted(LANGUAGES))}",
+            "code": "language_unsupported",
+        }
+    if code == "zh" and has_hanzi(text):
+        # Иначе токенизатор молча выкинет иероглифы, эталон станет пустым, и
+        # ученик получил бы «ошибку выравнивания» вместо «пришлите пиньинь».
+        return {
+            "ok": False,
+            "error": "для 中文 пришлите пиньинь (ni3 hao3): иероглифы эти бэкенды не читают",
+            "code": "need_pinyin",
+        }
 
     try:
         wav = to_wav16k(raw)
     except RuntimeError as exc:
         return {"ok": False, "error": str(exc), "code": "audio"}
 
-    from aligners import AlignerError, build
-
     try:
-        segments = build(backend).segments_bytes(wav, text)
+        segments = build(backend, language=code).segments_bytes(wav, text)
     except AlignerError as exc:
         return {"ok": False, "error": str(exc), "code": "backend"}
     except Exception as exc:  # модель упала на конкретной записи
@@ -105,7 +137,11 @@ def handle_score(raw: bytes, text: str, backend: str) -> dict:
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}", "code": "align"}
 
     report = score_segments(segments)
-    report.update({"ok": True, "backend": backend, "text": text.strip()})
+    report.update(
+        {"ok": True, "backend": backend, "language": code, "text": text.strip()}
+    )
+    if code == "zh":
+        report["note"] = ZH_NOTE
     return report
 
 
@@ -169,6 +205,7 @@ class Handler(BaseHTTPRequestHandler):
         query = urllib.parse.parse_qs(parsed.query)
         text = (query.get("text") or [""])[0]
         backend = (query.get("backend") or ["espeak"])[0]
+        language = (query.get("lang") or query.get("language") or ["en"])[0]
 
         if "application/json" in (self.headers.get("Content-Type") or ""):
             try:
@@ -178,13 +215,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             text = payload.get("text") or text
             backend = payload.get("backend") or backend
+            language = payload.get("lang") or payload.get("language") or language
             try:
                 raw = base64.b64decode(payload.get("audio_base64") or "")
             except Exception as exc:
                 self._send({"ok": False, "error": f"битый base64: {exc}"}, 400)
                 return
 
-        result = handle_score(raw, text, backend)
+        result = handle_score(raw, text, backend, language)
         self._send(result, 200 if result.get("ok") else 422)
 
     def log_message(self, fmt: str, *args) -> None:  # тише в тестах

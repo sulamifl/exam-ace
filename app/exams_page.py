@@ -97,6 +97,8 @@ PAGE_HTML = """<!DOCTYPE html>
     <strong>🗣️ Произношение (GOP)</strong>
     <p class="lead" style="margin:6px 0 0">Скажите фразу — сервис сравнит звуки с эталоном
       и покажет самые слабые места. Нужен микрофон и разрешение браузера.</p>
+    <p class="hint">HSKK 口语 — та же проверка по-китайски, эталоном служит пиньинь:
+      <a href="/api/hskk/speaking/page" style="color:#f0a13c">открыть экран HSKK →</a></p>
     <label for="target" style="font-size:13px;color:#9aa3b2">Фраза</label>
     <input id="target" type="text" value="The teacher asked us to describe the picture in detail.">
     <div class="row" style="margin-top:10px">
@@ -176,6 +178,7 @@ PAGE_HTML = """<!DOCTYPE html>
     if (scale === "band") { return "Band " + value; }
     if (scale === "toefl") { return value + " / 30"; }
     if (scale === "sat") { return value + " / 800"; }
+    if (scale === "hskk") { return value + " / 100"; }
     return String(value);
   }
   function option(text, value, selected) {

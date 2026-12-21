@@ -1,0 +1,104 @@
+{
+  "exam": "HSKK",
+  "levels": ["beginner", "intermediate", "advanced"],
+  "source": "HSKK 初级/中级/高级 (汉考国际): 听后重复、朗读、回答问题 — 满分 100 分, 60 分合格",
+  "note": "Пиньинь приложен нами, а не экзаменом: GOP считает слоги по нему, иероглифы эти бэкенды не читают. Тоны в эталоне есть, но акустически не проверяются — сервис говорит об этом в поле note.",
+  "prompts": [
+    {
+      "id": "hskk1-01",
+      "level": "beginner",
+      "task": "repeat",
+      "task_label": "听后重复",
+      "hanzi": "他明天去北京。",
+      "pinyin": "ta1 ming2tian1 qu4 Bei3jing1.",
+      "translation": "Завтра он едет в Пекин.",
+      "focus": ["qù против chū", "третий тон в Běi"]
+    },
+    {
+      "id": "hskk1-02",
+      "level": "beginner",
+      "task": "read",
+      "task_label": "朗读",
+      "hanzi": "你好，我叫大卫。",
+      "pinyin": "ni3 hao3, wo3 jiao4 Da4wei4.",
+      "translation": "Здравствуйте, меня зовут Давид.",
+      "focus": ["третий тон перед третьим → второй", "jiào с падением"]
+    },
+    {
+      "id": "hskk1-03",
+      "level": "beginner",
+      "task": "read",
+      "task_label": "朗读",
+      "hanzi": "我要一杯茶。",
+      "pinyin": "wo3 yao4 yi4 bei1 cha2.",
+      "translation": "Я хочу чашку чая.",
+      "focus": ["chá против zhā и shā", "一 меняет тон перед первым"]
+    },
+    {
+      "id": "hskk2-01",
+      "level": "intermediate",
+      "task": "repeat",
+      "task_label": "听后重复",
+      "hanzi": "我觉得学习汉语很有意思。",
+      "pinyin": "wo3 jue2de5 xue2xi2 Han4yu3 hen3 you3 yi4si5.",
+      "translation": "Мне кажется, учить китайский очень интересно.",
+      "focus": ["xué против shué", "ü в yǔ", "лёгкая безударная часть de / si"]
+    },
+    {
+      "id": "hskk2-02",
+      "level": "intermediate",
+      "task": "read",
+      "task_label": "朗读",
+      "hanzi": "明天我要去图书馆复习功课。",
+      "pinyin": "ming2tian1 wo3 yao4 qu4 tu2shu1guan3 fu4xi2 gong1ke4.",
+      "translation": "Завтра я пойду в библиотеку повторять материалы.",
+      "focus": ["shū и zhàn", "guǎn: третий тон", "kè с придыханием"]
+    },
+    {
+      "id": "hskk2-03",
+      "level": "intermediate",
+      "task": "answer",
+      "task_label": "回答问题",
+      "question_hanzi": "你最喜欢什么运动？",
+      "question_pinyin": "ni3 zui4 xi3huan5 shen2me5 yun4dong4?",
+      "question_translation": "Какой спорт тебе нравится больше всего?",
+      "hanzi": "我最喜欢打篮球。",
+      "pinyin": "wo3 zui4 xi3huan5 da3 lan2qiu2.",
+      "translation": "Больше всего я люблю играть в баскетбол.",
+      "focus": ["xǐhuān: третий + первый", "dǎ lánqiú слитно"]
+    },
+    {
+      "id": "hskk3-01",
+      "level": "advanced",
+      "task": "read",
+      "task_label": "朗读",
+      "hanzi": "虽然工作很忙，但是他每天坚持锻炼身体。",
+      "pinyin": "sui1ran2 gong1zuo4 hen3 mang2, dan4shi4 ta1 mei3tian1 jian1chi2 duan4lian4 shen1ti3.",
+      "translation": "Хотя он очень занят работой, он каждый день занимается спортом.",
+      "focus": ["zuò против zòu", "chí с придыханием", "duàn: d против t"]
+    },
+    {
+      "id": "hskk3-02",
+      "level": "advanced",
+      "task": "read",
+      "task_label": "朗读",
+      "hanzi": "随着科技的发展，人们的生活方式发生了很大的变化。",
+      "pinyin": "sui2zhe5 ke1ji4 de5 fa1zhan3, ren2men5 de5 sheng1huo2 fang1shi4 fa1sheng1 le5 hen3 da4 de5 bian4hua4.",
+      "translation": "С развитием технологий образ жизни людей сильно изменился.",
+      "focus": ["zhǎn: zh против z", "shì в fāngshì", "biànhuà: два падения подряд"]
+    },
+    {
+      "id": "hskk3-03",
+      "level": "advanced",
+      "task": "answer",
+      "task_label": "回答问题",
+      "question_hanzi": "你觉得人工智能会改变教育吗？",
+      "question_pinyin": "ni3 jue2de5 ren2gong1zhi4neng2 hui4 gai3bian4 jiao4yu4 ma5?",
+      "question_translation": "Как ты думаешь, изменит ли искусственный интеллект образование?",
+      "hanzi": "我认为人工智能会帮助老师，但是不能代替老师。",
+      "pinyin": "wo3 ren4wei2 ren2gong1zhi4neng2 hui4 bang1zhu4 lao3shi1, dan4shi4 bu4neng2 dai4ti4 lao3shi1.",
+      "translation": "Я думаю, искусственный интеллект поможет учителям, но не сможет их заменить.",
+      "focus": ["zhìnéng: zh + néng", "lǎo shī: третий + первый", "dàitì против tìdài"]
+    }
+  ]
+}
