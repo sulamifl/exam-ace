@@ -1,0 +1,37 @@
+# Sidecar произношения и HSKK — отдельный образ.
+#
+# Почему отдельный, а не тот же `Dockerfile`: torch + torchaudio + transformers
+# + веса whisper — это гигабайты и минуты холодного старта. Основному
+# приложению они не нужны; без адреса сайдкара экраны произношения и HSKK
+# честно пишут «проверка выключена», а `/api/health` отдаёт `pronunciation: off`.
+# Здесь живёт только `pronunciation/`: один POST — один разбор.
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    # Веса моделей (MMS_FA, whisper) качаются на первый запрос. Держим их в
+    # каталоге образа, чтобы перезапуск не тянул их заново.
+    HF_HOME=/app/.cache/huggingface
+
+WORKDIR /app
+
+# ffmpeg — привести любой контейнер (webm/ogg/m4a) к моно 16 кГц wav, которого
+# ждут модели; espeak-ng — фонемный бэкенд для английского.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg espeak-ng \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements-gop.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-gop.txt
+
+# Только сервис и его арифметика: хосту каталог не нужен.
+COPY pronunciation/ ./pronunciation/
+
+# Render сам задаёт PORT для web и private-сервисов; локально — 8099, как у
+# `python3 service.py --port 8099`.
+ENV PORT=8099
+EXPOSE 8099
+
+CMD ["sh", "-c", "exec python pronunciation/service.py --port ${PORT}"]

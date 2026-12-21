@@ -31,7 +31,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -206,6 +206,43 @@ def note_for(criteria: Dict[str, Any], *, task: Optional[str] = None) -> str:
     return "; ".join(parts) if parts else PARTIAL_NOTE
 
 
+#: Ключ попытки в журнале прогресса: тот же журнал, что у CSCA и IELTS.
+PROGRESS_EXAM = "hskk"
+
+
+def attempt_of(
+    prompt: Dict[str, Any],
+    criteria: Dict[str, Any],
+    rubric: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Попытка для журнала прогресса — по фактам, а не «сколько-то XP».
+
+    `correct`/`total` — не вопросы, а критерии: у HSKK их четыре, и «взятым»
+    считается критерий, дотянувший до 合格 (60). Итог (`overall`) кладётся в
+    `score` со шкалой `hskk`, поэтому лучший балл по секции виден в сводке и в
+    PDF, а не теряется вместе с записью в отчёте.
+    """
+    passed = 0
+    for name in CRITERIA_LABELS:
+        value = criteria.get(name)
+        if value is None:
+            continue
+        try:
+            if float(value) >= rubrics.HSKK_PASS:
+                passed += 1
+        except (TypeError, ValueError):
+            continue
+    return {
+        "exam": PROGRESS_EXAM,
+        "section": str(prompt.get("task") or "speaking"),
+        "correct": passed,
+        "total": len(CRITERIA_LABELS),
+        "score": rubric.get("overall"),
+        "scale": str(rubric.get("scale") or PROGRESS_EXAM),
+        "set_id": str(prompt.get("id") or ""),
+    }
+
+
 def default_ask() -> Optional[Ask]:
     """Транспорт к DeepSeek из фабрики — тот же, что у разбора ошибки.
 
@@ -313,9 +350,36 @@ def _service_failure(payload: Dict[str, Any]) -> JSONResponse:
     return JSONResponse(status_code=_upstream_status(payload), content=payload)
 
 
-def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> APIRouter:
-    """Собрать роутер. Файл заданий и транспорт модели подменяются тестами."""
+def create_router(
+    path: Optional[Path] = None,
+    ask: Optional[Ask] = None,
+    record: Optional[Callable[..., Any]] = None,
+    owner_of: Optional[Callable[..., str]] = None,
+) -> APIRouter:
+    """Собрать роутер. Файл заданий, транспорт модели и журнал подменяются тестами.
+
+    ``record`` — `ProgressStore.record`, ``owner_of`` — зависимость, знающая
+    владельца журнала (та же, что у `/api/progress`). Тогда попытка HSKK ведёт
+    себя как любая другая: XP, история, лучший балл по секции и PDF. Без них
+    роутер не пишет ничего — движок остаётся проверяемым без диска.
+    """
     router = APIRouter(prefix="/api/hskk/speaking", tags=["hskk"])
+    who_of = Depends(owner_of) if owner_of else None
+
+    def _remember(
+        prompt: Dict[str, Any],
+        criteria: Dict[str, Any],
+        rubric: Dict[str, Any],
+        who: Optional[str],
+    ) -> Dict[str, Any]:
+        """Записать попытку в журнал. Сбой журнала не отменяет уже посчитанный балл."""
+        if record is None:
+            return {}
+        try:
+            return dict(record(subject=who or "anon", **attempt_of(prompt, criteria, rubric)))
+        except Exception as error:  # noqa: BLE001 - журнал не должен ронять оценку
+            log.warning("hskk progress not recorded: %s", error)
+            return {}
 
     async def _audio_body(request: Request) -> Any:
         """Тело запроса как аудио: слишком большое или пустое — готовый отказ."""
@@ -373,6 +437,7 @@ def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> API
         request: Request,
         prompt: str = Query(default="", max_length=40),
         backend: Optional[str] = Query(default=None, max_length=20),
+        who: Optional[str] = who_of,
     ) -> Any:
         """Аудио — тело запроса. Эталон — пиньинь задания, язык всегда `zh`."""
         found = find_prompt(prompt, path=path)
@@ -409,6 +474,7 @@ def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> API
         return {
             "ok": True,
             "prompt": found,
+            "progress": _remember(found, criteria, rubric, who),
             "language": "zh",
             "backend": payload.get("backend") or ZH_BACKEND,
             "criteria": criteria,
@@ -462,7 +528,7 @@ def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> API
         }
 
     @router.post("/review")
-    def review(payload: ReviewIn) -> Any:
+    def review(payload: ReviewIn, who: Optional[str] = who_of) -> Any:
         """Модель ставит 词汇语法 (и 内容完整) по расшифровке, итог считает код.
 
         Критерии, посчитанные кодом, приходят в теле и не перетираются: код
@@ -496,6 +562,7 @@ def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> API
         return {
             "ok": True,
             "prompt": found,
+            "progress": _remember(found, criteria, rubric, who),
             "transcript": payload.transcript,
             "criteria": criteria,
             "rubric": rubric,
@@ -512,7 +579,9 @@ def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> API
 __all__ = [
     "ASR_TIMEOUT_S",
     "CRITERIA_LABELS",
+    "PROGRESS_EXAM",
     "asr_timeout",
+    "attempt_of",
     "LEVELS",
     "LEVEL_LABELS",
     "REVIEW_CRITERIA",

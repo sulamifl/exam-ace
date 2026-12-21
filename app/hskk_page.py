@@ -54,8 +54,8 @@ PAGE_HTML = """<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <h1>HSKK 口语 · устная часть по-китайски</h1>
-  <p class="lead">Задания HSKK: 听后重复, 朗读, 回答问题. Скажите фразу — код посчитает
+  <h1 id="h1">HSKK 口语 · устная часть по-китайски</h1>
+  <p class="lead" id="lead">Задания HSKK: 听后重复, 朗读, 回答问题. Скажите фразу — код посчитает
     слоги (GOP), тоны по контуру F0, темп с паузами и озвученность, а из этого сам
     выведет 语音语调, 流利度 и 内容完整. 词汇语法 ставит модель по расшифровке.
     Итог всё равно считает код.</p>
@@ -72,7 +72,7 @@ PAGE_HTML = """<!DOCTYPE html>
       <span class="tag" id="level-label"></span>
     </div>
     <div id="question" style="display:none">
-      <p class="hint">Вопрос</p>
+      <p class="hint" id="question-hint">Вопрос</p>
       <p class="hanzi" id="question-hanzi" style="font-size:20px"></p>
       <p class="pinyin" id="question-pinyin"></p>
       <p class="hint" id="question-translation"></p>
@@ -86,7 +86,7 @@ PAGE_HTML = """<!DOCTYPE html>
       <button id="record" type="button">● Записать</button>
       <button id="stop" type="button" disabled>■ Стоп</button>
     </div>
-    <p class="hint">Читает браузер, это не запись носителя. Сверка идёт по пиньиню:
+    <p class="hint" id="hint-read">Читает браузер, это не запись носителя. Сверка идёт по пиньиню:
       иероглифы сервис не читает. Тон меряется по высоте голоса (F0) на слоге —
       это не оценка интонации всей фразы, и порог здесь грубее экзаменационного.</p>
     <div class="status" id="gop-status"></div>
@@ -94,8 +94,8 @@ PAGE_HTML = """<!DOCTYPE html>
   </section>
 
   <section class="card" id="speech-card" style="display:none">
-    <strong>Расшифровка и 词汇语法</strong>
-    <p class="lead">В 回答问题 готового ответа нет: слова берутся из расшифровки
+    <strong id="speech-title">Расшифровка и 词汇语法</strong>
+    <p class="lead" id="speech-lead">В 回答问题 готового ответа нет: слова берутся из расшифровки
       записи (whisper), и 词汇语法 ставит модель. Критерии, которые посчитал код,
       модель не перетирает.</p>
     <div class="row">
@@ -110,8 +110,8 @@ PAGE_HTML = """<!DOCTYPE html>
   </section>
 
   <section class="card">
-    <strong>Балл HSKK</strong>
-    <p class="lead">语音语调, 流利度 и 内容完整 приходят из кода: GOP по слогам,
+    <strong id="rubric-title">Балл HSKK</strong>
+    <p class="lead" id="rubric-lead">语音语调, 流利度 и 内容完整 приходят из кода: GOP по слогам,
       F0 по тонам, темп с паузами и озвученность. 词汇语法 ставит модель или вы —
       как преподаватель на экзамене. Итог считает код: среднее по критериям,
       60 分 合格.</p>
@@ -130,6 +130,52 @@ PAGE_HTML = """<!DOCTYPE html>
   var el = function (id) { return document.getElementById(id); };
   function say(id, text) { el(id).textContent = text || ""; }
 
+  // Язык страницы — из `?lang=en` (оболочка ставит его по своему переключателю).
+  // Русский остаётся текстом разметки: без параметра страница ровно та же.
+  var EN = String(
+    new URLSearchParams(location.search).get("lang") ||
+    document.documentElement.lang || "ru"
+  ).toLowerCase().indexOf("en") === 0;
+  function t(ru, en) { return EN ? en : ru; }
+
+  function localize() {
+    if (!EN) { return; }
+    document.documentElement.lang = "en";
+    var map = {
+      "h1": "HSKK 口语 · Chinese speaking test",
+      "lead": "HSKK tasks: 听后重复, 朗读, 回答问题. Say the phrase — the code scores " +
+        "syllables (GOP), tones by the F0 shape, pace with pauses and how much was " +
+        "actually voiced, and derives 语音语调, 流利度 and 内容完整 from them. " +
+        "词汇语法 is graded by a model from the transcript. The final score is still " +
+        "computed by code.",
+      "question-hint": "Question",
+      "speak": "🔊 Listen",
+      "record": "● Record",
+      "stop": "■ Stop",
+      "hint-read": "The browser reads it — this is not a native recording. Comparison " +
+        "goes against pinyin: the service does not read hanzi. Tone is measured by the " +
+        "pitch shape (F0) of a syllable — that is not a grade of the whole intonation, " +
+        "and the threshold here is coarser than the exam's.",
+      "speech-title": "Transcript and 词汇语法",
+      "speech-lead": "回答问题 has no fixed answer: the words come from the recording " +
+        "(whisper) and 词汇语法 is graded by a model. Criteria measured by code are " +
+        "never overwritten by the model.",
+      "transcribe": "Transcribe speech",
+      "review": "Grade 词汇语法",
+      "rubric-title": "HSKK score",
+      "rubric-lead": "语音语调, 流利度 and 内容完整 come from code: GOP per syllable, " +
+        "F0 for tones, pace with pauses and how much was voiced. 词汇语法 is set by a " +
+        "model or by you — like an examiner. The final score is computed by code: the " +
+        "mean of the criteria, 60 分 passes.",
+      "rubric-calc": "Compute the score"
+    };
+    Object.keys(map).forEach(function (id) {
+      var node = el(id);
+      if (node) { node.textContent = map[id]; }
+    });
+    el("transcript").placeholder = "What you said — hanzi can be corrected by hand";
+  }
+
   function getJSON(path, body) {
     var init = { credentials: "same-origin" };
     if (body === undefined) { init.method = "GET"; }
@@ -146,19 +192,21 @@ PAGE_HTML = """<!DOCTYPE html>
     var code = data.code || "";
     if (code === "not_configured" || code === "backend" || code === "upstream_unreachable" ||
         code === "upstream_timeout") {
-      return "Проверка произношения сейчас выключена. Остальные разделы HSKK работают.";
+      return t("Проверка произношения сейчас выключена. Остальные разделы HSKK работают.",
+        "Pronunciation scoring is switched off right now. The rest of HSKK works.");
     }
     if (code === "no_accuracy") {
-      return "В записи не нашлось ни одного слога — попробуйте записать ещё раз.";
+      return t("В записи не нашлось ни одного слога — попробуйте записать ещё раз.",
+        "No syllable was found in the recording — try recording again.");
     }
-    return data.error || code || "сервис не ответил оценкой";
+    return data.error || code || t("сервис не ответил оценкой", "the service gave no score");
   }
 
   // -- задания -------------------------------------------------------------
   var list = { level: "", task: "", levels: [], tasks: [] };
 
   function loadPrompts() {
-    say("list-status", "Загружаю задания…");
+    say("list-status", t("Загружаю задания…", "Loading the tasks…"));
     var url = "/api/hskk/speaking?level=" + encodeURIComponent(list.level) +
       "&task=" + encodeURIComponent(list.task);
     getJSON(url).then(function (result) {
@@ -168,7 +216,7 @@ PAGE_HTML = """<!DOCTYPE html>
       list.tasks = result.data.tasks || [];
       renderFilters();
       renderPrompts();
-      say("list-status", "Заданий: " + state.prompts.length);
+      say("list-status", t("Заданий: ", "Tasks: ") + state.prompts.length);
     }).catch(function (error) { say("list-status", error.message); });
   }
 
@@ -178,7 +226,7 @@ PAGE_HTML = """<!DOCTYPE html>
     box.dataset.ready = "1";
     var level = document.createElement("select");
     var all = document.createElement("option");
-    all.value = ""; all.textContent = "все уровни";
+    all.value = ""; all.textContent = t("все уровни", "all levels");
     level.appendChild(all);
     list.levels.forEach(function (item) {
       var option = document.createElement("option");
@@ -190,7 +238,7 @@ PAGE_HTML = """<!DOCTYPE html>
     });
     var task = document.createElement("select");
     var anyTask = document.createElement("option");
-    anyTask.value = ""; anyTask.textContent = "все типы";
+    anyTask.value = ""; anyTask.textContent = t("все типы", "all task types");
     task.appendChild(anyTask);
     list.tasks.forEach(function (code) {
       var option = document.createElement("option");
@@ -230,7 +278,7 @@ PAGE_HTML = """<!DOCTYPE html>
     el("pinyin").textContent = prompt.pinyin || "";
     el("translation").textContent = prompt.translation || "";
     el("focus").textContent = (prompt.focus || []).length
-      ? "Смотрите на: " + prompt.focus.join(" · ") : "";
+      ? t("Смотрите на: ", "Watch: ") + prompt.focus.join(" · ") : "";
     var question = el("question");
     if (prompt.question_hanzi) {
       question.style.display = "";
@@ -240,7 +288,8 @@ PAGE_HTML = """<!DOCTYPE html>
     } else {
       question.style.display = "none";
     }
-    say("gop-status", "Нажмите «Записать» и произнесите фразу.");
+    say("gop-status", t("Нажмите «Записать» и произнесите фразу.",
+      "Press Record and say the phrase."));
     el("gop-result").textContent = "";
     say("rubric-status", "");
     say("speech-status", "");
@@ -281,9 +330,11 @@ PAGE_HTML = """<!DOCTYPE html>
       if (state.criteria[item.id] != null) {
         input.value = String(state.criteria[item.id]);
         input.readOnly = true;
-        input.title = "Этот критерий посчитал код по вашей записи.";
+        input.title = t("Этот критерий посчитал код по вашей записи.",
+          "This criterion was computed by code from your recording.");
       } else if (item.id === "pronunciation") {
-        input.title = "Этот критерий считает GOP, а не человек.";
+        input.title = t("Этот критерий считает GOP, а не человек.",
+          "This criterion is computed by GOP, not by a human.");
       }
       row.appendChild(name); row.appendChild(input);
       box.appendChild(row);
@@ -291,7 +342,10 @@ PAGE_HTML = """<!DOCTYPE html>
   }
 
   el("rubric-calc").addEventListener("click", function () {
-    if (!state.prompt || !state.spec) { say("rubric-status", "Сначала выберите задание."); return; }
+    if (!state.prompt || !state.spec) {
+      say("rubric-status", t("Сначала выберите задание.", "Pick a task first."));
+      return;
+    }
     var criteria = {};
     (state.spec.criteria || []).forEach(function (item) {
       var input = el("crit-" + item.id);
@@ -300,7 +354,7 @@ PAGE_HTML = """<!DOCTYPE html>
       if (raw === "") { return; }
       criteria[item.id] = Number(raw);
     });
-    say("rubric-status", "Считаю…");
+    say("rubric-status", t("Считаю…", "Scoring…"));
     getJSON("/api/exams/hskk/" + encodeURIComponent(state.prompt.level) + "/rubric",
       { criteria: criteria, text: "" }).then(function (result) {
       var data = result.data || {};
@@ -309,8 +363,9 @@ PAGE_HTML = """<!DOCTYPE html>
       var verdict = data.passed === null || data.passed === undefined ? "" :
         (data.passed ? " · 合格" : " · 不合格");
       var missing = (data.missing || []).length
-        ? " · без критериев: " + data.missing.join(", ") : "";
-      say("rubric-status", "Итог посчитал код: среднее по критериям." + verdict + missing);
+        ? t(" · без критериев: ", " · missing criteria: ") + data.missing.join(", ") : "";
+      say("rubric-status", t("Итог посчитал код: среднее по критериям.",
+        "The final score is computed by code: the mean of the criteria.") + verdict + missing);
     }).catch(function (error) { say("rubric-status", error.message); });
   });
 
@@ -318,7 +373,7 @@ PAGE_HTML = """<!DOCTYPE html>
   el("speak").addEventListener("click", function () {
     if (!state.prompt) { return; }
     if (!("speechSynthesis" in window)) {
-      say("gop-status", "Браузер не умеет озвучивать текст.");
+      say("gop-status", t("Браузер не умеет озвучивать текст.", "This browser cannot speak text."));
       return;
     }
     var utterance = new SpeechSynthesisUtterance(
@@ -327,16 +382,18 @@ PAGE_HTML = """<!DOCTYPE html>
     utterance.rate = 0.9;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-    say("gop-status", "Читаю как умеет браузер — не эталонная запись носителя.");
+    say("gop-status", t("Читаю как умеет браузер — не эталонная запись носителя.",
+      "Read by the browser — not a native recording."));
   });
 
   var recorder = null;
   var chunks = [];
 
   el("record").addEventListener("click", function () {
-    if (!state.prompt) { say("gop-status", "Сначала выберите задание."); return; }
+    if (!state.prompt) { say("gop-status", t("Сначала выберите задание.", "Pick a task first.")); return; }
     if (!navigator.mediaDevices || !window.MediaRecorder) {
-      say("gop-status", "Браузер не даёт записывать звук (нужен https или localhost).");
+      say("gop-status", t("Браузер не даёт записывать звук (нужен https или localhost).",
+        "This browser will not record audio (https or localhost is required)."));
       return;
     }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
@@ -352,8 +409,11 @@ PAGE_HTML = """<!DOCTYPE html>
       recorder.start();
       el("record").disabled = true;
       el("stop").disabled = false;
-      say("gop-status", "Записываю… произнесите фразу и нажмите «Стоп».");
-    }).catch(function (error) { say("gop-status", "Микрофон недоступен: " + error.message); });
+      say("gop-status", t("Записываю… произнесите фразу и нажмите «Стоп».",
+        "Recording… say the phrase and press Stop."));
+    }).catch(function (error) {
+      say("gop-status", t("Микрофон недоступен: ", "Microphone unavailable: ") + error.message);
+    });
   });
 
   el("stop").addEventListener("click", function () {
@@ -364,7 +424,7 @@ PAGE_HTML = """<!DOCTYPE html>
 
   function sendAudio(blob) {
     state.audio = blob;
-    say("gop-status", "Считаю…");
+    say("gop-status", t("Считаю…", "Scoring…"));
     fetch("/api/hskk/speaking/score?prompt=" + encodeURIComponent(state.prompt.id), {
       method: "POST",
       credentials: "same-origin",
@@ -382,7 +442,12 @@ PAGE_HTML = """<!DOCTYPE html>
       }
       state.accuracy = data.gop && data.gop.accuracy != null ? data.gop.accuracy : null;
       state.criteria = data.criteria || {};
-      say("gop-status", scoreLine(data));
+      var line = scoreLine(data);
+      if (data.progress && data.progress.id) {
+        line += t(" · попытка записана в прогресс (+", " · attempt saved to progress (+") +
+          (data.progress.xp || 0) + " XP)";
+      }
+      say("gop-status", line);
       renderWords(data.gop || {});
       renderCriteria();
       if (data.note) { say("rubric-status", data.note); }
@@ -405,8 +470,8 @@ PAGE_HTML = """<!DOCTYPE html>
     (gop.weakest || []).slice(0, 5).forEach(function (phoneme) {
       var line = document.createElement("div");
       line.className = "hint";
-      line.textContent = "слабый слог: " + phoneme.phoneme + " (" + phoneme.word + ") — " +
-        Math.round(phoneme.score || 0);
+      line.textContent = t("слабый слог: ", "weak syllable: ") + phoneme.phoneme +
+        " (" + phoneme.word + ") — " + Math.round(phoneme.score || 0);
       box.appendChild(line);
     });
   }
@@ -415,21 +480,30 @@ PAGE_HTML = """<!DOCTYPE html>
     var gop = data.gop || {};
     var tones = data.tones || {};
     var fluency = data.fluency || {};
-    var parts = ["слогов: " + ((gop.words || []).length)];
-    parts.push(gop.accuracy != null ? "слоги " + gop.accuracy : "слоги не оценены");
-    parts.push(tones.score != null ? "тоны " + tones.score + " (" + tones.matched +
-      "/" + tones.graded + ")" : "тоны не оценены");
-    parts.push(fluency.score != null ? "темп " + fluency.score + " · " +
-      fluency.units + " слог/с, паузы " + Number(fluency.longestPause || 0).toFixed(1) + " с"
-      : "темп не оценён");
+    var parts = [t("слогов: ", "syllables: ") + ((gop.words || []).length)];
+    parts.push(gop.accuracy != null
+      ? t("слоги ", "syllables ") + gop.accuracy
+      : t("слоги не оценены", "syllables not scored"));
+    parts.push(tones.score != null
+      ? t("тоны ", "tones ") + tones.score + " (" + tones.matched +
+        "/" + tones.graded + ")"
+      : t("тоны не оценены", "tones not scored"));
+    parts.push(fluency.score != null
+      ? t("темп ", "pace ") + fluency.score + " · " + fluency.units +
+        t(" слог/с, паузы ", " syl/s, pauses ") +
+        Number(fluency.longestPause || 0).toFixed(1) + t(" с", " s")
+      : t("темп не оценён", "pace not scored"));
     return parts.join(" · ");
   }
 
   // -- расшифровка и 词汇语法 -----------------------------------------------
   el("transcribe").addEventListener("click", function () {
     if (!state.prompt) { return; }
-    if (!state.audio) { say("speech-status", "Сначала запишите ответ."); return; }
-    say("speech-status", "Расшифровываю…");
+    if (!state.audio) {
+      say("speech-status", t("Сначала запишите ответ.", "Record the answer first."));
+      return;
+    }
+    say("speech-status", t("Расшифровываю…", "Transcribing…"));
     fetch("/api/hskk/speaking/transcribe?prompt=" + encodeURIComponent(state.prompt.id), {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/octet-stream" }, body: state.audio
@@ -441,18 +515,24 @@ PAGE_HTML = """<!DOCTYPE html>
       if (!result.ok || data.ok === false) {
         var code = data.code || "";
         if (code === "not_configured" || code === "asr") {
-          say("speech-status", "Расшифровка сейчас выключена: на сервере нет whisper. " +
-            "Скажите ответ в поле сами — 词汇语法 всё равно посчитаем.");
+          say("speech-status", t(
+            "Расшифровка сейчас выключена: на сервере нет whisper. " +
+            "Скажите ответ в поле сами — 词汇语法 всё равно посчитаем.",
+            "Transcription is switched off: the server has no whisper. " +
+            "Type your answer into the field — 词汇语法 can still be graded."));
         } else if (code === "silence") {
-          say("speech-status", "В записи не нашлось слов — перезапишите ответ.");
+          say("speech-status", t("В записи не нашлось слов — перезапишите ответ.",
+            "No words were found in the recording — record the answer again."));
         } else {
-          say("speech-status", data.error || code || "не удалось расшифровать");
+          say("speech-status", data.error || code ||
+            t("не удалось расшифровать", "transcription failed"));
         }
         return;
       }
       el("transcript").value = data.text || "";
-      say("speech-status", "Расшифровка (" + (data.model || "whisper") +
-        "). Поправьте иероглифы и нажмите «Оценить 词汇语法».");
+      say("speech-status", t("Расшифровка (", "Transcript (") + (data.model || "whisper") +
+        t("). Поправьте иероглифы и нажмите «Оценить 词汇语法».",
+          "). Fix the hanzi and press Grade 词汇语法."));
     }).catch(function (error) { say("speech-status", error.message); });
   });
 
@@ -460,30 +540,40 @@ PAGE_HTML = """<!DOCTYPE html>
     if (!state.prompt) { return; }
     var text = String(el("transcript").value || "").trim();
     if (text === "") {
-      say("speech-status", "Сначала расшифруйте запись или впишите ответ руками.");
+      say("speech-status", t("Сначала расшифруйте запись или впишите ответ руками.",
+        "Transcribe the recording first, or type the answer by hand."));
       return;
     }
-    say("speech-status", "Спрашиваю модель…");
+    say("speech-status", t("Спрашиваю модель…", "Asking the model…"));
     getJSON("/api/hskk/speaking/review", {
       prompt: state.prompt.id, transcript: text, criteria: state.criteria
     }).then(function (result) {
       var data = result.data || {};
       if (!result.ok || data.ok === false) {
-        say("speech-status", data.error || data.detail || "модель не ответила");
+        say("speech-status", data.error || data.detail ||
+          t("модель не ответила", "the model did not answer"));
         return;
       }
       state.criteria = data.criteria || state.criteria;
       renderCriteria();
       el("rubric-score").textContent = (data.rubric && data.rubric.display) || "";
       var note = data.source === "model"
-        ? "词汇语法 поставила модель, балл посчитал код."
-        : "Модель не ответила (" + (data.error || "нет ключа") +
-          ") — остальные критерии посчитаны.";
-      say("speech-status", note + (data.why ? " " + data.why : ""));
+        ? t("词汇语法 поставила модель, балл посчитал код.",
+          "词汇语法 was graded by the model, the score was computed by code.")
+        : t("Модель не ответила (", "The model did not answer (") +
+          (data.error || t("нет ключа", "no API key")) +
+          t(") — остальные критерии посчитаны.",
+            ") — the other criteria were computed.");
+      var saved = data.progress && data.progress.id
+        ? t(" Итог записан в прогресс (+", " The score was saved to progress (+") +
+          (data.progress.xp || 0) + " XP)."
+        : "";
+      say("speech-status", note + (data.why ? " " + data.why : "") + saved);
       say("rubric-status", data.note || "");
     }).catch(function (error) { say("speech-status", error.message); });
   });
 
+  localize();
   loadPrompts();
 })();
 </script>

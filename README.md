@@ -220,8 +220,10 @@ CSCA Prep помогает школьнику не гадать, что учит
 ├── pdf/                 собранные PDF-варианты
 ├── tests/               автоматические тесты
 ├── Dockerfile
+├── Dockerfile.gop       образ sidecar произношения и HSKK (torch + whisper)
 ├── render.yaml
 ├── requirements.txt
+├── requirements-gop.txt
 └── requirements-issut.txt
 ```
 
@@ -410,6 +412,29 @@ docker run -d -p 8000:8000 -v csca-prep-data:/app/data csca-prep
 ```
 
 Точка входа использует `uvicorn app.server:app`, переменную `PORT` и `--proxy-headers`.
+
+### Sidecar произношения и HSKK
+
+Оценка записи живёт в отдельном образе `Dockerfile.gop`: torch + torchaudio +
+transformers + веса whisper — это гигабайты, и основному приложению они не нужны.
+Без его адреса `/api/pronunciation` и `/api/hskk/speaking/score` честно отвечают
+`503 not_configured`, а `/api/health` показывает `pronunciation: off` — то есть
+экраны работают, но критериев записи нет.
+
+В `render.yaml` сайдкар объявлен приватным сервисом (`type: pserv`,
+`csca-prep-gop`), а основной сервис получает его адрес через
+`PRONUNCIATION_URL` (`fromService: hostport`, без схемы — её подставляет
+`_service_url()`). Наружу он не выставлен: авторизации у него нет.
+
+```bash
+docker build -f Dockerfile.gop -t csca-prep-gop .
+docker run -d -p 8099:8099 csca-prep-gop                 # ffmpeg + espeak-ng внутри
+PRONUNCIATION_URL=http://127.0.0.1:8099 uvicorn app.server:app
+```
+
+Для английского нужен ещё `espeak-ng`, для расшифровки — `WHISPER_MODEL`
+(по умолчанию `openai/whisper-small`): веса качаются на первый запрос, поэтому
+у расшифровки свой таймаут (`PRONUNCIATION_ASR_TIMEOUT_S`, 180 с).
 
 ## Документация
 

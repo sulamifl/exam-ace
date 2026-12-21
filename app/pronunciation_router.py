@@ -50,7 +50,14 @@ _HANZI = re.compile(r"[\u4e00-\u9fff]")
 
 
 def _service_url() -> str:
-    return str(os.getenv("PRONUNCIATION_URL", "")).strip().rstrip("/")
+    """Адрес сайдкара. Схему не требуем: Render's `fromService: hostport` даёт
+    `host:10000` без неё, а urllib без схемы не работает. Внутри приватной сети
+    сайдкар — обычный HTTP, поэтому «нет схемы» = `http://`.
+    """
+    base = str(os.getenv("PRONUNCIATION_URL", "")).strip().rstrip("/")
+    if base and "://" not in base:
+        base = "http://" + base
+    return base
 
 
 def configured() -> bool:

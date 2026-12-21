@@ -21,7 +21,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app import hskk_page, hskk_router, pronunciation_router, rubrics
+from app import hskk_page, hskk_router, progress, pronunciation_router, rubrics
 
 _ROOT = Path(__file__).resolve().parents[1]
 _PRON = _ROOT / "pronunciation"
@@ -391,6 +391,27 @@ def test_app_shell_links_to_the_hskk_screen():
     assert "HSKK 口语" in shell
 
 
+def test_host_port_without_scheme_is_still_a_url(monkeypatch):
+    """Приватный сервис Render даёт `host:port` без схемы — urllib её требует."""
+    monkeypatch.setenv("PRONUNCIATION_URL", "csca-prep-gop:8099")
+    assert pronunciation_router._service_url() == "http://csca-prep-gop:8099"
+    monkeypatch.setenv("PRONUNCIATION_URL", "https://gop.example.com/")
+    assert pronunciation_router._service_url() == "https://gop.example.com"
+
+
+def test_page_is_bilingual_and_the_shell_asks_for_english():
+    """Страница HSKK знает `?lang=en`, а оболочка ставит его по своему языку."""
+    page = hskk_page.PAGE_HTML
+    assert 'get("lang")' in page
+    # Русский остаётся текстом разметки, английский — вторая половина пар `t(ru, en)`.
+    assert "Проверка произношения сейчас выключена. Остальные разделы HSKK работают." in page
+    assert "Pronunciation scoring is switched off right now. The rest of HSKK works." in page
+    shell = (Path(__file__).resolve().parents[1] / "app" / "web" / "index.html").read_text(
+        encoding="utf-8"
+    )
+    assert shell.count("/api/hskk/speaking/page${isRu ? '' : '?lang=en'}") >= 2
+
+
 def test_configured_reports_whether_a_sidecar_exists(monkeypatch):
     monkeypatch.delenv("PRONUNCIATION_URL", raising=False)
     assert pronunciation_router.configured() is False
@@ -597,6 +618,103 @@ def test_model_may_fill_content_when_the_code_could_not():
             json={"prompt": "hskk3-03", "transcript": "人工智能会改变很多工作"},
         ).json()
     assert body["criteria"] == {"grammar": 70, "content": 60}
+
+
+# -- журнал прогресса --------------------------------------------------------
+
+
+def _score_client(record):
+    app = FastAPI()
+    app.include_router(hskk_router.create_router(record=record))
+    return TestClient(app)
+
+
+def test_attempt_counts_criteria_that_reached_the_pass_line():
+    prompt = {"id": "hskk2-03", "task": "answer"}
+    rubric = {"overall": 67, "scale": "hskk"}
+    attempt = hskk_router.attempt_of(
+        prompt,
+        {"pronunciation": 80, "fluency": 60, "grammar": 59},
+        rubric,
+    )
+    # `correct`/`total` — критерии, а не вопросы: 合格 с 60, значит взятых двое.
+    assert attempt == {
+        "exam": "hskk",
+        "section": "answer",
+        "correct": 2,
+        "total": 4,
+        "score": 67,
+        "scale": "hskk",
+        "set_id": "hskk2-03",
+    }
+
+
+def test_score_puts_the_attempt_into_the_journal(monkeypatch):
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(
+        pronunciation_router,
+        "_call",
+        lambda path, **kwargs: {"ok": True, "backend": "mms", "accuracy": 82},
+    )
+    seen = {}
+
+    def record(**kwargs):
+        seen.update(kwargs)
+        return {"id": "att-1", "xp": 35}
+
+    with _score_client(record) as test_client:
+        response = test_client.post(
+            "/api/hskk/speaking/score?prompt=hskk1-02", content=b"audio"
+        )
+    assert response.status_code == 200
+    assert response.json()["progress"]["id"] == "att-1"
+    # Экзамен `hskk`, секция — тип задания, балл — итог рубрики, а не сырой GOP.
+    assert seen["exam"] == "hskk"
+    assert seen["section"] == "read"
+    assert seen["set_id"] == "hskk1-02"
+    assert seen["score"] == 82
+    assert seen["scale"] == "hskk"
+    assert seen["subject"] == "anon"
+
+
+def test_journal_failure_does_not_cancel_the_score(monkeypatch):
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(
+        pronunciation_router, "_call", lambda path, **kwargs: {"ok": True, "accuracy": 70}
+    )
+
+    def record(**kwargs):
+        raise OSError("диск недоступен")
+
+    with _score_client(record) as test_client:
+        response = test_client.post(
+            "/api/hskk/speaking/score?prompt=hskk1-01", content=b"audio"
+        )
+    body = response.json()
+    # Сломанный журнал не отменяет уже посчитанный балл.
+    assert response.status_code == 200
+    assert body["progress"] == {}
+    assert body["rubric"]["overall"] == 70
+
+
+def test_attempt_lands_in_the_same_journal_as_the_rest(tmp_path, monkeypatch):
+    """Сводка `/api/progress` видит HSKK: XP, лучший балл по секции, история."""
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    monkeypatch.setattr(
+        pronunciation_router, "_call", lambda path, **kwargs: {"ok": True, "accuracy": 78}
+    )
+    store = progress.ProgressStore(tmp_path / "progress.json")
+    app = FastAPI()
+    app.include_router(hskk_router.create_router(record=store.record))
+    with TestClient(app) as test_client:
+        response = test_client.post(
+            "/api/hskk/speaking/score?prompt=hskk1-01", content=b"audio"
+        )
+    assert response.status_code == 200
+    summary = store.summary("anon")
+    assert summary["attempts"] == 1
+    assert summary["best_by_section"]["hskk:repeat"]["score"] == 78
+    assert summary["xp"] > 0
 
 
 def test_model_failure_is_reported_not_hidden():

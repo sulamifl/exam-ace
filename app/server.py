@@ -54,6 +54,7 @@ from . import (
     mailer,
     openmaic,
     outbox,
+    progress as prog,
     progress_router,
     pronunciation_router,
     reminders_runner,
@@ -758,13 +759,13 @@ def track_registry(lang: str = "ru") -> dict:
 # Без PRONUNCIATION_URL эндпоинт честно отвечает `not_configured`, а не нулём.
 app.include_router(pronunciation_router.create_router())
 
-# Устная часть HSKK: та же машинерия, но по-китайски — эталон пиньинь, бэкенд
-# `mms`. Три критерия из четырёх считает код (语音语调, 流利度, 内容完整),
-# 词汇语法 ставит модель по расшифровке; без ключа она просто не подключается.
-app.include_router(hskk_router.create_router(ask=hskk_router.default_ask()))
-
 # Прогресс: XP, история попыток, достижения и PDF-отчёт. Итоги пересчитываются
 # из попыток, поэтому сводку нельзя «испортить» правкой одного поля.
+# Журнал один на приложение: им пользуются и `/api/progress`, и запись попыток
+# HSKK — иначе устная часть жила бы вне истории, XP и PDF-отчёта.
+progress_store = prog.ProgressStore()
+
+
 def progress_owner(session: Session = Depends(get_session)) -> str:
     """Ключ журнала прогресса: почта аккаунта, у гостя — id его сессии.
 
@@ -775,7 +776,22 @@ def progress_owner(session: Session = Depends(get_session)) -> str:
     return _email(session) or f"session:{session.id}"
 
 
-app.include_router(progress_router.create_router(owner_of=progress_owner))
+app.include_router(
+    progress_router.create_router(store=progress_store, owner_of=progress_owner)
+)
+
+# Устная часть HSKK: та же машинерия, но по-китайски — эталон пиньинь, бэкенд
+# `mms`. Три критерия из четырёх считает код (语音语调, 流利度, 内容完整),
+# 词汇语法 ставит модель по расшифровке; без ключа она просто не подключается.
+# Владелец журнала тот же, что у `/api/progress`: попытка HSKK — обычная
+# попытка (экзамен `hskk`, секция — тип задания), с XP, историей и лучшим баллом.
+app.include_router(
+    hskk_router.create_router(
+        ask=hskk_router.default_ask(),
+        record=progress_store.record,
+        owner_of=progress_owner,
+    )
+)
 
 
 @app.get("/api/state")

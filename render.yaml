@@ -127,8 +127,47 @@ services:
       # SMTP_TLS defaults to true (STARTTLS). Port 465 uses implicit TLS
       # (SMTP_SSL) automatically, so you normally leave this untouched; set it to
       # "false" only for a plain, trusted local relay.
+
+      # --- Произношение и HSKK: отдельный сайдкар ------------------------------
+      # Без адреса сайдкара `/api/pronunciation` и `/api/hskk/speaking/score`
+      # отвечают 503 `not_configured`, а `/api/health` пишет `pronunciation: off`
+      # — то есть на проде все критерии записи были бы выключены. Адрес берётся
+      # из приватного сервиса ниже (`csca-prep-gop`): Render отдаёт его как
+      # `host:port` без схемы, `_service_url()` подставляет `http://`.
+      # Наружу сайдкар не выставлен намеренно: у него нет авторизации, а torch
+      # и веса whisper — дорогой способ сжечь CPU чужому запросу.
+      - key: PRONUNCIATION_URL
+        fromService:
+          type: pserv
+          name: csca-prep-gop
+          property: hostport
     disk:
       name: csca-prep-data
       # Must match the app's data directory: ROOT / "data" inside the image.
       mountPath: /app/data
       sizeGB: 1
+
+  # Sidecar произношения и HSKK. Отдельный образ (`Dockerfile.gop`): torch +
+  # torchaudio + transformers + веса whisper в основной образ не влезают и там не
+  # нужны. Тип `pserv` — приватный сервис: он виден только изнутри аккаунта, по
+  # `PRONUNCIATION_URL` выше, и не имеет публичного адреса.
+  # `standard` (2 ГБ) хватает на mms + whisper-small; если контейнер стабильно
+  # падает по памяти — поднять до `pro` или задать WHISPER_MODEL=openai/whisper-base.
+  - type: pserv
+    name: csca-prep-gop
+    runtime: docker
+    dockerfilePath: ./Dockerfile.gop
+    plan: standard
+    region: singapore
+    autoDeploy: true
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Расшифровка записи для 词汇语法 (app/hskk_router.py → /transcribe).
+      # Модель качается на первый запрос; без неё расшифровка честно отвечает
+      # `not_configured`, а оценка по GOP продолжает работать.
+      - key: WHISPER_MODEL
+        value: openai/whisper-small
+      # Веса моделей в каталоге образа: перезапуск не тянет их заново.
+      - key: HF_HOME
+        value: /app/.cache/huggingface

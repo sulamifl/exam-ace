@@ -92,6 +92,28 @@ def test_the_image_ships_the_reminder_runner(tmp_path):
     assert (tmp_path / "tools" / "send_reminders.py").is_file()
 
 
+SIDECAR_DOCKERFILE = ROOT / "Dockerfile.gop"
+RENDER = ROOT / "render.yaml"
+
+
+def test_the_sidecar_image_carries_the_pronunciation_package():
+    """Сайдкар собирается своим образом: torch и веса в основной не влезают."""
+    text = SIDECAR_DOCKERFILE.read_text(encoding="utf-8")
+    assert "COPY pronunciation/" in text
+    assert "requirements-gop.txt" in text
+    # ffmpeg превращает webm/ogg в 16 кГц wav, espeak-ng даёт фонемы.
+    assert "ffmpeg" in text and "espeak-ng" in text
+
+
+def test_the_blueprint_declares_the_sidecar_and_its_address():
+    """Без адреса сайдкара на проде все критерии записи были бы выключены."""
+    text = RENDER.read_text(encoding="utf-8")
+    assert "dockerfilePath: ./Dockerfile.gop" in text
+    assert "type: pserv" in text          # приватный сервис, наружу не выставлен
+    assert "- key: PRONUNCIATION_URL" in text
+    assert "fromService" in text          # адрес берётся у сервиса, а не руками
+
+
 def test_the_counselor_imports_without_the_repository(tmp_path):
     build_image_tree(tmp_path)
     result = run_in_image(

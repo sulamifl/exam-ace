@@ -1,0 +1,16 @@
+# Зависимости sidecar-сервиса произношения и HSKK (pronunciation/service.py).
+#
+# В основной образ (requirements.txt) они не входят намеренно: torch +
+# torchaudio + transformers + веса моделей — это гигабайты и минуты холодного
+# старта, а платит за них только тот, кто записывает голос. Без сайдкара
+# приложение честно отвечает 503 `not_configured`, а не нулём.
+#
+# Сборка torch — CPU: на Render нет GPU, а CUDA-колесо весит в разы больше.
+# `--extra-index-url` нужен именно для CPU-колёс, PyPI их не отличает.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.2
+torchaudio>=2.2
+transformers>=4.40
+numpy>=1.26
+# phonemizer + системный espeak-ng: фонемы для английского бэкенда `espeak`.
+phonemizer>=3.3
