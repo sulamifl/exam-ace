@@ -60,6 +60,27 @@ def _service_url() -> str:
     return base
 
 
+def _token() -> str:
+    """Общий секрет с сайдкаром, если он выставлен в интернет.
+
+    Публичный адрес — это Hugging Face Space, где токен обязателен. Внутри
+    приватной сети Render и на localhost его нет: проверять некого, а лишний
+    ключ в конфиге — ещё одна причина «почему 401».
+    """
+    return str(os.getenv("PRONUNCIATION_TOKEN", "")).strip()
+
+
+def _headers(*, body: bool) -> Dict[str, str]:
+    """Заголовки вызова: тип тела для аудио и токен, если он задан."""
+    headers: Dict[str, str] = {}
+    if body:
+        headers["Content-Type"] = "application/octet-stream"
+    token = _token()
+    if token:
+        headers["X-Gop-Token"] = token
+    return headers
+
+
 def configured() -> bool:
     """Настроен ли сайдкар вообще. Не «отвечает», а «есть адрес» — честно."""
     return bool(_service_url())
@@ -106,7 +127,7 @@ def _call(path: str, *, data: Optional[bytes] = None, timeout: Optional[float] =
         base + path,
         data=data,
         method="POST" if data is not None else "GET",
-        headers={"Content-Type": "application/octet-stream"} if data is not None else {},
+        headers=_headers(body=data is not None),
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout or _timeout()) as response:

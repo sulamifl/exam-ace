@@ -60,6 +60,7 @@
 from __future__ import annotations
 
 import base64
+import hmac
 import json
 import logging
 import os
@@ -80,6 +81,17 @@ from gop import score_segments  # noqa: E402
 log = logging.getLogger("pronunciation")
 
 MAX_BODY = 25 * 1024 * 1024  # 25 МБ: минута webm/opus — это сотни килобайт
+
+
+def auth_token() -> str:
+    """Общий секрет с приложением.
+
+    Нужен там, где сервис выставлен в интернет: Hugging Face Space публичен, а
+    torch и веса whisper — дорогой способ сжечь чужой CPU. Пустое значение —
+    проверки нет: рядом с приложением (localhost, приватная сеть Render) токен
+    ничего не защищает, а лишний ключ в конфиге — ещё одна причина «не работает».
+    """
+    return str(os.getenv("PRONUNCIATION_TOKEN", "")).strip()
 
 
 def ffmpeg_path() -> str:
@@ -235,17 +247,47 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _authorized(self) -> bool:
+        """Совпал ли токен из `X-Gop-Token` (или `?token=`)."""
+        wanted = auth_token()
+        if not wanted:
+            return True
+        given = (self.headers.get("X-Gop-Token") or "").strip()
+        if not given:
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            given = (query.get("token") or [""])[0].strip()
+        return hmac.compare_digest(given, wanted)
+
+    def _unauthorized(self) -> None:
+        self._send(
+            {
+                "ok": False,
+                "code": "unauthorized",
+                "error": "нужен заголовок X-Gop-Token: сервис открыт в интернете, "
+                "а модель произношения дорогая",
+            },
+            401,
+        )
+
     def do_OPTIONS(self) -> None:  # noqa: N802 - имя задано базовым классом
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Gop-Token")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urllib.parse.urlparse(self.path)
+        if parsed.path in ("/", "/livez"):
+            # «Жив ли контейнер» — без токена и без подробностей: этот адрес дёргает
+            # балансировщик хостинга, ему незачем знать про бэкенды и веса.
+            self._send({"ok": True, "service": "gop"})
+            return
         if parsed.path != "/health":
             self._send({"ok": False, "error": "нет такого пути"}, 404)
+            return
+        if not self._authorized():
+            self._unauthorized()
             return
 
         from aligners import available
@@ -269,6 +311,10 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path not in ("/score", "/transcribe"):
             self._send({"ok": False, "error": "нет такого пути"}, 404)
+            return
+        if not self._authorized():
+            # До чтения тела: незачем принимать 25 МБ от того, у кого нет токена.
+            self._unauthorized()
             return
 
         length = int(self.headers.get("Content-Length") or 0)
@@ -348,7 +394,7 @@ def main() -> int:
             port = int(argv[index + 1])
 
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-    log.info("GOP-сервис слушает :%s", port)
+    log.info("GOP-сервис слушает :%s (токен: %s)", port, "включён" if auth_token() else "не нужен")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -357,6 +357,7 @@ python3 tools/send_reminders.py --show-opt-out  # кто попросил не �
 | `FEDERATION_HUB_URL`, `FEDERATION_OUTBOX_DIR` | Адрес хаба EduOS и каталог outbox для обратной записи попыток |
 | `ISSUT_LLM_API_KEY`, `ISSUT_LLM_BASE_URL`, `ISSUT_LLM_MODEL`, `ISSUT_LLM_TIMEOUT` | Опциональный внешний провайдер для советника, тьютора и контент-фабрики; без ключа работают правила |
 | `PRONUNCIATION_URL`, `PRONUNCIATION_TIMEOUT_MS`, `PRONUNCIATION_BACKEND` | Адрес и параметры sidecar-сервиса произношения |
+| `PRONUNCIATION_TOKEN` | Общий секрет с сайдкаром, если он выставлен в интернет (HF Spaces): уходит заголовком `X-Gop-Token`, пусто — проверки нет (локальный запуск, приватная сеть) |
 | `WHISPER_MODEL`, `PRONUNCIATION_ASR_TIMEOUT_S` | Модель расшифровки в sidecar (по умолчанию `openai/whisper-small`) и отдельный таймаут на неё; расшифровка тянет веса и идёт дольше оценки |
 | `OPENMAIC_CLASSROOMS_DIR` | Каталог хранения интерактивных уроков и комнат |
 
@@ -425,7 +426,11 @@ transformers + веса whisper — это гигабайты, и основно
 В `render.yaml` сайдкар объявлен приватным сервисом (`type: pserv`,
 `csca-prep-gop`), а основной сервис получает его адрес через
 `PRONUNCIATION_URL` (`fromService: hostport`, без схемы — её подставляет
-`_service_url()`). Наружу он не выставлен: авторизации у него нет.
+`_service_url()`). Наружу он не выставлен, поэтому там авторизация не нужна.
+Если же сайдкар открыт в интернет (см. HF Spaces ниже), включается общий секрет
+`PRONUNCIATION_TOKEN`: приложение шлёт его заголовком `X-Gop-Token`, сервис
+сравнивает за постоянное время и без токена отвечает `401 unauthorized` ещё до
+чтения тела. Открытым остаётся только `GET /` — «жив ли контейнер».
 
 ```bash
 docker build -f Dockerfile.gop -t csca-prep-gop .
@@ -436,6 +441,24 @@ PRONUNCIATION_URL=http://127.0.0.1:8099 uvicorn app.server:app
 Для английского нужен ещё `espeak-ng`, для расшифровки — `WHISPER_MODEL`
 (по умолчанию `openai/whisper-small`): веса качаются на первый запрос, поэтому
 у расшифровки свой таймаут (`PRONUNCIATION_ASR_TIMEOUT_S`, 180 с).
+
+#### Бесплатный HF Space вместо платного Render
+
+Приватный сервис на Render — это план Standard (2 ГБ памяти нужны torch), то есть
+карта и ~$25/мес. Тот же `Dockerfile.gop` бесплатно едет на Hugging Face Spaces
+(CPU 2 vCPU / 16 ГБ, карта не нужна), поэтому сайдкар можно поднять там. Пошаговая
+инструкция и карточка Space — в [`deploy/huggingface/README.md`](deploy/huggingface/README.md).
+
+- Space собирается из того же `Dockerfile.gop`; порт объявлен карточкой
+  (`app_port: 8099`) — код сервиса и порт менять не нужно.
+- В Space (`Settings → Variables and secrets`) задайте `PRONUNCIATION_TOKEN`
+  (Secret), `WHISPER_MODEL=openai/whisper-small` и `HF_HOME=/tmp/huggingface`
+  (в Space процесс идёт от uid 1000, `/app` ему не принадлежит).
+- В приложении: `PRONUNCIATION_URL=https://<пользователь>-csca-prep-gop.hf.space`,
+  тот же `PRONUNCIATION_TOKEN` и увеличенный `PRONUNCIATION_TIMEOUT_MS=300000`.
+- Space засыпает после 48 часов простоя: первый запрос — холодный старт в
+  несколько минут, поэтому таймаут придётся поднять, а неудачный первый вызов
+  честно вернёт `upstream_timeout` (повтор проходит).
 
 ## Документация
 
