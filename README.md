@@ -472,7 +472,10 @@ SDK**: `packages.txt` ставит `ffmpeg` и `espeak-ng`, `requirements.txt` �
   «No @spaces.GPU function detected during startup», поэтому в
   [`deploy/huggingface/app.py`](deploy/huggingface/app.py) стоит **пустышка**
   `zero_gpu_keepalive` — она не вызывается ни разу, квота тратится только на
-  настоящие вызовы, а GOP и whisper считает CPU.
+  настоящие вызовы, а GOP и whisper считает CPU. Тот же рантайм подменяет
+  `torch.cuda.is_available` на `True`, а настоящая инициализация CUDA в нём
+  валит процесс («Low-level CUDA init (`torch._C._cuda_init`) reached»), поэтому
+  whisper в [`pronunciation/asr.py`](pronunciation/asr.py) прибит к CPU явно.
 - В приложении: `PRONUNCIATION_URL=https://<пользователь>-csca-prep-gop.hf.space`,
   тот же `PRONUNCIATION_TOKEN` и увеличенный `PRONUNCIATION_TIMEOUT_MS=300000`.
 - Бесплатный Space публичен; закрывает его токен — без `X-Gop-Token` `/health`

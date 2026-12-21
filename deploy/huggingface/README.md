@@ -85,6 +85,13 @@ GPU-вызовы, а сервис считает на CPU. Платный апг
 не нужен. Если ZeroGPU-квоту хочется обойти совсем — нужен либо Static Space
 (он бесплатен всем, но это только JS/CSS), либо PRO.
 
+Ещё одна ловушка того же рантайма: ZeroGPU подменяет `torch.cuda.is_available`
+на `lambda: True`, а настоящая инициализация CUDA в этом режиме убивает процесс
+— «Low-level CUDA init (`torch._C._cuda_init`) reached. This means ZeroGPU's
+PyTorch CUDA emulation mode did not intercept a CUDA operation in your code».
+`transformers.pipeline` спрашивает про CUDA и уводил whisper на GPU, поэтому
+`pronunciation/asr.py` задаёт устройство явно (`device="cpu"`).
+
 ## Как залить файлы в Space
 
 Space уже создан (SDK Gradio, например `gafuradm/csca-prep-gop`). Из корня
