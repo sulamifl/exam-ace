@@ -131,8 +131,10 @@ def test_the_free_space_card_reuses_the_sidecar_image():
     assert card.startswith("---"), "карточка Space начинается с YAML-заголовка"
     assert "sdk: docker" in card
     assert f"app_port: {port.group(1)}" in card
-    # В Space едут только образ и пакет сервиса.
+    # В Space едут только образ и пакет сервиса; образ обязан называться
+    # `Dockerfile` — Spaces ищет ровно это имя и без него сборка падает.
     assert "Dockerfile.gop" in card and "pronunciation/" in card
+    assert "/tmp/gop-space/Dockerfile" in card
     # Без них публичный Space не запустится: токен и каталог весов (uid 1000).
     assert "PRONUNCIATION_TOKEN" in card and "HF_HOME" in card
 

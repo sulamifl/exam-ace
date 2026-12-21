@@ -449,8 +449,9 @@ PRONUNCIATION_URL=http://127.0.0.1:8099 uvicorn app.server:app
 (CPU 2 vCPU / 16 ГБ, карта не нужна), поэтому сайдкар можно поднять там. Пошаговая
 инструкция и карточка Space — в [`deploy/huggingface/README.md`](deploy/huggingface/README.md).
 
-- Space собирается из того же `Dockerfile.gop`; порт объявлен карточкой
-  (`app_port: 8099`) — код сервиса и порт менять не нужно.
+- Space собирается из того же `Dockerfile.gop`, только в репозиторий Space он
+  кладётся под именем `Dockerfile` (Spaces ищет ровно это имя); порт объявлен
+  карточкой (`app_port: 8099`) — код сервиса и порт менять не нужно.
 - В Space (`Settings → Variables and secrets`) задайте `PRONUNCIATION_TOKEN`
   (Secret), `WHISPER_MODEL=openai/whisper-small` и `HF_HOME=/tmp/huggingface`
   (в Space процесс идёт от uid 1000, `/app` ему не принадлежит).
