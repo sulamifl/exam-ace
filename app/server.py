@@ -542,6 +542,9 @@ def health() -> dict:
         # be an answer from the service, not a guess.
         "image_provider": images.get("provider") or None,
         "image_enabled": bool(images.get("enabled")),
+        # Произношение и HSKK живут в отдельном sidecar. Без адреса экраны
+        # пишут «проверка выключена» — это видно и здесь, а не только по факту.
+        "pronunciation": "on" if pronunciation_router.configured() else "off",
     }
 
 

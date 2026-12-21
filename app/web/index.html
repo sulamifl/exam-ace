@@ -5536,7 +5536,12 @@ async function showMocks() {
           <div class="row"><b>${isRu ? 'Сырой балл пересчитывается в балл экзамена' : 'The raw score converts into the exam score'}</b></div>
           <div class="meta muted">${isRu ? 'После пробника видно не только проценты: IELTS Reading даёт band по таблице Cambridge, TOEFL — балл секции 0–30, SAT — пару секций 200–800 и сумму.' : 'After a mock you see more than percentages: IELTS Reading gives a Cambridge band, TOEFL a 0–30 section score, SAT two 200–800 sections and their sum.'}</div>
           <button type="button" class="ghost" style="margin-top:8px; border:1px solid var(--line); width:100%; text-align:center;" onclick="openExamPacks()">${isRu ? 'Открыть полные наборы IELTS / TOEFL / SAT →' : 'Open the full IELTS / TOEFL / SAT sets →'}</button>
-        </div>` : ''}
+        </div>` : html`
+        <div class="block" style="border:1px solid var(--line); border-radius:12px; padding:12px;">
+          <div class="row"><b>${isRu ? 'HSKK 口语 — устная часть по-китайски' : 'HSKK 口语 — the Chinese speaking test'}</b></div>
+          <div class="meta muted">${isRu ? 'Три критерия из четырёх считает код по вашей записи: слоги (GOP), тоны по высоте голоса, темп с паузами. 词汇语法 ставит модель по расшифровке.' : 'Three of the four criteria are scored by code from your recording: syllables (GOP), tones by pitch, and pace with pauses. 词汇语法 comes from a model reading the transcript.'}</div>
+          <a href="/api/hskk/speaking/page" target="_blank" rel="noopener" class="ghost" style="display:block; margin-top:8px; border:1px solid var(--line); border-radius:10px; padding:8px 12px; text-align:center; text-decoration:none; font-size:13px;">${isRu ? 'Открыть экран HSKK →' : 'Open the HSKK screen →'}</a>
+        </div>`}
       ${data.papers.map((paper, index) => html`
         <div class="block">
           <div class="row">
@@ -6851,6 +6856,7 @@ async function showAdmissions() {
         <h2>${isRu ? 'Приём в вузы' : 'University admission'}</h2>
         <a href="/api/grill/page" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">🍖 ${isRu ? 'Grill Me: подобрать вуз' : 'Grill Me: narrow it down'}</a>
         <a href="/api/exams/page" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">📝 ${isRu ? 'Экзамены: IELTS / TOEFL / SAT' : 'Exams: IELTS / TOEFL / SAT'}</a>
+        ${onWest ? '' : html`<a href="/api/hskk/speaking/page" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">🗣️ ${isRu ? 'HSKK 口语: устная часть' : 'HSKK 口语: speaking'}</a>`}
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px;">
         ${((state.tracks && state.tracks.length) ? state.tracks : [{ key: 'china', name: isRu ? 'Китай' : 'China', icon: '🇨🇳' }, { key: 'west', name: isRu ? 'Запад' : 'West', icon: '🌍' }])

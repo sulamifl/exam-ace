@@ -354,6 +354,7 @@ python3 tools/send_reminders.py --show-opt-out  # кто попросил не �
 | `FEDERATION_HUB_URL`, `FEDERATION_OUTBOX_DIR` | Адрес хаба EduOS и каталог outbox для обратной записи попыток |
 | `ISSUT_LLM_API_KEY`, `ISSUT_LLM_BASE_URL`, `ISSUT_LLM_MODEL`, `ISSUT_LLM_TIMEOUT` | Опциональный внешний провайдер для советника, тьютора и контент-фабрики; без ключа работают правила |
 | `PRONUNCIATION_URL`, `PRONUNCIATION_TIMEOUT_MS`, `PRONUNCIATION_BACKEND` | Адрес и параметры sidecar-сервиса произношения |
+| `WHISPER_MODEL`, `PRONUNCIATION_ASR_TIMEOUT_S` | Модель расшифровки в sidecar (по умолчанию `openai/whisper-small`) и отдельный таймаут на неё; расшифровка тянет веса и идёт дольше оценки |
 | `OPENMAIC_CLASSROOMS_DIR` | Каталог хранения интерактивных уроков и комнат |
 
 Транспорт письма выбирается по первому настроенному варианту: webhook → Mailjet → Resend → Brevo → SMTP. Если не настроен ни один, письмо никуда не уходит, а код подтверждения показывается на экране. Дополнительные параметры медиа-провайдеров OpenMAIC, изображений и живого браузера читаются соответствующими модулями; для живого браузера нужен отдельный файл `requirements-issut.txt`.
@@ -382,6 +383,7 @@ python3 tools/send_reminders.py --show-opt-out  # кто попросил не �
 | `GET/POST /api/admissions/*` | Каталог, приёмная кампания, заявления, советник и сопровождение подачи |
 | `GET/POST /api/openmaic*`, `/api/rooms*` | Интерактивные уроки и живые комнаты, включая WebSocket |
 | `POST /api/pronunciation/score` | Оценка произношения через sidecar |
+| `GET/POST /api/hskk/speaking/*` | HSKK 口语: задания, оценка записи (слоги, тоны, темп, озвученность), расшифровка whisper и 词汇语法 от модели; экран — `/api/hskk/speaking/page` |
 | `GET /api/bridge/*` | Опциональный SSO-мост, единый выход и сводка прогресса |
 | `GET /api/reminders`, `GET /api/translations/ru`, `/euos-shell-config.js` | Расписание напоминаний, переводы и конфигурация оболочки |
 

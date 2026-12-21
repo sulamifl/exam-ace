@@ -382,6 +382,57 @@ def test_exams_page_leads_to_the_hskk_screen():
     assert "/api/hskk/speaking/page" in page
 
 
+def test_app_shell_links_to_the_hskk_screen():
+    # Раньше в HSKK вела одна текстовая ссылка внутри страницы экзаменов, а
+    # кнопка в оболочке называлась «IELTS / TOEFL / SAT» — про китайский
+    # студент не догадывался. Теперь вход есть прямо в приложении.
+    shell = (_ROOT / "app" / "web" / "index.html").read_text(encoding="utf-8")
+    assert shell.count("/api/hskk/speaking/page") >= 2
+    assert "HSKK 口语" in shell
+
+
+def test_configured_reports_whether_a_sidecar_exists(monkeypatch):
+    monkeypatch.delenv("PRONUNCIATION_URL", raising=False)
+    assert pronunciation_router.configured() is False
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:8099")
+    assert pronunciation_router.configured() is True
+
+
+def test_health_says_whether_pronunciation_is_on(monkeypatch):
+    # Почта, федерация и OpenMAIC уже отвечали в /api/health; про произношение
+    # и HSKK там не было ни слова, и «выключено» выяснялось только по отказу.
+    from fastapi.testclient import TestClient
+
+    from app.server import app as real_app
+
+    monkeypatch.delenv("PRONUNCIATION_URL", raising=False)
+    with TestClient(real_app) as test_client:
+        assert test_client.get("/api/health").json()["pronunciation"] == "off"
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:8099")
+    with TestClient(real_app) as test_client:
+        assert test_client.get("/api/health").json()["pronunciation"] == "on"
+
+
+def test_transcription_waits_longer_than_scoring(client, monkeypatch):
+    # whisper грузит веса: общие 45 секунд сайдкара его не ждут.
+    monkeypatch.setenv("PRONUNCIATION_URL", "http://127.0.0.1:9")
+    seen = []
+
+    def fake_call(path, *, data=None, timeout=None):
+        seen.append((path, timeout))
+        return {"ok": True, "text": "你好", "model": "openai/whisper-small"}
+
+    monkeypatch.setattr(pronunciation_router, "_call", fake_call)
+    client.post("/api/hskk/speaking/transcribe?prompt=hskk2-03", content=b"audio")
+    assert seen[-1][1] == hskk_router.ASR_TIMEOUT_S
+    assert hskk_router.ASR_TIMEOUT_S > 45
+
+    monkeypatch.setenv("PRONUNCIATION_ASR_TIMEOUT_S", "300")
+    assert hskk_router.asr_timeout() == 300.0
+    monkeypatch.setenv("PRONUNCIATION_ASR_TIMEOUT_S", "не число")
+    assert hskk_router.asr_timeout() == hskk_router.ASR_TIMEOUT_S
+
+
 # -- три критерия из кода ----------------------------------------------------
 
 

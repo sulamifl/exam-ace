@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -51,6 +52,22 @@ LEVEL_LABELS = {
     "intermediate": "HSKK 中级",
     "advanced": "HSKK 高级",
 }
+
+#: Расшифровка идёт дольше оценки: whisper грузит модель и слушает всю запись,
+#: поэтому у неё свой таймаут, а не общие 45 секунд сайдкара.
+ASR_TIMEOUT_S = 180.0
+
+
+def asr_timeout() -> float:
+    """Сколько ждать whisper. Переопределяется `PRONUNCIATION_ASR_TIMEOUT_S`."""
+    raw = str(os.getenv("PRONUNCIATION_ASR_TIMEOUT_S", "") or "").strip()
+    if not raw:
+        return ASR_TIMEOUT_S
+    try:
+        return max(10.0, float(raw))
+    except ValueError:
+        return ASR_TIMEOUT_S
+
 
 #: Что считает код по записи, а что требует слов (человек или модель).
 SCORED_BY_CODE = ("pronunciation", "fluency", "content")
@@ -433,7 +450,7 @@ def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> API
         if isinstance(raw, JSONResponse):
             return raw
 
-        payload = pronunciation._call("/transcribe?lang=zh", data=raw)
+        payload = pronunciation._call("/transcribe?lang=zh", data=raw, timeout=asr_timeout())
         if not payload.get("ok"):
             return _service_failure(payload)
         return {
@@ -493,7 +510,9 @@ def create_router(path: Optional[Path] = None, ask: Optional[Ask] = None) -> API
 
 
 __all__ = [
+    "ASR_TIMEOUT_S",
     "CRITERIA_LABELS",
+    "asr_timeout",
     "LEVELS",
     "LEVEL_LABELS",
     "REVIEW_CRITERIA",

@@ -53,6 +53,11 @@ def _service_url() -> str:
     return str(os.getenv("PRONUNCIATION_URL", "")).strip().rstrip("/")
 
 
+def configured() -> bool:
+    """Настроен ли сайдкар вообще. Не «отвечает», а «есть адрес» — честно."""
+    return bool(_service_url())
+
+
 def _timeout() -> float:
     try:
         return max(1.0, float(os.getenv("PRONUNCIATION_TIMEOUT_MS", DEFAULT_TIMEOUT_MS)) / 1000.0)
@@ -201,4 +206,4 @@ def create_router() -> APIRouter:
     return router
 
 
-__all__ = ["BACKENDS", "LANGUAGES", "MAX_BODY", "create_router"]
+__all__ = ["BACKENDS", "LANGUAGES", "MAX_BODY", "configured", "create_router"]
