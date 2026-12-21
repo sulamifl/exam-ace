@@ -356,11 +356,30 @@ class MmsAligner(CtcGopAligner):
         self._bundle = bundle
         self._reverse = {index: token for token, index in self._dict.items()}
 
+    def _in_dictionary(self, word: str) -> str:
+        """Оставить в слове только символы, которые есть в словаре MMS_FA.
+
+        Словарь MMS_FA — 26 латинских букв, апостроф и технические токены:
+        цифры тонов и знаки препинания в него не входят, а `Tokenizer` MMS
+        индексирует словарь напрямую. Живой Space отвечал `KeyError: '.'` на
+        эталоне задания HSKK 1 «ta1 ming2tian1 qu4 Bei3jing1.» — точка не звук,
+        а тон считается отдельно, по F0.
+        """
+        if not self._dict:  # тесты и подложный токенизатор: словаря может не быть
+            return re.sub(r"\d", "", word.lower()) or word.lower()
+        kept: List[str] = []
+        for char in word:
+            for candidate in (char, char.upper(), char.lower()):
+                if candidate in self._dict:
+                    kept.append(candidate)
+                    break
+        return "".join(kept)
+
     def _ids_for_word(self, word: str) -> Tuple[List[int], List[str]]:
         self._load()
-        # Цифра тона в словарь MMS не входит: она стала бы unknown-токеном и
-        # съела кадры у слога. Тон всё равно считается отдельно, по F0.
-        cleaned = re.sub(r"\d", "", word.lower()) or word.lower()
+        cleaned = self._in_dictionary(word)
+        if not cleaned:  # слово из одних точек и цифр: фонем у него нет
+            return [], []
         # Токенизатор MMS_FA (`Tokenizer.__call__(transcript: List[str])`)
         # ждёт список слов и отдаёт список списков id. Строка тоже итерируема —
         # по символам, — и тогда в `_reverse.get()` прилетал список, а не id:

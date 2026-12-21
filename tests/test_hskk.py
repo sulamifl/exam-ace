@@ -551,6 +551,34 @@ def test_mms_tokenizer_gets_a_list_not_a_string():
     assert ids == [1, 2] and units == ["n", "i"]
 
 
+def test_punctuation_never_reaches_the_mms_dictionary():
+    """В словаре MMS_FA нет точки, а `Tokenizer` индексирует его напрямую.
+
+    Живой Space отвечал `KeyError: '.'` на эталоне задания HSKK 1
+    «ta1 ming2tian1 qu4 Bei3jing1.»: цифры тонов и знаки препинания
+    отбрасываются до токенизатора, тон считается отдельно — по F0.
+    """
+    from aligners import MmsAligner
+
+    aligner = MmsAligner(language="zh")
+    aligner._model = object()  # чтобы _load() не полез за весами
+    aligner._dict = {char: index for index, char in enumerate("abcdefghijklmnopqrstuvwxyz", 1)}
+    aligner._dict["*"] = 0
+    aligner._reverse = {1: "b", 2: "e"}
+    seen = {}
+
+    def tokenizer(words):
+        seen["words"] = list(words)
+        for word in words:
+            for char in word:
+                assert char in aligner._dict, f"символ {char!r} не из словаря MMS"
+        return [[1, 2] for _ in words]
+
+    aligner._tokenizer = tokenizer
+    aligner._ids_for_word("Bei3jing1.")
+    assert seen["words"] == ["beijing"]
+
+
 def test_espeak_phonemize_survives_transformers_5():
     """transformers 5 переименовал ключ `language` → `phonemizer_lang`.
 
