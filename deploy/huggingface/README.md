@@ -18,8 +18,11 @@ short_description: Goodness of pronunciation for CSCA Prep (English + 中文)
 ## Почему Gradio SDK, а не Docker
 
 Свой образ (`Dockerfile.gop`) на Hugging Face требует **платного** плана, а
-Gradio SDK — нет: CPU basic (2 vCPU / 16 ГБ), карта не нужна. Свой образ здесь и
-не нужен — установку делает сам Space:
+Gradio SDK — нет: карта не нужна, GPU не нужен. В форме создания для Gradio
+выбирается **ZeroGPU** (бесплатного «CPU basic» в этом списке может не быть) —
+это тоже бесплатно, а квота тратится только на функции с `@spaces.GPU`, которых
+в `app.py` нет: сервис считает на CPU. Свой образ здесь и не нужен — установку
+делает сам Space:
 
 | Файл | Что даёт |
 |---|---|
@@ -57,10 +60,18 @@ Gradio SDK — нет: CPU basic (2 vCPU / 16 ГБ), карта не нужна.
 его именно `PRONUNCIATION_TOKEN`: без заголовка `X-Gop-Token` (или `?token=`)
 сервис отвечает `401`, и открытым остаётся только `GET /`.
 
+**Hardware.** В `huggingface.co/new-space` при `SDK: Gradio` в списке железа
+обычно только **ZeroGPU** — берите его, это бесплатно и без карты. GPU сервису не
+нужен: `@spaces.GPU` в `app.py` не вызывается ни разу, поэтому квота ZeroGPU не
+расходуется и запросы идут на CPU. Если хочется «чистый» CPU или ZeroGPU-квота
+всё же мешает — `Settings → Hardware → CPU basic (2 vCPU · 16 ГБ · FREE)`,
+код от этого не меняется. Платный апгрейд (CPU upgrade, L4 и т. п.) не нужен.
+
 ## Как залить файлы в Space
 
 ```sh
 # 1. создать Space: huggingface.co/new-space → SDK: Gradio → Blank
+#    Hardware: ZeroGPU (или CPU basic, если он есть в списке) — бесплатно
 git clone https://huggingface.co/spaces/<user>/csca-prep-gop /tmp/gop-space
 
 # 2. положить в него точку входа, зависимости и код сервиса

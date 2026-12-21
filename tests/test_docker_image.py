@@ -144,6 +144,11 @@ def test_the_free_space_runs_on_the_gradio_sdk_not_on_our_image():
     # Считает тот же код, что и сайдкар: своей арифметики у Space нет.
     assert "service.handle_score" in entry and "service.handle_transcribe" in entry
     assert "service.token_ok" in entry
+    # В форме создания для Gradio предлагают ZeroGPU, а не CPU basic. Это
+    # бесплатно и нам подходит: GPU не запрашивается вовсе, считает CPU.
+    assert "@spaces.GPU" not in entry, "Space не должен просить GPU: квота и деньги"
+    # В карточке сказано, что брать в форме (ZeroGPU) и где взять CPU basic.
+    assert "ZeroGPU" in card and "Settings → Hardware" in card
 
 
 def test_the_counselor_imports_without_the_repository(tmp_path):
