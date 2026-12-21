@@ -65,6 +65,30 @@ class TestExamsPage(unittest.TestCase):
         self.assertIn('el("section").addEventListener("change"', self.page)
         self.assertIn("state.set = null;", self.page)
 
+    def test_page_is_bilingual(self):
+        # Русский остаётся текстом разметки, английский подставляется по `?lang=en`:
+        # без этого переключатель EN в оболочке открывал русский экран.
+        self.assertIn('get("lang")', self.page)
+        self.assertIn("function t(ru, en)", self.page)
+        self.assertIn('"Open the set"', self.page)
+        self.assertIn('"Проверка произношения сейчас выключена', self.page)
+        self.assertIn("open the HSKK screen", self.page)
+
+
+class TestShellSpeaksToBothPages(unittest.TestCase):
+    """Отдельные экраны открываются на языке оболочки, а не всегда по-русски."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.shell = (_ROOT / "app" / "web" / "index.html").read_text(encoding="utf-8")
+
+    def test_exams_page_gets_the_shell_language(self):
+        self.assertIn("'/api/exams/page' + (state.lang === 'ru' ? '' : '?lang=en')", self.shell)
+        self.assertIn('href="/api/exams/page${isRu ? \'\' : \'?lang=en\'}"', self.shell)
+
+    def test_hskk_page_gets_the_shell_language(self):
+        self.assertIn('href="/api/hskk/speaking/page${isRu ? \'\' : \'?lang=en\'}"', self.shell)
+
 
 class TestPronunciationRouter(unittest.TestCase):
     @classmethod

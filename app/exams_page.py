@@ -62,8 +62,8 @@ PAGE_HTML = """<!DOCTYPE html>
 </head>
 <body>
 <main>
-  <h1>Экзамены</h1>
-  <p class="lead">Наборы IELTS / TOEFL / SAT с ключами ответов. Балл считает код по
+  <h1 id="h1">Экзамены</h1>
+  <p class="lead" id="lead">Наборы IELTS / TOEFL / SAT с ключами ответов. Балл считает код по
     официальным таблицам — одинаковые ответы всегда дают одинаковый результат.</p>
 
   <section class="card">
@@ -94,12 +94,13 @@ PAGE_HTML = """<!DOCTYPE html>
   </section>
 
   <section class="card">
-    <strong>🗣️ Произношение (GOP)</strong>
-    <p class="lead" style="margin:6px 0 0">Скажите фразу — сервис сравнит звуки с эталоном
-      и покажет самые слабые места. Нужен микрофон и разрешение браузера.</p>
-    <p class="hint">HSKK 口语 — та же проверка по-китайски, эталоном служит пиньинь:
+    <strong id="gop-title">🗣️ Произношение (GOP)</strong>
+    <p class="lead" id="gop-lead" style="margin:6px 0 0">Скажите фразу — сервис сравнит звуки
+      с эталоном и покажет самые слабые места. Нужен микрофон и разрешение браузера.</p>
+    <p class="hint" id="hskk-hint">HSKK 口语 — та же проверка по-китайски, эталоном служит
+      пиньинь:
       <a href="/api/hskk/speaking/page" style="color:#f0a13c">открыть экран HSKK →</a></p>
-    <label for="target" style="font-size:13px;color:#9aa3b2">Фраза</label>
+    <label id="target-label" for="target" style="font-size:13px;color:#9aa3b2">Фраза</label>
     <input id="target" type="text" value="The teacher asked us to describe the picture in detail.">
     <div class="row" style="margin-top:10px">
       <button id="record" type="button">● Записать</button>
@@ -114,17 +115,17 @@ PAGE_HTML = """<!DOCTYPE html>
   </section>
 
   <section class="card">
-    <strong>📝 Рубрика: письмо и устная часть</strong>
-    <p class="lead" style="margin:6px 0 0">У эссе и устного ответа ключей нет. Оценки по
-      критериям ставьте сами или возьмите у модели — <b>итоговый балл посчитает код</b>
-      по официальному правилу округления, поэтому одинаковые критерии всегда дают
-      одинаковый балл.</p>
+    <strong id="rubric-card-title">📝 Рубрика: письмо и устная часть</strong>
+    <p class="lead" id="rubric-card-lead" style="margin:6px 0 0">У эссе и устного ответа
+      ключей нет. Оценки по критериям ставьте сами или возьмите у модели —
+      <b>итоговый балл посчитает код</b> по официальному правилу округления, поэтому
+      одинаковые критерии всегда дают одинаковый балл.</p>
     <div class="row" style="margin-top:10px">
       <select id="rubric-kind"></select>
     </div>
     <div id="criteria" style="margin-top:10px"></div>
-    <label for="essay" style="display:block;font-size:13px;color:#9aa3b2;margin:10px 0 4px">
-      Работа (текст)</label>
+    <label id="essay-label" for="essay"
+      style="display:block;font-size:13px;color:#9aa3b2;margin:10px 0 4px">Работа (текст)</label>
     <textarea id="essay" rows="6"
       style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid #2a2f3a;
              background:#101319;color:#e8eaf0;font:inherit"></textarea>
@@ -136,11 +137,11 @@ PAGE_HTML = """<!DOCTYPE html>
   </section>
 
   <section class="card">
-    <strong>🏆 Активность за экзамен-паки</strong>
-    <p class="lead" style="margin:6px 0 0">Это отдельный счётчик активности, а не освоение
-      тем: XP начисляется за факты — 10 за верный ответ, +25 за набор без ошибок, +5 за саму
-      попытку. Освоение навыков и план живут в основном приложении; уровень здесь —
-      мотивация, а не оценка готовности.</p>
+    <strong id="progress-title">🏆 Активность за экзамен-паки</strong>
+    <p class="lead" id="progress-lead" style="margin:6px 0 0">Это отдельный счётчик
+      активности, а не освоение тем: XP начисляется за факты — 10 за верный ответ, +25 за
+      набор без ошибок, +5 за саму попытку. Освоение навыков и план живут в основном
+      приложении; уровень здесь — мотивация, а не оценка готовности.</p>
     <div class="row" style="margin-top:10px">
       <input id="subject" type="text" readonly placeholder="ключ прогресса из сессии"
              style="flex:1 1 220px">
@@ -161,6 +162,59 @@ PAGE_HTML = """<!DOCTYPE html>
   var state = { exam: "ielts", section: "", sets: [], set: null, spoken: "" };
   var el = function (id) { return document.getElementById(id); };
   function say(id, text) { el(id).textContent = text || ""; }
+
+  // Язык страницы — из `?lang=en` (оболочка ставит его по своему переключателю).
+  // Русский остаётся текстом разметки: без параметра страница ровно та же.
+  var EN = String(
+    new URLSearchParams(location.search).get("lang") ||
+    document.documentElement.lang || "ru"
+  ).toLowerCase().indexOf("en") === 0;
+  function t(ru, en) { return EN ? en : ru; }
+
+  // Тексты разметки: словарь «id → английский». Русский уже в HTML, поэтому
+  // подменяем только когда язык английский.
+  function localize() {
+    if (!EN) { return; }
+    document.documentElement.lang = "en";
+    document.title = "exam-ace · exams";
+    var map = {
+      "h1": "Exams",
+      "lead": "IELTS / TOEFL / SAT sets with answer keys. The score is computed in code from the official tables — the same answers always give the same result.",
+      "load": "Open the set",
+      "speak": "🔊 Play aloud",
+      "grade": "Check",
+      "audio-note": "There is no recording: the browser reads the text. The transcript is hidden until you check your answers — otherwise it is not a listening exercise.",
+      "gop-title": "🗣️ Pronunciation (GOP)",
+      "gop-lead": "Say the phrase — the service compares the sounds against the reference and shows the weakest spots. Needs a microphone and browser permission.",
+      "essay-label": "Work (text)",
+      "rubric-card-title": "📝 Rubric: writing and speaking",
+      "rubric-calc": "Compute the score",
+      "progress-title": "🏆 Activity on exam packs",
+      "progress-lead": "This is a separate activity counter, not topic mastery: XP is paid for facts — 10 per correct answer, +25 for a set without mistakes, +5 for the attempt itself. Skill mastery and the plan live in the main app; the level here is motivation, not a readiness grade.",
+      "progress-load": "Show",
+      "target-label": "Phrase",
+      "record": "● Record",
+      "stop": "■ Stop"
+    };
+    Object.keys(map).forEach(function (id) {
+      var node = el(id);
+      if (node) { node.textContent = map[id]; }
+    });
+    // Два абзаца содержат разметку (`<a>`, `<b>`): им нужен innerHTML, а не текст.
+    var markup = {
+      "hskk-hint": "HSKK 口语 — the same check in Chinese, pinyin is the reference: " +
+        '<a href="/api/hskk/speaking/page?lang=en" style="color:#f0a13c">open the HSKK screen →</a>',
+      "rubric-card-lead": "Essays and spoken answers have no answer key. Score the criteria " +
+        "yourself or take them from a model — <b>the final score is computed in code</b> " +
+        "with the official rounding rule, so the same criteria always give the same score."
+    };
+    Object.keys(markup).forEach(function (id) {
+      var node = el(id);
+      if (node) { node.innerHTML = markup[id]; }
+    });
+    el("subject").placeholder = "progress key from the session";
+  }
+  localize();
   function api(path, body) {
     var init = { credentials: "same-origin" };
     if (body === undefined) { init.method = "GET"; }
@@ -209,7 +263,7 @@ PAGE_HTML = """<!DOCTYPE html>
     var box = el("section");
     box.innerHTML = "";
     exam.sections.forEach(function (item) {
-      var label = item.section + (item.graded ? "" : " · по рубрике");
+      var label = item.section + (item.graded ? "" : t(" · по рубрике", " · by rubric"));
       box.appendChild(option(label, item.section, item.section === state.section));
     });
     state.section = box.value;
@@ -228,7 +282,7 @@ PAGE_HTML = """<!DOCTYPE html>
   });
 
   function loadSets() {
-    say("status", "Загружаю…");
+    say("status", t("Загружаю…", "Loading…"));
     api("/api/exams/" + state.exam + "/" + state.section).then(function (data) {
       state.sets = data.sets || [];
       var box = el("set");
@@ -236,7 +290,7 @@ PAGE_HTML = """<!DOCTYPE html>
       state.sets.forEach(function (item) {
         box.appendChild(option(item.title || item.id, item.id));
       });
-      say("status", "Наборов: " + state.sets.length);
+      say("status", t("Наборов: ", "Sets: ") + state.sets.length);
     }).catch(function (error) { say("status", error.message); });
   }
 
@@ -268,9 +322,11 @@ PAGE_HTML = """<!DOCTYPE html>
     material.style.display = hasText ? "block" : "none";
     el("speak").style.display = (hasText || state.transcript) ? "inline-block" : "none";
     el("audio-note").style.display = set.audioText ? "block" : "none";
-    var minutes = set.minutes ? " · " + set.minutes + " мин" : "";
+    var minutes = set.minutes ? " · " + set.minutes + t(" мин", " min") : "";
     var count = (set.questions || []).length;
-    el("set-meta").textContent = (count ? count + " вопросов" : "задание без ключей") + minutes;
+    el("set-meta").textContent = (count
+      ? count + t(" вопросов", " questions")
+      : t("задание без ключей", "task without keys")) + minutes;
   }
 
   function renderQuestions(set) {
@@ -300,7 +356,7 @@ PAGE_HTML = """<!DOCTYPE html>
       } else {
         var field = document.createElement("input");
         field.type = "text";
-        field.placeholder = question.type === "numeric" ? "число" : "ответ";
+        field.placeholder = question.type === "numeric" ? t("число", "number") : t("ответ", "answer");
         field.setAttribute("data-qid", question.id);
         block.appendChild(field);
       }
@@ -330,18 +386,19 @@ PAGE_HTML = """<!DOCTYPE html>
   function showGraded(graded) {
     el("score").textContent = graded.total
       ? scoreLabel(graded.scale, graded.score) + "  (" + graded.correct + "/" + graded.total + ")"
-      : "балл ставит рубрика";
+      : t("балл ставит рубрика", "the rubric sets the score");
     (graded.questions || []).forEach(function (item) {
       var mark = document.querySelector('[data-mark="' + item.id + '"]');
       if (!mark) { return; }
       mark.innerHTML = "";
       var verdict = document.createElement("span");
       verdict.className = item.correct ? "ok" : "bad";
-      verdict.textContent = item.correct ? "верно" : "неверно";
+      verdict.textContent = item.correct ? t("верно", "correct") : t("неверно", "wrong");
       mark.appendChild(verdict);
       if (!item.correct && item.answer !== null && item.answer !== undefined) {
         mark.appendChild(document.createTextNode(
-          " · ключ: " + (Array.isArray(item.answer) ? item.answer.join(", ") : item.answer)
+          t(" · ключ: ", " · key: ") +
+            (Array.isArray(item.answer) ? item.answer.join(", ") : item.answer)
         ));
       }
       if (item.explanation) {
@@ -353,21 +410,23 @@ PAGE_HTML = """<!DOCTYPE html>
       material.innerHTML = "";
       var caption = document.createElement("p");
       caption.className = "hint";
-      caption.textContent = "Транскрипт записи — сверьте, что услышали:";
+      caption.textContent = t("Транскрипт записи — сверьте, что услышали:",
+        "Transcript of the recording — check what you heard:");
       material.appendChild(caption);
       var transcript = document.createElement("p");
       transcript.textContent = state.transcript;
       material.appendChild(transcript);
       material.style.display = "block";
     }
-    say("grade-status", "Проверено. Объяснения — под каждым вопросом.");
+    say("grade-status", t("Проверено. Объяснения — под каждым вопросом.",
+      "Checked. The explanation is under each question."));
   }
 
   el("load").addEventListener("click", function () {
     var set = state.sets.filter(function (item) {
       return String(item.id) === el("set").value;
     })[0];
-    if (!set) { say("status", "Выберите набор"); return; }
+    if (!set) { say("status", t("Выберите набор", "Choose a set")); return; }
     state.set = set;
     el("set-card").style.display = "block";
     el("set-title").textContent = set.title || set.id;
@@ -375,13 +434,15 @@ PAGE_HTML = """<!DOCTYPE html>
     say("grade-status", "");
     renderMaterial(set);
     renderQuestions(set);
-    say("status", "Набор: " + (set.title || set.id));
+    say("status", t("Набор: ", "Set: ") + (set.title || set.id));
   });
 
   el("grade").addEventListener("click", function () {
     if (!state.set) { return; }
     if (!(state.set.questions || []).length) {
-      say("grade-status", "У этого набора нет ключей: письмо и устную часть оценивает рубрика.");
+      say("grade-status", t(
+        "У этого набора нет ключей: письмо и устную часть оценивает рубрика.",
+        "This set has no keys: writing and speaking are graded by the rubric."));
       return;
     }
     api("/api/exams/" + state.exam + "/" + state.section + "/grade", {
@@ -397,7 +458,8 @@ PAGE_HTML = """<!DOCTYPE html>
     var text = state.spoken || "";
     if (!text) { return; }
     if (!("speechSynthesis" in window)) {
-      say("grade-status", "Браузер не умеет озвучивать текст.");
+      say("grade-status", t("Браузер не умеет озвучивать текст.",
+        "This browser cannot read the text aloud."));
       return;
     }
     var utterance = new SpeechSynthesisUtterance(text);
@@ -405,14 +467,16 @@ PAGE_HTML = """<!DOCTYPE html>
     utterance.rate = 0.95;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-    say("grade-status", "Читаю текст как умеет браузер — не эталонная запись.");
+    say("grade-status", t("Читаю текст как умеет браузер — не эталонная запись.",
+      "The browser reads the text — this is not a studio recording."));
   });
 
   var recorder = null;
   var chunks = [];
   el("record").addEventListener("click", function () {
     if (!navigator.mediaDevices || !window.MediaRecorder) {
-      say("gop-status", "Браузер не даёт записывать звук (нужен https или localhost).");
+      say("gop-status", t("Браузер не даёт записывать звук (нужен https или localhost).",
+        "This browser does not allow recording (https or localhost is required)."));
       return;
     }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
@@ -428,8 +492,11 @@ PAGE_HTML = """<!DOCTYPE html>
       recorder.start();
       el("record").disabled = true;
       el("stop").disabled = false;
-      say("gop-status", "Записываю… скажите фразу и нажмите «Стоп».");
-    }).catch(function (error) { say("gop-status", "Микрофон недоступен: " + error.message); });
+      say("gop-status", t("Записываю… скажите фразу и нажмите «Стоп».",
+        "Recording… say the phrase and press Stop."));
+    }).catch(function (error) {
+      say("gop-status", t("Микрофон недоступен: ", "Microphone unavailable: ") + error.message);
+    });
   });
 
   el("stop").addEventListener("click", function () {
@@ -440,8 +507,8 @@ PAGE_HTML = """<!DOCTYPE html>
 
   function sendAudio(blob) {
     var target = (el("target").value || "").trim();
-    if (!target) { say("gop-status", "Нужна фраза-эталон."); return; }
-    say("gop-status", "Считаю…");
+    if (!target) { say("gop-status", t("Нужна фраза-эталон.", "A reference phrase is required.")); return; }
+    say("gop-status", t("Считаю…", "Scoring…"));
     var url = "/api/pronunciation/score?text=" + encodeURIComponent(target) +
       "&backend=" + encodeURIComponent(el("backend").value);
     fetch(url, {
@@ -454,12 +521,13 @@ PAGE_HTML = """<!DOCTYPE html>
     }).then(function (result) {
       var data = result.data || {};
       if (!result.ok || data.ok === false) {
-        say("gop-status", "Сервис не ответил оценкой: " + (data.error || data.code || "ошибка"));
+        say("gop-status", t("Сервис не ответил оценкой: ", "The service returned no score: ") +
+          (data.error || data.code || t("ошибка", "error")));
         el("gop-result").textContent = "";
         return;
       }
-      say("gop-status", "Точность: " + Math.round(data.accuracy) + " / 100 · " +
-        "слов: " + (data.words || []).length);
+      say("gop-status", t("Точность: ", "Accuracy: ") + Math.round(data.accuracy) + " / 100 · " +
+        t("слов: ", "words: ") + (data.words || []).length);
       renderWords(data);
     }).catch(function (error) { say("gop-status", error.message); });
   }
@@ -480,7 +548,7 @@ PAGE_HTML = """<!DOCTYPE html>
     if (data.weakest) {
       var note = document.createElement("div");
       note.className = "hint";
-      note.textContent = "Слабее всего: " + data.weakest;
+      note.textContent = t("Слабее всего: ", "Weakest: ") + data.weakest;
       box.appendChild(note);
     }
   }
@@ -534,13 +602,17 @@ PAGE_HTML = """<!DOCTYPE html>
           el("criteria").appendChild(hint);
         }
       });
-      say("rubric-status", "Шкала 0–" + spec.max + ", шаг " + spec.step + ". Итог считает код.");
+      say("rubric-status", t("Шкала 0–", "Scale 0–") + spec.max + t(", шаг ", ", step ") +
+        spec.step + t(". Итог считает код.", ". The final score is computed in code."));
     }).catch(function (error) { say("rubric-status", error.message); });
   }
   el("rubric-kind").addEventListener("change", loadRubricDefinition);
   el("rubric-calc").addEventListener("click", function () {
     var section = el("rubric-kind").value;
-    if (!section) { say("rubric-status", "Рубрики для этого экзамена нет."); return; }
+    if (!section) {
+      say("rubric-status", t("Рубрики для этого экзамена нет.", "This exam has no rubric."));
+      return;
+    }
     var criteria = {};
     Array.prototype.forEach.call(document.querySelectorAll("[data-criterion]"), function (input) {
       criteria[input.getAttribute("data-criterion")] = Number(input.value);
@@ -551,10 +623,13 @@ PAGE_HTML = """<!DOCTYPE html>
     }).then(function (data) {
       el("rubric-score").textContent = data.display;
       var stats = data.text_stats || {};
-      say("rubric-status", "Среднее критериев: " + data.mean +
-        (data.missing && data.missing.length ? " · без критериев: " + data.missing.join(", ") : "") +
-        " · слов: " + (stats.words || 0) + ", абзацев: " + (stats.paragraphs || 0) +
-        (stats.repeated && stats.repeated.length ? " · частые слова: " + stats.repeated.join(", ") : ""));
+      say("rubric-status", t("Среднее критериев: ", "Criteria mean: ") + data.mean +
+        (data.missing && data.missing.length
+          ? t(" · без критериев: ", " · missing criteria: ") + data.missing.join(", ") : "") +
+        t(" · слов: ", " · words: ") + (stats.words || 0) +
+        t(", абзацев: ", ", paragraphs: ") + (stats.paragraphs || 0) +
+        (stats.repeated && stats.repeated.length
+          ? t(" · частые слова: ", " · frequent words: ") + stats.repeated.join(", ") : ""));
     }).catch(function (error) { say("rubric-status", error.message); });
   });
   api("/api/exams/rubrics").then(function (data) {
@@ -572,9 +647,11 @@ PAGE_HTML = """<!DOCTYPE html>
   function renderSummary(summary) {
     el("progress-xp").textContent = (summary.xp || 0) + " XP";
     var next = summary.next_level_at;
-    el("progress-level").textContent = "уровень " + summary.level +
-      (next ? " · до следующего " + summary.to_next + " XP" : " · максимум") +
-      " · попыток: " + summary.attempts + " · стрик: " + summary.streak + " дн.";
+    el("progress-level").textContent = t("уровень ", "level ") + summary.level +
+      (next ? t(" · до следующего ", " · next in ") + summary.to_next + " XP"
+            : t(" · максимум", " · top level")) +
+      t(" · попыток: ", " · attempts: ") + summary.attempts +
+      t(" · стрик: ", " · streak: ") + summary.streak + t(" дн.", " d.");
     var list = el("progress-list");
     list.innerHTML = "";
     (summary.achievements || []).forEach(function (item) {
@@ -588,13 +665,14 @@ PAGE_HTML = """<!DOCTYPE html>
       line.className = "hint";
       var item = best[name];
       line.textContent = name + ": " +
-        (item.scale === "band" ? "Band " + item.score : (item.score === null ? "нет балла" : item.score)) +
+        (item.scale === "band" ? "Band " + item.score
+          : (item.score === null ? t("нет балла", "no score") : item.score)) +
         " (" + item.correct + "/" + item.total + ")";
       list.appendChild(line);
     });
     say("progress-status", summary.attempts
-      ? "История загружена."
-      : "Попыток пока нет: проверьте любой набор.");
+      ? t("История загружена.", "History loaded.")
+      : t("Попыток пока нет: проверьте любой набор.", "No attempts yet: check any set."));
   }
   function loadProgress() {
     var who = encodeURIComponent(subject());
@@ -616,7 +694,7 @@ PAGE_HTML = """<!DOCTYPE html>
       set_id: graded.set_id || ""
     }).then(function (data) {
       renderSummary(data.summary);
-      say("progress-status", "Записано: +" + data.attempt.xp + " XP.");
+      say("progress-status", t("Записано: +", "Saved: +") + data.attempt.xp + " XP.");
     }).catch(function (error) { say("progress-status", error.message); });
   }
   el("progress-load").addEventListener("click", loadProgress);
@@ -633,10 +711,14 @@ PAGE_HTML = """<!DOCTYPE html>
     }).then(function (blob) {
       var href = URL.createObjectURL(blob);
       var tab = window.open(href, "_blank", "noopener");
-      if (!tab) { say("progress-status", "Разрешите всплывающие окна, чтобы открыть PDF."); }
+      if (!tab) {
+        say("progress-status", t("Разрешите всплывающие окна, чтобы открыть PDF.",
+          "Allow pop-ups to open the PDF."));
+      }
       setTimeout(function () { URL.revokeObjectURL(href); }, 60000);
     }).catch(function () {
-      say("progress-status", "PDF-отчёт сейчас недоступен — данные остаются на экране ниже.");
+      say("progress-status", t("PDF-отчёт сейчас недоступен — данные остаются на экране ниже.",
+        "The PDF report is unavailable right now — the data stays on the screen below."));
     });
   });
   // Спрашиваем сервер, под каким ключом он пишет прогресс: клиентский ключ
@@ -652,7 +734,7 @@ PAGE_HTML = """<!DOCTYPE html>
 
   api("/api/exams").then(function (data) {
     var exams = data.exams || [];
-    if (!exams.length) { say("status", "Паков нет в data/exams."); return; }
+    if (!exams.length) { say("status", t("Паков нет в data/exams.", "No packs in data/exams.")); return; }
     state.exam = exams[0].exam;
     renderExams(exams);
     renderSections(exams[0]);
@@ -660,13 +742,18 @@ PAGE_HTML = """<!DOCTYPE html>
 
   api("/api/pronunciation").then(function (data) {
     if (data.configured && data.ready) {
-      say("gop-status", "Сервис произношения готов · backend: " + data.backend);
+      say("gop-status", t("Сервис произношения готов · backend: ",
+        "The pronunciation service is ready · backend: ") + data.backend);
     } else if (data.configured) {
-      say("gop-status", "Сервис настроен, но не отвечает. Проверьте sidecar.");
+      say("gop-status", t("Сервис настроен, но не отвечает. Проверьте sidecar.",
+        "The service is configured but not answering. Check the sidecar."));
     } else {
-      say("gop-status", "Проверка произношения сейчас выключена. Остальные разделы работают.");
+      say("gop-status", t("Проверка произношения сейчас выключена. Остальные разделы работают.",
+        "Pronunciation scoring is off right now. The other sections still work."));
     }
-  }).catch(function () { say("gop-status", "Статус произношения недоступен."); });
+  }).catch(function () {
+    say("gop-status", t("Статус произношения недоступен.", "Pronunciation status is unavailable."));
+  });
 })();
 </script>
 </body>

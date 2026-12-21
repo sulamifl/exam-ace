@@ -2652,7 +2652,10 @@ async function openExamPacks() {
   // Полные наборы с ключами (включая письмо, устную часть и numeric-ответы,
   // которых в движке нет) живут на отдельной странице. Это дополнение к
   // практика-дриллу, а не замена: у Запада теперь свой банк вопросов.
-  window.open('/api/exams/page', 'examPacks', 'noopener');
+  // Язык страницы — тот же, что у оболочки: иначе переключатель EN давал бы
+  // русский экран экзаменов.
+  window.open('/api/exams/page' + (state.lang === 'ru' ? '' : '?lang=en'),
+    'examPacks', 'noopener');
   return showLanding();
 }
 
@@ -6855,7 +6858,7 @@ async function showAdmissions() {
       <div class="row">
         <h2>${isRu ? 'Приём в вузы' : 'University admission'}</h2>
         <a href="/api/grill/page" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">🍖 ${isRu ? 'Grill Me: подобрать вуз' : 'Grill Me: narrow it down'}</a>
-        <a href="/api/exams/page" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">📝 ${isRu ? 'Экзамены: IELTS / TOEFL / SAT' : 'Exams: IELTS / TOEFL / SAT'}</a>
+        <a href="/api/exams/page${isRu ? '' : '?lang=en'}" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">📝 ${isRu ? 'Экзамены: IELTS / TOEFL / SAT' : 'Exams: IELTS / TOEFL / SAT'}</a>
         ${onWest ? '' : html`<a href="/api/hskk/speaking/page${isRu ? '' : '?lang=en'}" target="_blank" rel="noopener" class="ghost" style="border:1px solid var(--line); padding:8px 12px; font-size:13px; text-decoration:none; white-space:nowrap;">🗣️ ${isRu ? 'HSKK 口语: устная часть' : 'HSKK 口语: speaking'}</a>`}
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px;">
