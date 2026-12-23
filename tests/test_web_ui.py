@@ -156,6 +156,22 @@ def test_the_diagnostic_result_hides_the_plan_from_guests():
     assert "showAuth('signup')" in body
 
 
+def test_the_results_gate_names_what_the_account_keeps():
+    """Повод регистрироваться — две конкретные вещи, а не «зарегистрируйтесь».
+
+    Карточка гейта на экране результата продавала только роадмап: студент не
+    видел, что ещё он теряет, закрыв вкладку. Пусть называет поимённо —
+    роадмап и план на сегодня, ошибки/освоение/история, которые не живут в
+    одном браузере — и честно говорит, что остальное и так без аккаунта (ТЗ §4).
+    """
+    start, end = body_span("showResults")
+    body = SOURCE[start:end]
+    assert "Сохранить роадмап и прогресс" in body
+    assert "Keep the roadmap and your progress" in body
+    assert "работает и без аккаунта" in body
+    assert "works without an account too" in body
+
+
 def test_the_roadmap_explains_every_week_it_hands_out():
     start, end = body_span("showRoadmap")
     body = SOURCE[start:end]

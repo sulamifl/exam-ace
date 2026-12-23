@@ -23,6 +23,7 @@ from csca_engine import sprint as engine
 from csca_engine.content import ContentBank
 
 from . import sprint_page as _page
+from .gtag import with_analytics
 
 logger = logging.getLogger("eduos.sprint")
 
@@ -72,8 +73,11 @@ def create_router(bank: ContentBank) -> APIRouter:
 
     @router.get("/page", response_class=HTMLResponse, include_in_schema=False)
     def page() -> HTMLResponse:
-        """Страница спринта: один экран, без сборки и без регистрации."""
-        return HTMLResponse(_page.PAGE_HTML)
+        """Страница спринта: один экран, без сборки и без регистрации.
+
+        Тег добавлен 22.12.2026: страница была вне отчёта целиком.
+        """
+        return HTMLResponse(with_analytics(_page.PAGE_HTML))
 
     return router
 

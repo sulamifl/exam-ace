@@ -195,7 +195,9 @@ def block_line(plan) -> tuple[str, int]:
     return label, int(getattr(block, "minutes", 0) or 0)
 
 
-def review(*, users, sessions, ledger: Ledger, today: date, now: float | None = None) -> list[Letter]:
+def review(
+    *, users, sessions, ledger: Ledger, today: date, now: float | None = None, nudge: bool = False
+) -> list[Letter]:
     """Compose every letter that is due today. Sends nothing, writes nothing."""
     letters: list[Letter] = []
     for account in users.all():
@@ -220,6 +222,7 @@ def review(*, users, sessions, ledger: Ledger, today: date, now: float | None = 
             sent=ledger.sent(email),
             opted_out=ledger.opted_out(email),
             now=now,
+            nudge=nudge,
         )
         if not decision.due:
             continue
@@ -238,6 +241,7 @@ def review(*, users, sessions, ledger: Ledger, today: date, now: float | None = 
             block=block,
             minutes=minutes,
             note=missed_note,
+            nudge=nudge and rung == 0,
         )
         letters.append(
             Letter(email=email, decision=decision.public(), subject=subject, text=text, html=html)

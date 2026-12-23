@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from . import admissions_match as match
 from . import grill_me as grill
 from . import grill_page as _page
+from .gtag import with_analytics
 
 logger = logging.getLogger("eduos.grill")
 
@@ -152,12 +153,17 @@ def create_router(match_of: Optional[Callable[[Dict[str, Any]], List[Dict[str, A
 
     @router.get("/page", response_class=HTMLResponse, include_in_schema=False)
     def page() -> HTMLResponse:
-        """Страница 🍖 Grill Me: подбор программы/вуза у абитуриента."""
+        """Страница 🍖 Grill Me: подбор программы/вуза у абитуриента.
+
+        Тег добавлен 22.12.2026: страница была вне отчёта целиком.
+        """
         return HTMLResponse(
-            _page.page_html(
-                endpoint="/api/grill", product=PRODUCT, schema=grill.SCHEMA,
-                brand="CSCA Prep", back_href="/#admissions", back_label="← К приёму",
-                theme=THEME,
+            with_analytics(
+                _page.page_html(
+                    endpoint="/api/grill", product=PRODUCT, schema=grill.SCHEMA,
+                    brand="CSCA Prep", back_href="/#admissions", back_label="← К приёму",
+                    theme=THEME,
+                )
             )
         )
 

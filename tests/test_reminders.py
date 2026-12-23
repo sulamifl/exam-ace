@@ -647,3 +647,102 @@ def test_a_healthy_status_has_no_error(monkeypatch):
 
     monkeypatch.setattr(rr, "_state", {"lastRunDay": None, "lastReport": None, "lastError": None})
     assert rr.status()["lastError"] is None
+
+
+# -- вечерний слот: первое письмо в тот же день ------------------------------
+#
+# Утренний слот считает полные сутки тишины, а планировщик просыпается раз в
+# сутки утром: студент, практиковавшийся в понедельник вечером, слышал от нас
+# только в среду. Вечерний слот спрашивает «начат ли сегодняшний план» и пишет
+# про сегодня, а не про «пропущенный день», которого у студента ещё нет.
+
+EVENING = datetime.combine(TODAY, time(19, 0), tzinfo=timezone.utc).timestamp()
+
+
+def test_the_evening_slot_writes_the_same_day_after_a_day_without_practice():
+    decision = reminders.due(last_active=EVENING - DAY, today=TODAY, now=EVENING, nudge=True)
+    assert decision.due is True
+    assert decision.stage == reminders.LADDER[0]
+    assert decision.sent == 0
+
+
+def test_the_evening_slot_leaves_alone_who_practised_today():
+    decision = reminders.due(last_active=EVENING - 3600, today=TODAY, now=EVENING, nudge=True)
+    assert decision.due is False
+    assert decision.reason == "practised today"
+
+
+def test_the_evening_slot_only_opens_the_first_rung():
+    decision = reminders.due(
+        last_active=EVENING - 5 * DAY, today=TODAY, sent=["2026-03-09"], now=EVENING, nudge=True
+    )
+    assert decision.due is False, "второе письмо в тот же день лестницей не предусмотрено"
+
+
+def test_the_evening_letter_is_about_today_not_about_a_day_off():
+    subject, text, _html = reminders.compose(0, 1, nudge=True)
+    assert subject == "CSCA Prep: today's plan is still open"
+    assert "not a single question answered yet" in text
+    assert "You did not practise yesterday" not in text
+
+
+def test_the_morning_letter_still_waits_for_a_full_day():
+    # Десять часов тишины — это ещё не пропущенный день: утренний слот молчит.
+    decision = reminders.due(last_active=NOON - 10 * 3600, today=TODAY, now=NOON)
+    assert decision.due is False
+    assert decision.reason == "practised today"
+
+
+def test_the_evening_review_writes_while_the_day_still_counts(tmp_path):
+    # Последний ответ — вчера вечером: письмо уходит сегодня же, а не через сутки.
+    ledger = sr.Ledger(tmp_path / "reminders.json")
+    letters = sr.review(
+        users=FakeUsers(an_account()),
+        sessions=FakeSessions(s1=a_session(at=EVENING - DAY - 3600)),
+        ledger=ledger,
+        today=TODAY,
+        now=EVENING,
+        nudge=True,
+    )
+    assert len(letters) == 1
+    assert letters[0].subject == "CSCA Prep: today's plan is still open"
+
+
+def test_the_evening_review_leaves_alone_who_was_here_this_morning(tmp_path):
+    # Утром студент заходил — вечером напоминать не о чем.
+    ledger = sr.Ledger(tmp_path / "reminders.json")
+    letters = sr.review(
+        users=FakeUsers(an_account()),
+        sessions=FakeSessions(s1=a_session(at=EVENING - 10 * 3600)),
+        ledger=ledger,
+        today=TODAY,
+        now=EVENING,
+        nudge=True,
+    )
+    assert letters == []
+
+
+def test_the_scheduler_knows_both_slots(monkeypatch):
+    from app import reminders_runner as rr
+
+    monkeypatch.delenv("REMINDERS_HOUR", raising=False)
+    monkeypatch.delenv("REMINDERS_EVENING_HOUR", raising=False)
+    assert rr.hour() == 9
+    assert rr.evening_hour() == 18
+    monkeypatch.setenv("REMINDERS_EVENING_HOUR", "20")
+    assert rr.evening_hour() == 20
+    monkeypatch.setenv("REMINDERS_EVENING_HOUR", "not-an-hour")
+    assert rr.evening_hour() == 18
+    monkeypatch.setenv("REMINDERS_EVENING_HOUR", "3")
+    assert rr.evening_hour() == 18, "вечерний слот не может наступить раньше утреннего"
+
+
+def test_the_status_reports_the_evening_slot(monkeypatch):
+    from app import reminders_runner as rr
+
+    monkeypatch.delenv("REMINDERS_HOUR", raising=False)
+    monkeypatch.delenv("REMINDERS_EVENING_HOUR", raising=False)
+    monkeypatch.setattr(rr, "_state", {"lastRunDay": None, "lastReport": None, "lastError": None})
+    status = rr.status()
+    assert status["hour"] == 9
+    assert status["eveningHour"] == 18

@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from . import exampacks as packs
 from . import rubrics
 from .exams_page import PAGE_HTML
+from .gtag import with_analytics
 
 
 class GradeIn(BaseModel):
@@ -40,8 +41,13 @@ def create_router(catalog: Optional[packs.ExamPacks] = None) -> APIRouter:
 
     @router.get("/page", response_class=HTMLResponse, include_in_schema=False)
     def page() -> HTMLResponse:
-        """Экран экзаменов: наборы, проверка, тренировка произношения."""
-        return HTMLResponse(PAGE_HTML)
+        """Экран экзаменов: наборы, проверка, тренировка произношения.
+
+        Тег здесь до 22.12.2026 не стоял вовсе: страница жила вне отчёта, и
+        сколько людей пришло на устную часть, было не видно. Моста у неё нет,
+        поэтому page_view даёт сам сниппет (app/gtag.py) — по одному на маршрут.
+        """
+        return HTMLResponse(with_analytics(PAGE_HTML))
 
     @router.get("")
     def exam_list() -> Dict[str, Any]:

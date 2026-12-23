@@ -26,7 +26,7 @@ import time
 from datetime import date, datetime
 from pathlib import Path
 
-__all__ = ["enabled", "hour", "run_once", "start", "status"]
+__all__ = ["enabled", "evening_hour", "hour", "run_once", "start", "status"]
 
 log = logging.getLogger("app.reminders")
 
@@ -73,7 +73,24 @@ def hour() -> int:
     return value if 0 <= value <= 23 else 9
 
 
-def run_once(today: date | None = None, *, now: float | None = None) -> dict:
+def evening_hour() -> int:
+    """Час вечернего слота: первое письмо про сегодняшний план, а не про вчера.
+
+    Утренний слот считает полные сутки тишины (лестница 1/3/7), и студент,
+    практиковавшийся в понедельник вечером, слышал от нас только в среду.
+    Вечерний слот спрашивает «начат ли сегодняшний план» и пишет в тот же день.
+    """
+    raw = os.getenv("REMINDERS_EVENING_HOUR", "18").strip()
+    try:
+        value = int(raw)
+    except ValueError:
+        return 18
+    if not 0 <= value <= 23:
+        return 18
+    return value if value >= hour() else 18
+
+
+def run_once(today: date | None = None, *, now: float | None = None, nudge: bool = False) -> dict:
     """Один прогон: подтверждённые живые адреса, у которых сегодня есть письмо."""
     runner = _runner()
     day = today or date.today()
@@ -82,10 +99,13 @@ def run_once(today: date | None = None, *, now: float | None = None) -> dict:
     sessions = runner.store_module.SessionStore(bank)
     ledger = runner.Ledger()
 
-    letters = runner.review(users=users, sessions=sessions, ledger=ledger, today=day, now=now)
+    letters = runner.review(
+        users=users, sessions=sessions, ledger=ledger, today=day, now=now, nudge=nudge
+    )
     live = runner.live_only(letters)
     report = runner.deliver(live, ledger=ledger, today=day)
     report["skippedExample"] = len(letters) - len(live)
+    report["slot"] = "evening" if nudge else "morning"
     _state["lastRunDay"] = day.isoformat()
     _state["lastReport"] = report
     _state["lastError"] = None
@@ -104,6 +124,7 @@ def status() -> dict:
     return {
         "enabled": enabled(),
         "hour": hour(),
+        "eveningHour": evening_hour(),
         "lastRunDay": _state["lastRunDay"],
         "lastReport": _state["lastReport"],
         "lastError": _state["lastError"],
@@ -115,8 +136,13 @@ def _loop() -> None:  # pragma: no cover - фоновый поток
         try:
             moment = datetime.now()
             today = moment.date().isoformat()
-            if moment.hour >= hour() and _state["lastRunDay"] != today:
-                run_once()
+            # Два слота в сутки: утренний (полные сутки тишины, лестница 1/3/7) и
+            # вечерний (сегодняшний план не начат). Ключ — день+слот, поэтому
+            # тик каждые 15 минут не рассылает одно письмо дважды.
+            slot = "evening" if moment.hour >= evening_hour() else "morning"
+            if moment.hour >= hour() and _state.get("lastRunSlot") != f"{today}:{slot}":
+                run_once(nudge=slot == "evening")
+                _state["lastRunSlot"] = f"{today}:{slot}"
         except Exception as exc:  # noqa: BLE001 — расписание не должно убивать сервер
             # Причина видна не только в логах хоста: ``/api/reminders`` без этого
             # поля выглядел бы как «ещё не наступил час», а не «расписание сломано».

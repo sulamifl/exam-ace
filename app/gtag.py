@@ -10,9 +10,14 @@ well-formed stream ID. Two reasons to be strict about this:
   nothing, which is worse than no tag, because the dashboard looks fine while
   staying empty. A malformed value is ignored and reported once.
 
-The UI is a single page whose screens live behind the hash, so ``hashchange``
-is turned into a ``page_view``: without it GA would count one visit per reload
-and would never show which screen students actually reach.
+Two kinds of page wear this tag. The single-page app reports every screen itself
+through its own bridge (``window.__screenBridge`` in ``web/index.html``), so the
+bridge owns ``page_view`` there. The standalone pages — exams, HSKK, admissions —
+have no bridge and get one ``page_view`` per hash route from here instead.
+
+Counting both was the bug worth naming: over 24.09–23.12.2026 the property
+recorded 1492 ``page_view`` against 672 ``screen_view``, because every hash
+change on the app page was counted a second time by the snippet below.
 """
 
 from __future__ import annotations
@@ -91,15 +96,23 @@ def snippet(stream_id: str | None = None) -> str:
   // analytics bridge in web/index.html), so counting one here as well would
   // double the first screen and flatten the depth the screenshots are about.
   gtag('config', '{stream_id}', {{ send_page_view: false }});
-  // Screens are hash routes: the document never reloads, so the visit has to be
+  // Screens are hash routes: the document never reloads, so a visit has to be
   // reported by hand or the dashboard only ever sees the landing screen.
   // ``page_location`` and not ``page_path``: GA4 ignores a hand-written page_path
   // in an event, so the screen name has to ride inside a parameter it reads.
-  window.addEventListener('hashchange', () => {{
-    gtag('event', 'page_view', {{
+  //
+  // Only for pages that have no bridge of their own. The single-page app sets
+  // ``window.__screenBridge`` in its <script>, which runs before ``load`` — so
+  // it reports every screen itself and this must stay quiet, or each screen is
+  // counted twice (1492 page_view against 672 screen_view in 90 days).
+  window.addEventListener('load', () => {{
+    if (window.__screenBridge) return;
+    const report = () => gtag('event', 'page_view', {{
       page_location: window.location.href,
       page_title: document.title,
     }});
+    report();
+    window.addEventListener('hashchange', report);
   }});
   // The product is bilingual and remembers the choice in localStorage, so the
   // language cannot be read from the URL: it is read from the document, once on

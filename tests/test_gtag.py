@@ -94,6 +94,20 @@ def test_every_screen_reports_itself_so_depth_is_visible(client, monkeypatch):
     assert "page_location: `${base}#${view}`" in page
 
 
+def test_the_bridge_owns_page_view_on_the_app_page(client, monkeypatch):
+    """Один экран считался дважды: мост и собственный ``hashchange`` сниппета.
+
+    За 90 дней (24.09–23.12.2026) в отчёте 1492 ``page_view`` против 672
+    ``screen_view`` — разница и есть этот дубль. Мост объявляет себя флагом
+    ``window.__screenBridge``, сниппет его видит и молчит; страницы без моста
+    (экзамены, HSKK, приём) по-прежнему получают ``page_view`` от сниппета.
+    """
+    monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
+    page = client.get("/").text
+    assert "window.__screenBridge = true;" in page, "мост обязан назваться"
+    assert "if (window.__screenBridge) return;" in page, "сниппет обязан уступить"
+
+
 def test_every_screen_has_a_funnel_step():
     """A screen without a step is a hole in the funnel report: it lands in
     `other` and the drop-off between the two sides of it is invisible."""

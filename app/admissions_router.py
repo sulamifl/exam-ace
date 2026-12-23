@@ -31,6 +31,7 @@ from . import tracks
 from . import universities as uni
 from .issut import counselor
 from .issut import executor as issut_executor
+from .gtag import with_analytics
 from .issut import guardrails, perception, strategy
 from .issut import memory as issut_memory
 
@@ -954,7 +955,8 @@ def create_router(
 
     @router.get("/page", response_class=HTMLResponse, include_in_schema=False)
     def page() -> HTMLResponse:
-        return HTMLResponse(PAGE_HTML)
+        """Экран приёма. Тег добавлен 22.12.2026: страница была вне отчёта."""
+        return HTMLResponse(with_analytics(PAGE_HTML))
 
     # --- демо-форма вуза: мишень для живой подачи -------------------------
     # Сайты вузов не размечены контрактом восприятия, поэтому «нажать

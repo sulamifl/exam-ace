@@ -37,6 +37,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from . import pronunciation_router as pronunciation
 from . import rubrics
+from .gtag import with_analytics
 from .hskk_page import PAGE_HTML
 
 log = logging.getLogger("eduos.hskk")
@@ -398,8 +399,12 @@ def create_router(
 
     @router.get("/page", response_class=HTMLResponse, include_in_schema=False)
     def page() -> HTMLResponse:
-        """Экран HSKK: задание, запись, разбор GOP и рубрика уровня."""
-        return HTMLResponse(PAGE_HTML)
+        """Экран HSKK: задание, запись, разбор GOP и рубрика уровня.
+
+        Тег здесь до 22.12.2026 не стоял вовсе. Своего моста у страницы нет,
+        поэтому page_view даёт сниппет (app/gtag.py) — по одному на маршрут.
+        """
+        return HTMLResponse(with_analytics(PAGE_HTML))
 
     @router.get("")
     def prompt_list(

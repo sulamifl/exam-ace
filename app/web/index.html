@@ -1355,6 +1355,13 @@ const state = {
    её перехватывает сеттер ниже: и текущие 26 присваиваний, и все будущие
    автоматически дают page_view со screen. Пока поток не настроен и тега нет,
    обе функции — no-op, и ошибка аналитики никогда не ломает интерфейс. */
+/* Мост — единственный источник page_view на этой странице. Скрипт из <head>
+   (app/gtag.py) видит этот флаг и не заводит свой обработчик hashchange:
+   иначе каждый экран считался дважды — 1492 page_view против 672 screen_view
+   за 90 дней. Отдельные страницы (экзамены, HSKK, поступление) моста не имеют
+   и получают свой page_view там же. */
+window.__screenBridge = true;
+
 function gtagEvent(name, params) {
   try {
     // Тег объявляет window.gtag в <head>; пока его нет, вызов пропускается.
@@ -3536,12 +3543,47 @@ function renderDiagnosticQuestion() {
       <p class="muted">${tTopic(rawQ.topic)} · ${tSkill(rawQ.skill)} · ${tDifficulty(rawQ.difficulty)}</p>
     </div>`;
   bindOptions();
-  setActions([{
+  const bar = [{
     label: state.cursor + 1 === questions.length ? (isRu ? 'Завершить тест →' : 'Finish diagnostic →') : (isRu ? 'Следующий вопрос →' : 'Next question →'),
     variant: 'primary',
     disabled: true,
     onClick: nextDiagnosticQuestion,
-  }]);
+  }];
+  // Шесть ответов уже дают оценку уровня (PRD §9), а 48 вопросов — это вся
+  // официальная бумага. Из 91 человека, открывшего диагностику, до первого
+  // ответа дошли 9: стена стоит на входе, а не в середине. Выход с тем, что уже
+  // отвечено, — не поблажка: движок считает результат по любому числу ответов и
+  // неотвеченные темы честно помечает «unknown».
+  if (state.answers.length >= EARLY_EXIT_AFTER) {
+    bar.push({
+      label: isRu
+        ? `Показать результат по ${state.answers.length} ответам`
+        : `Show my level from these ${state.answers.length} answers`,
+      onClick: finishDiagnosticEarly,
+    });
+  }
+  setActions(bar);
+}
+
+/* Сколько ответов нужно, прежде чем предложить забрать результат. */
+const EARLY_EXIT_AFTER = 6;
+
+function finishDiagnosticEarly() {
+  const question = state.diagnostic.questions[state.cursor];
+  // Ответ на текущем экране тоже считаем: он уже выбран, терять его незачем.
+  if (question && state.currentChoice != null) {
+    state.answers.push({
+      questionId: question.id,
+      chosen: state.currentChoice,
+      elapsed: Math.max(1, Math.round((Date.now() - state.startedAt) / 1000)),
+    });
+    state.currentChoice = null;
+  }
+  gtagEvent('diagnostic_early_finish', {
+    answered: state.answers.length,
+    question_count: state.diagnostic.questions.length,
+  });
+  submitDiagnostic();
 }
 
 function nextDiagnosticQuestion() {
@@ -3575,7 +3617,13 @@ async function submitDiagnostic() {
     target_score: finished.targetScore,
     ...gtagNumber('estimated_score_num', finished.estimatedScore),
   });
-  showResults(data);
+  // Балл по части ответов не выдаём за полный: темы, до которых студент не
+  // дошёл, помечены «unknown», и об этом сказано прямо в результате.
+  const total = (state.diagnostic && state.diagnostic.questions.length) || state.answers.length;
+  const answered = state.answers.length;
+  showResults(data, answered < total ? (isRu
+    ? `Балл посчитан по ${answered} ответам из ${total} — остальные темы пока помечены «Недостаточно данных». Полная диагностика уточнит оценку.`
+    : `This score is built from ${answered} of ${total} answers — the untouched topics are marked “Not enough data yet”. The full diagnostic sharpens the estimate.`) : '');
 }
 
 /* ------------------------------------------------------------- viral sharing & fomo */
@@ -3831,13 +3879,18 @@ function showResults(data, note = '') {
     : html`
     <div class="card" style="border-color: rgba(99, 102, 241, 0.35);">
       <div class="row" style="margin-bottom:6px;">
-        <span class="label" style="margin:0; color:#A5B4FC;">${isRu ? 'Ваш текущий результат сохранен' : 'Your score above is yours either way'}</span>
+        <span class="label" style="margin:0; color:#A5B4FC;">${isRu ? 'Результат выше останется у вас в любом случае' : 'The score above is yours either way'}</span>
       </div>
-      <h2>${isRu ? 'Сохранить роадмап' : 'Keep the roadmap'}</h2>
+      <h2>${isRu ? 'Сохранить роадмап и прогресс' : 'Keep the roadmap and your progress'}</h2>
+      <p class="muted" style="margin:0 0 10px;">
+        ${isRu
+          ? `Аккаунт нужен ровно для двух вещей. Первая: понедельный роадмап и план на сегодня строятся по вашему профилю — они распишут оставшиеся ${result.daysLeft} дней до экзамена по темам. Вторая: ошибки, освоение тем и история ответов живут в аккаунте, а не в одном браузере.`
+          : `An account is for exactly two things. First: the week-by-week roadmap and today's plan are built from your profile — they lay out the ${result.daysLeft} days left before the exam, module by module. Second: your mistakes, topic mastery and answer history live in the account, not in one browser.`}
+      </p>
       <p class="muted" style="margin:0 0 12px;">
         ${isRu
-          ? `Понедельный роадмап и план на сегодня формируются для зарегистрированных учеников. Зарегистрируйтесь, и мы распишем оставшиеся ${result.daysLeft} дней до экзамена по темам.`
-          : `The week-by-week roadmap and today's plan are built for registered students. Sign up and we lay out the ${result.daysLeft} days left before the exam, module by module.`}
+          ? 'Всё остальное — диагностика, тренировки, пробники, разбор ошибок — работает и без аккаунта.'
+          : 'Everything else — the diagnostic, practice, mock tests, mistake review — works without an account too.'}
       </p>
       <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">${isRu ? 'Создать аккаунт' : 'Create an account'}</button>
     </div>`}`;
@@ -6999,6 +7052,58 @@ function openProgressReport() {
   window.open(`/api/progress/report?subject=${encodeURIComponent(subject)}`, '_blank', 'noopener');
 }
 
+/* --------------------------------------------------- готовность платить
+   Вопрос честный и ровно один: продукт бесплатен целиком (PRD §22), и этот
+   ответ ничего не закрывает и не открывает. Он нужен, чтобы «сколько человек
+   готовы платить» было числом из отчёта, а не догадкой: три корзины, один тап,
+   событие wtp_answer в GA4, выбор остаётся в браузере — второй раз не спрашиваем. */
+const WTP_KEY = 'wtp_answer';
+const WTP_OPTIONS = [
+  { key: 'yes', ru: 'Да, заплатил бы', en: 'Yes, I would pay' },
+  { key: 'cheap', ru: 'Да, но только если это будет недорого', en: 'Yes, but only if it stays cheap' },
+  { key: 'no', ru: 'Нет — только бесплатно', en: 'No — free only' },
+];
+
+function wtpAnswer() {
+  try { return localStorage.getItem(WTP_KEY) || ''; } catch (e) { return ''; }
+}
+
+function answerWtp(value) {
+  try { localStorage.setItem(WTP_KEY, value); } catch (e) {}
+  gtagEvent('wtp_answer', { answer: value });
+  showProgress();
+}
+
+function wtpCard(isRu) {
+  const heading = isRu ? 'Один вопрос не про учёбу' : 'One question, not about studying';
+  if (wtpAnswer()) {
+    return html`
+    <div class="card" style="border-color: rgba(148, 163, 184, 0.25);">
+      <h2>${heading}</h2>
+      <p class="muted" style="margin:0;">${isRu
+        ? 'Ответ записан, спасибо. CSCA Prep остаётся бесплатным целиком — на доступ это никак не влияет.'
+        : 'Recorded, thank you. CSCA Prep stays free in full — the answer changes nothing about access.'}</p>
+    </div>`;
+  }
+  return html`
+    <div class="card" style="border-color: rgba(148, 163, 184, 0.25);">
+      <h2>${heading}</h2>
+      <p class="muted" style="margin:0 0 10px;">
+        ${isRu
+          ? 'CSCA Prep бесплатен целиком и таким останется: платных функций здесь нет. Но нам важно знать, есть ли у него цена для вас. Если бы он стоил денег — вы бы платили?'
+          : 'CSCA Prep is free in full and will stay that way: nothing here is paid-only. Still, we need to know whether it is worth money to you. If it cost money — would you pay?'}
+      </p>
+      ${WTP_OPTIONS.map((option) => html`
+        <button class="ghost" style="width:100%; text-align:left; border:1px solid var(--line); margin-bottom:6px;"
+          data-wtp="${option.key}">${isRu ? option.ru : option.en}</button>`).join('')}
+      <p class="muted" style="margin:6px 0 0; font-size:12px;">
+        ${isRu
+          ? 'Ответ уходит в обезличенную статистику и остаётся в этом браузере — второй раз мы не спросим.'
+          : 'The answer goes to anonymous statistics and stays in this browser — we will not ask twice.'}
+      </p>
+    </div>`;
+}
+
 async function showProgress() {
   state.currentView = 'progress';
   setActiveNav('progress');
@@ -7133,10 +7238,15 @@ async function showProgress() {
         ${mistakeGroups.length > MISTAKE_GROUPS
           ? html`<p class="muted">${isRu ? `Показаны ${MISTAKE_GROUPS} навыков из ${mistakeGroups.length} — начинайте с верхних.` : `Showing ${MISTAKE_GROUPS} of ${mistakeGroups.length} skills — start from the top.`}</p>`
           : ''}` : `<p class="muted">${isRu ? 'Ошибок пока не зафиксировано.' : 'No mistakes recorded yet.'}</p>`}
-    </div>`;
+    </div>
+
+    ${wtpCard(isRu)}`;
 
   app.querySelectorAll('[data-topic]').forEach((button) => {
     button.onclick = () => showTopicSetup(button.dataset.topic);
+  });
+  app.querySelectorAll('[data-wtp]').forEach((button) => {
+    button.onclick = () => answerWtp(button.dataset.wtp);
   });
   const openMocks = document.getElementById('open-mocks');
   if (openMocks) openMocks.onclick = showMocks;

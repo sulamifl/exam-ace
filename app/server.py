@@ -58,6 +58,7 @@ from . import (
     progress_router,
     pronunciation_router,
     reminders_runner,
+    seo,
     sprint_router,
     tracks,
     tutor_router,
@@ -348,15 +349,35 @@ def _federate(session: Session, attempts, *, source: str) -> None:
 # --------------------------------------------------------------- routes
 
 
+def _public_base(request: Request) -> str:
+    """Origin the public pages advertise: ``PUBLIC_BASE_URL``, else the request's."""
+    return seo.base_url(fallback=str(request.base_url))
+
+
 @app.get("/", include_in_schema=False)
-def index() -> Response:
+def index(request: Request) -> Response:
     if not INDEX_FILE.exists():  # pragma: no cover - defensive
         raise HTTPException(status_code=500, detail="UI files are missing.")
+    # Description, canonical and the preview card: without them a crawler had a
+    # <title> and nothing else, and 850 sessions in 90 days brought not one
+    # visitor from Organic Search.
+    html = seo.with_meta(INDEX_FILE.read_text(encoding="utf-8"), _public_base(request))
     if not analytics_tag():
-        # No measurement ID: the page goes out untouched, so a copy of the app
-        # that is not meant to be measured never calls googletagmanager.com.
-        return FileResponse(INDEX_FILE)
-    return HTMLResponse(with_analytics(INDEX_FILE.read_text(encoding="utf-8")))
+        # No measurement ID: the page goes out without the tag, so a copy of the
+        # app that is not meant to be measured never calls googletagmanager.com.
+        return HTMLResponse(html)
+    return HTMLResponse(with_analytics(html))
+
+
+@app.get("/robots.txt", include_in_schema=False)
+def robots_txt(request: Request) -> Response:
+    """Both /robots.txt and /sitemap.xml used to answer 404."""
+    return Response(seo.robots_txt(_public_base(request)), media_type="text/plain")
+
+
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap_xml(request: Request) -> Response:
+    return Response(seo.sitemap_xml(_public_base(request)), media_type="application/xml")
 
 
 @app.get("/translations_ru.json", include_in_schema=False)

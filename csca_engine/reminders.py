@@ -12,6 +12,11 @@ Three decisions worth naming:
   Counting off the number already sent means a night the cron did not run costs
   nothing: the letter that should have gone out on day three goes out on day
   four, once, instead of skipping a rung forever.
+* **The first letter has an evening slot as well.** The ladder counts full days,
+  and the scheduler wakes up once in the morning: a student who practised at 20:00
+  on Monday heard from us only on Wednesday. The evening slot (``nudge=True``)
+  asks the smaller question — *has today's plan been started at all* — and writes
+  about today, not about a "day off" the student has not had yet.
 * **Silence is the default.** Every guard below returns a reason, so a dry run
   can explain itself. A reminder that cannot say why it exists should not be
   sent.
@@ -112,6 +117,11 @@ def _stamp(today: date, now: float | None) -> float:
     return datetime.combine(today, time.min, tzinfo=timezone.utc).timestamp()
 
 
+def _day_of(stamp: float) -> date:
+    """Дата отметки в UTC — в той же системе, в которой задан ``today``."""
+    return datetime.fromtimestamp(stamp, tz=timezone.utc).date()
+
+
 def due(
     *,
     last_active: float | None,
@@ -119,11 +129,14 @@ def due(
     sent=(),
     opted_out: bool = False,
     now: float | None = None,
+    nudge: bool = False,
 ) -> Decision:
     """Decide whether this student gets a letter today.
 
     ``sent`` is the list of ISO dates already posted to them. ``now`` defaults
     to the start of ``today`` in UTC, so a dry run of the same day is stable.
+    ``nudge`` — вечерний слот: спрашиваем не «сколько дней тишины», а «начат ли
+    сегодняшний план», и письмо уходит в тот же день, а не через сутки.
     """
     stamps = _days(sent)
     count = len(stamps)
@@ -133,7 +146,31 @@ def due(
     if last_active is None:
         return Decision(False, "never practised, so there is nothing to come back to", sent=count)
 
-    silent = silent_days(_stamp(today, now), last_active) or 0
+    moment = _stamp(today, now)
+    if nudge:
+        # Вечерний слот открывает только первую ступень: если письмо уже ушло,
+        # дальше работает лестница 1/3/7, и второй письму в тот же день взяться
+        # неоткуда.
+        if count:
+            return Decision(
+                False,
+                "the evening slot only opens the first rung of the ladder",
+                stage=LADDER[0],
+                sent=count,
+            )
+        if _day_of(last_active) >= today:
+            return Decision(False, "practised today", silent=0, sent=count)
+        if today in stamps:
+            return Decision(False, "already wrote today", stage=LADDER[0], silent=1, sent=count)
+        return Decision(
+            True,
+            "letter 1 of 3: today's plan has not been started",
+            stage=LADDER[0],
+            silent=silent_days(moment, last_active) or 1,
+            sent=count,
+        )
+
+    silent = silent_days(moment, last_active) or 0
     if silent <= 0:
         return Decision(False, "practised today", silent=silent, sent=count)
 
@@ -179,12 +216,14 @@ def compose(
     block: str = "",
     minutes: int = 0,
     note: str = "",
+    nudge: bool = False,
 ) -> tuple[str, str, str]:
     """Subject, plain text and HTML for one rung of the ladder.
 
     ``block``/``minutes`` come from ``planner.next_block``; ``note`` is the
     missed-day sentence the plan already wrote. Both are optional so the letter
-    still reads as a sentence when the caller has no plan to quote.
+    still reads as a sentence when the caller has no plan to quote. ``nudge``
+    пишет про сегодняшний день: «пропущенного дня» у студента ещё нет.
     """
     if not 0 <= stage < STAGES:
         raise ValueError(f"stage {stage} is outside the reminders ladder (0..{STAGES - 1})")
@@ -194,7 +233,14 @@ def compose(
     if block:
         next_line = f"Your next block: {block}" + (f" ({minutes} min)." if minutes else ".")
 
-    if stage == 0:
+    if stage == 0 and nudge:
+        subject = f"{APP_NAME}: today's plan is still open"
+        opening = [
+            "Today's plan is still open: not a single question answered yet.",
+            "Everything you were working on is exactly where you left it.",
+        ]
+        closing = "One block is enough to keep the streak of days alive."
+    elif stage == 0:
         subject = f"{APP_NAME}: one day off"
         opening = [
             "You did not practise yesterday, and a single day off is not a lost week.",
