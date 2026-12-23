@@ -3535,6 +3535,11 @@ function renderDiagnosticQuestion() {
         <span class="muted">${isRu ? `Вопрос ${state.cursor + 1} из ${questions.length}` : `Question ${state.cursor + 1} of ${questions.length}`}</span>
       </div>
       <div class="bar"><i style="width:${progress}%"></i></div>
+      ${state.answers.length < EARLY_EXIT_AFTER
+        ? `<p class="muted">${isRu
+          ? `Полная диагностика — ${questions.length} вопросов, но первые ${EARLY_EXIT_AFTER} ответов уже дают оценку уровня: после них можно забрать результат, не доходя до конца.`
+          : `The full diagnostic is ${questions.length} questions, but the first ${EARLY_EXIT_AFTER} answers already give your level — after them you can take the result without finishing the paper.`}</p>`
+        : ''}
       ${contextBlock(rawQ)}
       <p class="qtext">${question.question}</p>
       <div id="options" class="option-card-list">
@@ -3568,15 +3573,36 @@ function renderDiagnosticQuestion() {
 /* Сколько ответов нужно, прежде чем предложить забрать результат. */
 const EARLY_EXIT_AFTER = 6;
 
+/* Ответ диагностики раньше не попадал в аналитику вовсе: question_answered
+   слал только submitAnswer() (практика и пробники). Из-за этого про «начал
+   диагностику и бросил» было видно только diagnostic_start — ни номера
+   вопроса, на котором человек остановился, ни темы. Правильность ответа
+   диагностики считает сервер (клиент ответов не знает), поэтому correct здесь
+   не отправляем: врать нулём хуже, чем не слать вовсе. */
+function reportDiagnosticAnswer(question, elapsed) {
+  const total = (state.diagnostic && state.diagnostic.questions.length) || 0;
+  gtagEvent('question_answered', {
+    mode: 'diagnostic',
+    question_id: (question && question.id) || '',
+    topic: (question && question.topic) || 'unknown',
+    question_index: state.cursor + 1,
+    question_count: total,
+    elapsed_seconds: elapsed,
+    ...gtagNumber('elapsed_seconds_num', elapsed),
+  });
+}
+
 function finishDiagnosticEarly() {
   const question = state.diagnostic.questions[state.cursor];
   // Ответ на текущем экране тоже считаем: он уже выбран, терять его незачем.
   if (question && state.currentChoice != null) {
+    const elapsed = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
     state.answers.push({
       questionId: question.id,
       chosen: state.currentChoice,
-      elapsed: Math.max(1, Math.round((Date.now() - state.startedAt) / 1000)),
+      elapsed,
     });
+    reportDiagnosticAnswer(question, elapsed);
     state.currentChoice = null;
   }
   gtagEvent('diagnostic_early_finish', {
@@ -3588,11 +3614,13 @@ function finishDiagnosticEarly() {
 
 function nextDiagnosticQuestion() {
   const question = state.diagnostic.questions[state.cursor];
+  const elapsed = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
   state.answers.push({
     questionId: question.id,
     chosen: state.currentChoice ?? null,
-    elapsed: Math.max(1, Math.round((Date.now() - state.startedAt) / 1000)),
+    elapsed,
   });
+  reportDiagnosticAnswer(question, elapsed);
   state.currentChoice = null;
   state.cursor += 1;
   if (state.cursor < state.diagnostic.questions.length) renderDiagnosticQuestion();
@@ -3603,10 +3631,36 @@ async function submitDiagnostic() {
   const isRu = state.lang === 'ru';
   app.innerHTML = `<p class="muted">${isRu ? 'Оценка результатов диагностики…' : 'Scoring your diagnostic…'}</p>`;
   setActions([]);
-  const data = await api('/api/diagnostic/submit', {
-    method: 'POST',
-    body: JSON.stringify({ answers: state.answers }),
-  });
+  let data;
+  try {
+    data = await api('/api/diagnostic/submit', {
+      method: 'POST',
+      body: JSON.stringify({ answers: state.answers }),
+    });
+  } catch (error) {
+    // Раньше сбой отправки не ловил никто: экран замирал на «Оценка результатов
+    // диагностики…» с пустой панелью кнопок, diagnostic_completed не приходил
+    // вовсе, а ответы пропадали вместе с вкладкой. В GA4 это выглядело ровно
+    // так же, как «открыл первый вопрос и ушёл»: diagnostic_start есть, финиша
+    // нет. Ответы лежат в state.answers — повтор ничего не теряет.
+    gtagEvent('diagnostic_submit_failed', {
+      exam: state.exam || 'csca',
+      answered: state.answers.length,
+      status: (error && error.status) || 0,
+    });
+    app.innerHTML = html`
+      <div class="card">
+        <h2>${isRu ? 'Не получилось посчитать результат' : 'We could not score the diagnostic'}</h2>
+        <p class="muted">${isRu
+          ? `Ответы остались в этой вкладке (${state.answers.length}) — отправьте их ещё раз, как только появится связь.`
+          : `Your answers are still in this tab (${state.answers.length}) — send them again as soon as you are back online.`}</p>
+      </div>`;
+    setActions([
+      { label: isRu ? 'Отправить ещё раз' : 'Send again', variant: 'primary', onClick: submitDiagnostic },
+      { label: isRu ? 'На главную' : 'Home', onClick: loadHome },
+    ]);
+    return;
+  }
   // Ключевое событие воронки: до него доходит меньшинство, и до сих пор
   // отличить «начал» от «дошёл» было нечем — diagnostic_start есть, финиша нет.
   const finished = (data && data.result) || {};

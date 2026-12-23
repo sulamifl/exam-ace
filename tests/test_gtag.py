@@ -134,6 +134,52 @@ def test_the_funnel_events_exist_for_the_two_big_conversions():
     assert "gtagEvent('signup_completed'" in source
 
 
+def test_the_diagnostic_answers_report_the_question_they_stopped_on():
+    """Диагностика молчала в аналитике: question_answered слала только практика.
+
+    Из-за этого про «открыл диагностику и ушёл» было видно один diagnostic_start
+    — ни номера вопроса, ни темы, и отличить «ушёл с первого экрана» от
+    «ответил и упал на отправке» было нечем.
+    """
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    assert "function reportDiagnosticAnswer(" in source
+    assert "mode: 'diagnostic'" in source, "ответ диагностики помечен своим режимом"
+    assert "question_index:" in source, "номер вопроса — чтобы видеть, где человек остановился"
+    early = source.index("function finishDiagnosticEarly(")
+    nxt = source.index("function nextDiagnosticQuestion(")
+    assert "reportDiagnosticAnswer(question, elapsed)" in source[early:nxt], "досрочный финиш тоже считает ответ"
+    assert "reportDiagnosticAnswer(question, elapsed)" in source[nxt:nxt + 900], "обычный переход тоже"
+
+
+def test_a_failed_diagnostic_submit_is_not_a_dead_end():
+    """Сбой отправки раньше не ловил никто: экран замирал на «Оценка…» без кнопок.
+
+    Ответы при этом терялись вместе с вкладкой, а diagnostic_completed не
+    приходил — воронка считала такого студента ушедшим.
+    """
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    start = source.index("async function submitDiagnostic(")
+    block = source[start:source.index("\n}\n", start)]
+    assert "catch (error)" in block, "отправка диагностики обрабатывает ошибку"
+    assert "diagnostic_submit_failed" in block, "сбой виден в аналитике"
+    assert "onClick: submitDiagnostic" in block, "есть повтор без потери ответов"
+    assert "onClick: loadHome" in block, "и выход из экрана, а не тупик"
+
+
+def test_the_diagnostic_copy_names_both_numbers():
+    """Ролик обещал «тест на 6 вопросов», интерфейс показывал «Вопрос 1 из 48».
+
+    Оба числа должны стоять рядом на самом экране: полная диагностика длинная,
+    но первые шесть ответов уже дают оценку.
+    """
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    assert "const EARLY_EXIT_AFTER = 6;" in source
+    start = source.index("function renderDiagnosticQuestion(")
+    block = source[start:source.index("const EARLY_EXIT_AFTER", start)]
+    assert "вопросов, но первые" in block, "честная подпись про 48 и 6"
+    assert "EARLY_EXIT_AFTER" in block and "questions.length" in block, "числа берутся из данных, а не из воздуха"
+
+
 def test_the_mock_funnel_marks_start_answer_and_finish(client, monkeypatch):
     monkeypatch.setenv(gtag.ENV_VAR, STREAM_ID)
     page = client.get("/").text
