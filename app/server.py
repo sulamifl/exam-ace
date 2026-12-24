@@ -21,9 +21,10 @@ import os
 import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 try:
@@ -392,6 +393,80 @@ def translations_ru_file() -> FileResponse:
     if not target.exists():
         raise HTTPException(status_code=404, detail="Translations file missing.")
     return FileResponse(target, media_type="application/json")
+
+
+# ------------------------------------------------- bio links (UTM для соцсетей)
+# В TikTok и Instagram ссылка из описания не кликабельна, а «ссылка в шапке»
+# без метки падала в GA4 в (direct) вместе с прямыми заходами: 323 сессии из
+# 394 были (direct), и эффект конкретного ролика было нечем измерить.
+# Короткие адреса /t, /ig, /in ведут на главную уже размеченными, поэтому
+# один адрес в шапке профиля даёт видимый в аналитике источник.
+BIO_SOURCES = {"t": "tiktok", "ig": "instagram", "in": "linkedin"}
+BIO_CAMPAIGN = "bio"
+#: Экраны, на которые разрешено вести короткой ссылкой (`?to=...`).
+BIO_SCREENS = frozenset(
+    {
+        "landing",
+        "home",
+        "practice",
+        "mocks",
+        "progress",
+        "lessons",
+        "roadmap",
+        "admissions",
+        "account",
+        "onboarding",
+        "plan",
+    }
+)
+
+
+def _bio_target(platform: str, request: Request) -> str:
+    """Куда ведёт короткая ссылка: главная + utm платформы (+ экран по `?to=`).
+
+    Свои значения можно передать короткими именами (`?s=` источник, `?m=`
+    канал, `?c=` кампания, `?v=` ролик) или полными `utm_*` — они
+    перекрывают умолчания, так что один аккаунт может вести несколько линий.
+    """
+    query = dict(request.query_params)
+    screen = str(query.pop("to", "") or "").strip().lower().lstrip("#")
+
+    def pick(short: str, full: str) -> str:
+        return str(query.pop(short, "") or query.pop(full, "") or "").strip()
+
+    params = {
+        "utm_source": pick("s", "utm_source") or BIO_SOURCES[platform],
+        "utm_medium": pick("m", "utm_medium") or "social",
+        "utm_campaign": pick("c", "utm_campaign") or BIO_CAMPAIGN,
+    }
+    content = pick("v", "utm_content")
+    if content:
+        params["utm_content"] = content
+    for key, value in query.items():
+        # остальные метки (utm_term, utm_id, …) тоже доезжают до страницы
+        if key.startswith("utm_") and value:
+            params[key] = str(value)
+
+    target = "/?" + urlencode(params)
+    return f"{target}#{screen}" if screen in BIO_SCREENS else target
+
+
+@app.get("/t", include_in_schema=False)
+def bio_tiktok(request: Request) -> Response:
+    """Короткая ссылка для шапки профиля TikTok."""
+    return RedirectResponse(_bio_target("t", request), status_code=302)
+
+
+@app.get("/ig", include_in_schema=False)
+def bio_instagram(request: Request) -> Response:
+    """Короткая ссылка для шапки профиля Instagram."""
+    return RedirectResponse(_bio_target("ig", request), status_code=302)
+
+
+@app.get("/in", include_in_schema=False)
+def bio_linkedin(request: Request) -> Response:
+    """Короткая ссылка для профиля LinkedIn."""
+    return RedirectResponse(_bio_target("in", request), status_code=302)
 
 
 # ------------------------------------------------- EduOS shell (P1-7)
