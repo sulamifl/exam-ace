@@ -5049,8 +5049,99 @@ function renderLessonCard(rawLesson, { primary = null, secondary = null } = {}) 
       <div class="label">${isRu ? 'Пример решения' : 'Worked example'}</div><p>${lesson.example}</p>
       <div class="label">${isRu ? 'Типичная ловушка' : 'Common trap'}</div><p>${lesson.trap}</p>
       <div class="label">${isRu ? 'Запомните' : 'Remember this'}</div><p>${lesson.rememberThis}</p>
+      <div id="lessonVideoSlot" style="margin-top:14px;"></div>
     </div>`;
   setActions([primary, secondary].filter(Boolean));
+  hydrateLessonVideo(rawLesson.id);
+}
+
+/* Видеоурок по этому же микроуроку: заявка уходит на сервер, ролик собирает
+   aiwei на Mac владельца, готовый mp4 показывается тут же в <video>. Блок
+   появляется только когда видеоуроки включены (VIDEO_LESSON_SECRET): пока
+   воркера нет, кнопка «сделать видео» обещала бы невозможное. */
+let lessonVideoTimer = null;
+
+function lessonVideoHtml(lessonId, status) {
+  const isRu = state.lang === 'ru';
+  if (status.status === 'ready' && status.url) {
+    const length = Math.round(status.durationSec || 0);
+    return html`
+      <div class="label">${isRu ? 'Видеоурок' : 'Video lesson'}</div>
+      <video controls playsinline preload="metadata" src="${status.url}"
+        style="width:100%; max-width:320px; aspect-ratio:9/16; border-radius:14px; display:block; background:#000;"></video>
+      <p class="muted" style="font-size:12.5px; margin:6px 0 0;">${isRu
+        ? `Тот же урок голосом, ${length} сек${status.sizeMb ? ` · ${status.sizeMb} МБ` : ''}.`
+        : `The same lesson as a ${length}s video${status.sizeMb ? ` · ${status.sizeMb} MB` : ''}.`}</p>`;
+  }
+  if (status.status === 'pending' || status.status === 'working') {
+    return html`
+      <div class="label">${isRu ? 'Видеоурок' : 'Video lesson'}</div>
+      <p class="muted">${isRu
+        ? 'Собираем видеоурок — обычно 2–5 минут. Можно заниматься дальше: ролик появится здесь сам.'
+        : 'Rendering the video lesson — usually 2–5 minutes. Keep going: the video will appear here on its own.'}</p>`;
+  }
+  if (status.capReached) {
+    return html`
+      <div class="label">${isRu ? 'Видеоурок' : 'Video lesson'}</div>
+      <p class="muted">${isRu
+        ? 'На сегодня новые видеоуроки уже собраны. Загляните сюда завтра — этот урок встанет в очередь первым.'
+        : 'Today’s video lessons are already rendered. Come back tomorrow — this one goes to the front of the queue.'}</p>`;
+  }
+  const failed = status.status === 'failed';
+  return html`
+    <div class="label">${isRu ? 'Видеоурок' : 'Video lesson'}</div>
+    <button class="ghost" style="width:100%; text-align:left; padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius-sm);"
+      onclick="requestLessonVideo('${escapeAttr(lessonId)}')">
+      <b style="font-size:14.5px;">${isRu ? '▶ Сделать видеоурок' : '▶ Make a video lesson'}</b>
+      <div class="muted" style="font-size:12.5px;">${isRu
+        ? 'Этот же разбор голосом — вертикальный ролик на ~1 минуту'
+        : 'The same walkthrough as a ~1-minute vertical video'}</div>
+    </button>
+    ${failed ? `<p class="muted" style="font-size:12.5px; margin:6px 0 0;">${isRu
+      ? `В прошлый раз ролик не собрался${status.error ? `: ${escapeHtml(status.error)}` : ''}. Можно попробовать снова.`
+      : `The last render failed${status.error ? `: ${escapeHtml(status.error)}` : ''}. You can try again.`}</p>` : ''}`;
+}
+
+function paintLessonVideo(lessonId, status) {
+  const slot = document.getElementById('lessonVideoSlot');
+  if (!slot) return;                       // экран уже другой — опрашивать нечего
+  slot.innerHTML = lessonVideoHtml(lessonId, status);
+  if (lessonVideoTimer) {
+    clearTimeout(lessonVideoTimer);
+    lessonVideoTimer = null;
+  }
+  if (status.status === 'pending' || status.status === 'working') {
+    lessonVideoTimer = setTimeout(() => hydrateLessonVideo(lessonId), 8000);
+  }
+}
+
+async function hydrateLessonVideo(lessonId) {
+  const slot = document.getElementById('lessonVideoSlot');
+  if (!slot || !lessonId) return;
+  let status;
+  try {
+    status = await api(`/api/lesson-video/${encodeURIComponent(lessonId)}`);
+  } catch (error) {
+    slot.innerHTML = '';                   // сервер не ответил — блока просто нет
+    return;
+  }
+  if (!status.enabled) {
+    slot.innerHTML = '';
+    return;
+  }
+  paintLessonVideo(lessonId, status);
+}
+
+async function requestLessonVideo(lessonId) {
+  const slot = document.getElementById('lessonVideoSlot');
+  const isRu = state.lang === 'ru';
+  if (slot) slot.innerHTML = `<p class="muted">${isRu ? 'Ставим ролик в очередь…' : 'Queuing the video…'}</p>`;
+  try {
+    const status = await api(`/api/lesson-video/${encodeURIComponent(lessonId)}`, { method: 'POST' });
+    paintLessonVideo(lessonId, status);
+  } catch (error) {
+    if (slot) slot.innerHTML = `<p class="muted">${escapeHtml(error.message)}</p>`;
+  }
 }
 
 function showLesson(outcome, question) {

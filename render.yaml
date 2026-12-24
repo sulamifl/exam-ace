@@ -81,6 +81,18 @@ services:
       - key: REMINDERS_ENABLED
         value: "1"
 
+      # --- Видеоуроки (app/lesson_video.py) ------------------------------------
+      # Секрет воркера: тот, кто рендерит ролик (Mac владельца), доказывает им
+      # право брать заявки. Пусто или не совпало с `VIDEO_LESSON_SECRET` в
+      # `~/Downloads/exam-ace-video-pilot/.env` → `/api/lesson-video/*` отвечает
+      # 404 и кнопка «▶ Сделать видеоурок» в карточке урока не появляется.
+      - key: VIDEO_LESSON_SECRET
+        sync: false
+      # Сколько роликов разрешено собрать за сутки: сайт принимает заявку, но
+      # сверх лимита честно отвечает `capReached` вместо бесконечной очереди.
+      - key: VIDEO_LESSON_DAILY_CAP
+        value: "6"
+
       # Google Analytics stream ID (G-XXXXXXXXXX). Leave it empty and the page is
       # served without any analytics tag at all — nothing is sent to
       # googletagmanager.com until this has a value (app/gtag.py).

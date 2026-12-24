@@ -51,6 +51,7 @@ from . import (
     exams_router,
     hskk_router,
     grill_router,
+    lesson_video,
     mailer,
     openmaic,
     outbox,
@@ -120,6 +121,11 @@ users = UserStore()
 # Ledger of spent one-time hand-off links (P1-8C). A file like the accounts one:
 # it only remembers a ``jti`` for as long as the token it guards could live.
 handoffs = HandoffLog()
+
+# Видеоуроки по микроурокам (PRD §15 + aiwei). Сайт — брокер: заявка от
+# ученика, рендер на Mac владельца, mp4 обратно на сайт. Пока
+# `VIDEO_LESSON_SECRET` не задан, воркерских маршрутов нет и кнопка не видна.
+video_store = lesson_video.VideoLessonStore()
 
 # The Saiyan SSO bridge (Модель A). It stays dormant — every data endpoint
 # answers 404 and nothing changes — until CSCA_BRIDGE_SECRET is set, so the free
@@ -1239,6 +1245,35 @@ def lesson_library(session: Session = Depends(get_session)) -> dict:
         "topics": session.bank.topics(),
         "track": session.track,
     }
+
+
+def _lesson_payload(session: Session, lesson_id: str) -> dict | None:
+    """Урок для рендера: сначала в банке ученика, потом в остальных.
+
+    Запад и Китай — разные банки, но ролик у урока один: если его уже
+    отрендерили с другого трека, второй раз платить временем незачем.
+    """
+    candidates = [session.bank, bank]
+    try:
+        candidates.append(bank_for("west"))
+    except (OSError, ValueError):  # pragma: no cover - broken install
+        pass
+    for candidate in candidates:
+        lesson = candidate.lessons.get(lesson_id)
+        if lesson is not None:
+            return {**lesson.public(), "exampleQuestionIds": list(lesson.example_question_ids)}
+    return None
+
+
+# Видеоуроки: `POST /api/lesson-video/{id}` — заявка, `GET …/{id}` — статус,
+# `GET …/{id}/file` — готовый mp4, `…/worker/*` — воркер на Mac (по секрету).
+app.include_router(
+    lesson_video.create_router(
+        lambda: video_store,
+        session_of=get_session,
+        lesson_of=_lesson_payload,
+    )
+)
 
 
 @app.post("/api/answer")
