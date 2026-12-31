@@ -16,7 +16,7 @@ import logging
 import os
 import time
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
@@ -170,6 +170,22 @@ class GapsIn(BaseModel):
     budget: str = Field(default="", max_length=200)
     track: Optional[str] = Field(default=None, max_length=20)
     answers: Optional[Dict[str, Any]] = None
+
+
+class QuickPickIn(BaseModel):
+    """Быстрый подбор с первого экрана: страна, город, уровень и бюджет.
+
+    Три поля вместо допроса: гость лендинга не отвечает на десять вопросов
+    ради одной карточки. Пустые поля — это «ещё не выбрано», а не ошибка.
+    """
+
+    country: str = Field(default="", max_length=40)
+    city: str = Field(default="", max_length=80)
+    hsk: int = Field(default=0, ge=0, le=9)
+    language: str = Field(default="", max_length=80)
+    budget: str = Field(default="", max_length=80)
+    track: Optional[str] = Field(default=None, max_length=20)
+    limit: int = Field(default=3, ge=1, le=10)
 
 
 def _fail(error: Exception) -> HTTPException:
@@ -576,6 +592,123 @@ def create_router(
             "median_by_currency": medians,
             "results": rows,
             "not_found": [one for one in payload.ids if one not in by_id],
+        }
+
+    @router.get("/quick-match/options")
+    def quick_match_options(
+        track: Optional[str] = Query(default=None, max_length=20),
+        country: Optional[str] = Query(default=None, max_length=40),
+    ) -> Dict[str, Any]:
+        """Что можно выбрать в быстром подборе: страны и города со счётом вузов.
+
+        Счёт рядом с названием — это и есть обещание экрана: «в Пекине 27
+        вузов», а не пустой выпадающий список, в котором наугад тыкают.
+        """
+        wanted_track = tracks.normalize(track) if track else None
+        scoped = tracks.country_codes(wanted_track) if wanted_track else None
+        everything = catalog.all(only_countries=scoped)
+        chosen = (country or "").strip()
+        pool = [item for item in everything if not chosen or item.get("country") == chosen]
+        cities: Dict[str, int] = {}
+        for item in pool:
+            city = str(item.get("location_city") or "").strip()
+            if city:
+                cities[city] = cities.get(city, 0) + 1
+        by_country: Dict[str, int] = {}
+        for item in everything:
+            code = str(item.get("country") or "").strip()
+            if code:
+                by_country[code] = by_country.get(code, 0) + 1
+        return {
+            "track": wanted_track,
+            "country": chosen,
+            "total": len(pool),
+            "countries": [
+                {
+                    "code": code,
+                    "name": countries.country_name(code),
+                    "count": by_country[code],
+                }
+                for code in countries.COUNTRY_CODES
+                if code in by_country
+            ],
+            "cities": [
+                {"name": name, "count": count}
+                for name, count in sorted(cities.items(), key=lambda kv: (-kv[1], kv[0]))
+            ],
+        }
+
+    @router.post("/quick-match")
+    def quick_match(payload: QuickPickIn) -> Dict[str, Any]:
+        """Быстрый подбор вуза: страна + город + HSK → три вуза с причиной.
+
+        Тот же движок, что и в 🍖 Grill Me (`admissions_match.matches`), но
+        без десяти вопросов: гость лендинга отвечает на два-три, и сразу видит
+        конкретные вузы, стоимость и следующий шаг — «что осталось закрыть».
+        """
+        answers: Dict[str, str] = {}
+        if payload.country:
+            answers["countries"] = payload.country
+        if payload.city:
+            answers["cities"] = payload.city
+        if payload.hsk:
+            answers["level"] = f"HSK {payload.hsk}"
+        if payload.language:
+            answers["languages"] = payload.language
+        if payload.budget:
+            answers["budget"] = payload.budget
+        profile = {"answers": answers}
+        wanted_track = tracks.normalize(payload.track) if payload.track else None
+        # Страна важнее трека: гость мог ткнуть «США», оставаясь в китайском
+        # треке, и молча получить пустоту — это не подбор, а обман.
+        picked_country = (payload.country or "").strip()
+        if picked_country:
+            scoped: Optional[Sequence[str]] = (picked_country,)
+        else:
+            scoped = tracks.country_codes(wanted_track) if wanted_track else None
+        everything = catalog.all(only_countries=scoped)
+        found = match.matches(
+            profile, catalog, limit=payload.limit, only_countries=scoped
+        )
+        rows: List[Dict[str, Any]] = []
+        for row in found:
+            item = row.get("university") or {}
+            gap = row.get("gaps") or {}
+            rows.append(
+                {
+                    "id": item.get("id"),
+                    "name_en": item.get("name_en"),
+                    "name_ru": item.get("name_ru"),
+                    "name_cn": item.get("name_cn"),
+                    "city": item.get("location_city"),
+                    "country": countries.country_name(item.get("country")),
+                    "cost_per_year": item.get("cost_per_year"),
+                    "programs_count": int(item.get("programs_count") or 0),
+                    "english": bool(item.get("english_programs_available")),
+                    "hsk_required": bool(item.get("hsk_required")),
+                    "score": row.get("score"),
+                    "reasons": row.get("reasons") or [],
+                    "next": gap.get("next") or "",
+                    "can_apply": gap.get("can_apply"),
+                }
+            )
+        city = payload.city
+        in_city = [item for item in everything if city and item.get("location_city") == city]
+        return {
+            "profile": profile,
+            "track": wanted_track,
+            "picked": {
+                "country": payload.country,
+                "city": city,
+                "hsk": payload.hsk,
+            },
+            "matches": rows,
+            "line": match.describe(found),
+            "scope": {
+                "universities": len(everything),
+                "in_city": len(in_city),
+                "programs_in_city": sum(int(it.get("programs_count") or 0) for it in in_city),
+            },
         }
 
     @router.get("/scout")

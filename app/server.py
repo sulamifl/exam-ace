@@ -845,8 +845,19 @@ def track_registry(lang: str = "ru") -> dict:
         "default": tracks.DEFAULT_TRACK,
         # Список предметов для онбординга строится здесь же, чтобы клиент не
         # держал у себя копию: раньше в `<select>` была одна опция «CSCA
-        # Mathematics», и выбрать IELTS было физически нечем.
-        "examChoices": tracks.exam_choices(lang=chosen),
+        # Mathematics», и выбрать IELTS было физически нечем. Глубина предмета
+        # считается по банку на диске: физика и химия CSCA — стартовые наборы,
+        # и список предметов обязан сказать это до, а не после выбора.
+        "examChoices": tracks.exam_choices(
+            lang=chosen,
+            banks={
+                "china": bank,
+                "west": bank_for("west"),
+                "hsk": bank_for_exam("hsk"),
+                "csca-physics": bank_for_exam("csca-physics"),
+                "csca-chemistry": bank_for_exam("csca-chemistry"),
+            },
+        ),
         # У каждого трека свой банк: с одним китайским банком карточка Запада
         # обещала 285 вопросов CSCA (или 240 из каталога паков) вместо 202 своих.
         "tracks": tracks.registry(

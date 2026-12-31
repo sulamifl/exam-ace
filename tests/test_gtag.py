@@ -300,3 +300,70 @@ def test_the_ui_file_carries_no_tracker_of_its_own():
     source = INDEX_FILE.read_text(encoding="utf-8")
     assert "googletagmanager" not in source
     assert "GA_MEASUREMENT_ID" not in source
+
+
+def test_the_mistake_loop_has_its_own_event():
+    """Петлю ошибки (PRD §13) не было видно в аналитике вообще.
+
+    `screen_view` ловил только факт открытия экрана, а своих событий у разбора
+    ошибок, микроурока и близнеца не было: на вопрос «доводит ли ошибка до
+    объяснения» отчёт отвечал нулём, потому что отвечать было нечем.
+    """
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    assert "gtagEvent('mistake_review_opened'" in source
+    assert "gtagEvent('micro_lesson_opened'" in source
+    # Источник важен: разбор диагностики, разбор пробника и его экран ошибок —
+    # разные входы в одну и ту же петлю.
+    for source_kind in ("source: 'diagnostic'", "source: 'mock'", "'mock_mistakes'", "'mock_attempt'"):
+        assert source_kind in source, f"у разбора нет источника {source_kind}"
+    assert "source: 'library'" in source, "микроурок из библиотеки — не то же, что урок после ошибки"
+
+
+def test_the_review_is_reachable_from_the_results_screen():
+    """Экран `diagnostic_review` за 28 дней не открыли ни разу: он был второй
+    кнопкой футера, ниже карточки шаринга и плана.
+
+    Проверяем не «кнопка есть», а «кнопка есть там, где её видно»: карточка
+    разбора идёт сразу под баллом, а действие футера называет число ошибок.
+    """
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    results = source.index("function showResults(")
+    share = source.index("<!-- SHARE RESULT CARD -->", results)
+    card = source.index('id="resultsMistakes"', results)
+    assert results < card < share, "разбор ошибок обязан стоять до карточки шаринга"
+    assert "onclick=\"showDiagnosticReview(state.lastResults)\"" in source[card:share]
+    body = source[results:source.index("function saveProfileFromResults(")]
+    assert "Разобрать ошибки (${mistakes.length})" in body, "футер считает ошибки, а не зовёт абстрактно"
+
+
+def test_the_mock_review_screen_opens_from_the_mock_result():
+    """Разбор пробника рисуется внутри `mockResult`, поэтому отдельный экран
+    `mockReview` открывался только из списка прошлых попыток — то есть почти
+    никогда. Теперь в футере результата есть ход прямо в разбор ошибок."""
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    view = source.index("function renderMockResultView(")
+    review = source.index("async function showMockReview(")
+    body = source[view:review]
+    assert "showMockReview(result.attemptId, true)" in body
+    assert "mistakes.length" in body
+
+
+def test_the_video_lesson_button_is_asked_out_loud():
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    # Заявки на видеоурок жили только в журнале воркера на Mac: по данным
+    # нельзя было отличить «кнопки нет» от «кнопку не жмут».
+    assert "gtagEvent('video_lesson_requested'" in source
+    button = source.index("function requestLessonVideo(")
+    assert "gtagEvent('video_lesson_requested'" in source[button:button + 900]
+
+
+def test_a_missed_day_is_asked_where_the_plan_is():
+    """PRD §28: пропуск пересчитывает план — а спросить об этом можно было
+    только в «Быстрых действиях» в самом низу домашнего экрана."""
+    source = INDEX_FILE.read_text(encoding="utf-8")
+    home = source.index("async function loadHome(")
+    plan_list = source.index("<!-- MAIN TASK LIST -->", home)
+    card = source.index('id="missedDayCard"', home)
+    assert home < card < plan_list, "карточка пропуска живёт рядом с планом на сегодня"
+    assert "onclick=\"missedDay()\"" in source[card:plan_list]
+    assert 'quick-link-btn" onclick="missedDay()"' not in source, "дубль в быстрых действиях убран"

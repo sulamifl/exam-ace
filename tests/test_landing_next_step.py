@@ -33,11 +33,21 @@ def hero_block() -> str:
     return body[body.index("landing-hero-left") : body.index("hero-preview-card")]
 
 
-def test_the_landing_hero_offers_one_next_step():
+def test_the_landing_hero_offers_exactly_two_main_actions():
+    """В первом экране ровно два главных действия, и оба — дело, а не выбор.
+
+    Тест — «ответить на первый вопрос»: диагностика стартует сама.
+    Подбор — «город и вуз»: три тапа и человек видит свои вузы.
+    Всё остальное (темы, пробник, каталог) остаётся строкой ниже, тихо.
+    """
     hero = hero_block()
-    assert hero.count("dash-cta-btn") == 1, (
-        "две крупные кнопки в первом экране не говорят, что делать, "
-        "а просят выбрать"
+    assert hero.count("dash-cta-btn") == 2, (
+        "главных действий в первом экране должно быть два: вопрос и подбор"
+    )
+    assert 'onclick="startFreeDiagnosticLanding()"' in hero
+    assert 'onclick="startCampusPick()"' in hero
+    assert hero.index("startFreeDiagnosticLanding()") < hero.index("startCampusPick()"), (
+        "первым стоит вопрос: он короче и запускает подготовку"
     )
 
 
@@ -45,6 +55,17 @@ def test_the_one_step_is_the_diagnostic_that_starts_by_itself():
     hero = hero_block()
     assert 'onclick="startFreeDiagnosticLanding()"' in hero
     assert "showOnboarding(" not in hero, "кнопка диагностики не должна вести в анкету"
+
+
+def test_the_campus_pick_funnels_into_signup_and_preparation():
+    """После подбора — не тупик: план до экзамена, регистрация, каталог."""
+    body = function_body("renderCampusPick")
+    assert "pickContinue()" in body
+    assert "showAuth('signup')" in body
+    assert "showAdmissions()" in body
+    go = function_body("pickContinue")
+    assert "startDiagnostic(" in go, "гостя подбор ведёт на диагностику, а не в анкету"
+    assert "loadHome()" in go, "аккаунт после подбора попадает сразу на свой план"
 
 
 def test_the_hero_promises_preparation_and_names_the_next_task():

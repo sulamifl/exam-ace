@@ -1203,6 +1203,69 @@
     #admCatalog, #admCatalog * { visibility: visible; }
     #admCatalog { position: absolute; left: 0; top: 0; width: 100%; }
   }
+
+  /* Мобильный первый экран. Замер 360x640: главная кнопка начиналась на 628 px
+     — человек видел бейдж, заголовок и шесть строк лида, но не действие.
+     Теперь в первом экране заголовок и два действия, а остальное — ниже. */
+  @media (max-width: 600px) {
+    .landing-hero-grid { padding: 18px 16px 22px; gap: 22px; margin-bottom: 22px; }
+    .landing-hero-badge { font-size: 11px; padding: 3px 10px; margin-bottom: 10px; }
+    .landing-hero-left h1 { font-size: 26px; margin-bottom: 10px; }
+    .landing-hero-left p { font-size: 14px; margin-bottom: 14px; }
+    .landing-hero-left p .lead-more { display: none; }
+    .landing-hero-ctas { margin-bottom: 14px; }
+    .landing-hero-ctas .dash-cta-btn { padding: 15px 16px; min-height: 52px; font-size: 15px; }
+    .landing-hero-quiet { margin: -4px 0 14px; gap: 4px 14px; }
+    .landing-hero-quiet a { min-height: 44px; padding: 8px 0; display: inline-flex; align-items: center; }
+    .landing-hero-trust { font-size: 12px; gap: 8px 14px; }
+  }
+  /* Второе главное действие: тот же вес, другая интонация — подбор, а не тест. */
+  .landing-hero-ctas .cta-second {
+    background: rgba(99, 102, 241, 0.14); color: var(--ink);
+    border: 1px solid rgba(99, 102, 241, 0.55); box-shadow: none;
+  }
+  .landing-hero-ctas .cta-second:hover { background: rgba(99, 102, 241, 0.22); box-shadow: none; }
+  /* Тач-цели шапки: 23–34 px по высоте — палец промахивается и читает это как
+     «кнопка не работает». 44 px — минимум, который ждёт палец. */
+  .landing-nav .brand { min-height: 44px; }
+  .landing-nav .nav-actions button { min-width: 44px; min-height: 44px; }
+
+  /* Быстрый подбор города и вуза: второй главный шаг первого экрана. */
+  .pick-wrap { max-width: 720px; margin: 0 auto; }
+  .pick-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .pick-progress { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .pick-title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 6px; }
+  .pick-sub { font-size: 14px; color: var(--muted); line-height: 1.5; margin: 0 0 16px; }
+  .pick-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .pick-chip {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 46px;
+    padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease; width: auto; margin: 0;
+  }
+  .pick-chip:hover, .pick-chip.active { border-color: var(--accent); }
+  .pick-chip.active { box-shadow: 0 0 0 1px var(--accent); }
+  .pick-chip-count { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .pick-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+  }
+  .pick-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .pick-card-name { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .pick-card-city { font-size: 13px; color: var(--muted); }
+  .pick-card-cost { font-size: 13.5px; color: var(--ink); font-weight: 700; margin-top: 6px; }
+  .pick-reasons { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .pick-reasons li { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .pick-next { font-size: 12.5px; color: #A5B4FC; margin-top: 8px; line-height: 1.45; }
+  .pick-fact {
+    display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+    padding: 12px 14px; margin-bottom: 14px;
+  }
+  .pick-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  .pick-actions .ghost { width: 100%; margin: 0; padding: 12px 16px; font-size: 14px; }
+  .pick-error { color: #F87171; font-size: 13.5px; margin: 10px 0; }
+  .pick-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--ink); cursor: pointer; }
 </style>
 <script>(function(){try{const t=localStorage.getItem('csca_theme')||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 </head>
@@ -1390,6 +1453,7 @@ function gtagNumber(name, value) {
 const FUNNEL_STEPS = {
   landing: 1,
   onboarding: 2, auth: 2, verify: 2, topics: 2, mocks: 2, diagnostic: 2, planGate: 2, admissions: 2,
+  campusPick: 2,
   practiceQuestion: 3, drillQuestion: 3, mockQuestion: 3, topicSetup: 3,
   results: 4, mockResult: 4, mockReview: 4, diagnostic_review: 4,
   correct: 4, feedback: 4, twinResult: 4, drillSummary: 4,
@@ -1986,6 +2050,29 @@ function examChoices() {
     { exam: 'toefl', label: 'TOEFL iBT', track: 'west' },
     { exam: 'sat', label: 'Digital SAT', track: 'west' },
   ];
+}
+
+/* Глубина предмета приходит с сервера и считается по банку на диске. Без неё
+   список предметов врёт: физика CSCA, химия и HSK — стартовые наборы по
+   десятку вопросов и паре уроков, а не курс рядом с 194 вопросами математики. */
+function examDepthHint(item) {
+  const isRu = state.lang === 'ru';
+  if (!item) return '';
+  const questions = Number(item.questions || 0);
+  const lessons = Number(item.lessons || 0);
+  if (!questions) return isRu ? 'контента пока нет' : 'no content yet';
+  const parts = [item.depth === 'starter'
+    ? (isRu ? 'стартовый набор' : 'starter set')
+    : (isRu ? 'полный курс' : 'full course')];
+  parts.push(isRu
+    ? `${questions} ${ruPlural(questions, 'вопрос', 'вопроса', 'вопросов')}`
+    : `${questions} questions`);
+  if (lessons) {
+    parts.push(isRu
+      ? `${lessons} ${ruPlural(lessons, 'урок', 'урока', 'уроков')}`
+      : `${lessons} lessons`);
+  }
+  return parts.join(' · ');
 }
 
 function examTrack(code) {
@@ -2716,6 +2803,266 @@ async function startFreeDiagnosticLanding() {
   }
 }
 
+// ------------------------------------------------- быстрый подбор города и вуза
+// Второй главный шаг первого экрана. Гость отвечает на два-три вопроса
+// (страна → город → уровень), сразу видит три конкретных вуза со стоимостью и
+// причиной, и только после этого — предложение собрать план до экзамена.
+// Скоринг — тот же `admissions_match.matches`, что и в 🍖 Grill Me: два разных
+// объяснения одного вуза на одном продукте студент перестаёт слушать.
+const pickState = {
+  step: 'country',
+  country: '', countryName: '',
+  city: '',
+  hsk: 0, english: false, tight: false,
+  options: null, result: null, busy: false, error: '',
+};
+
+async function startCampusPick() {
+  state.currentView = 'campusPick';
+  state.retry = startCampusPick;
+  setActiveNav('');
+  headerMeta.textContent = '';
+  pickState.step = 'country';
+  pickState.country = '';
+  pickState.countryName = '';
+  pickState.city = '';
+  pickState.hsk = 0;
+  pickState.english = false;
+  pickState.tight = false;
+  pickState.result = null;
+  pickState.error = '';
+  renderCampusPick();
+  if (!pickState.options) {
+    try {
+      pickState.options = await api('/api/admissions/quick-match/options');
+    } catch (e) {
+      pickState.error = e.message;
+    }
+    // В треке «Китай» страна одна: незачем открывать шаг, где нечего выбирать —
+    // сразу города. На Западе стран четыре, там шаг остаётся.
+    const rows = (pickState.options || {}).countries || [];
+    if (rows.length === 1) {
+      pickState.country = rows[0].code;
+      pickState.countryName = rows[0].name;
+      pickState.step = 'city';
+    }
+    renderCampusPick();
+  }
+}
+
+// Страну уже выбрали за гостя (в треке она одна) — тогда шагов два, а не три.
+function pickSkipsCountry() {
+  return ((pickState.options || {}).countries || []).length <= 1;
+}
+
+function pickCountry(code) {
+  const row = ((pickState.options || {}).countries || []).find((item) => item.code === code);
+  pickState.country = code;
+  pickState.countryName = row ? row.name : code;
+  pickState.city = '';
+  pickState.step = 'city';
+  renderCampusPick();
+}
+
+function pickCity(name) {
+  pickState.city = name;
+  pickState.step = 'level';
+  renderCampusPick();
+}
+
+function pickLevel(level) {
+  pickState.hsk = Number(level) || 0;
+  renderCampusPick();
+}
+
+function pickToggle(what) {
+  if (what === 'english') pickState.english = !pickState.english;
+  if (what === 'tight') pickState.tight = !pickState.tight;
+  renderCampusPick();
+}
+
+function pickBack() {
+  if (pickState.step === 'result') pickState.step = 'level';
+  else if (pickState.step === 'level') pickState.step = 'city';
+  else if (pickState.step === 'city') {
+    if (pickSkipsCountry()) { showLanding(); return; }
+    pickState.step = 'country';
+  } else { showLanding(); return; }
+  renderCampusPick();
+}
+
+async function runCampusPick() {
+  pickState.busy = true;
+  pickState.error = '';
+  renderCampusPick();
+  try {
+    const body = {
+      country: pickState.country,
+      city: pickState.city,
+      hsk: pickState.hsk,
+      track: trackKey(),
+    };
+    if (pickState.english) body.language = 'английский';
+    if (pickState.tight) body.budget = 'денег нет';
+    pickState.result = await api('/api/admissions/quick-match', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    pickState.step = 'result';
+    gtagEvent('campus_pick', {
+      country: pickState.country,
+      city: pickState.city || 'any',
+      hsk: pickState.hsk,
+      found: ((pickState.result || {}).matches || []).length,
+    });
+  } catch (e) {
+    pickState.error = e.message;
+  }
+  pickState.busy = false;
+  renderCampusPick();
+}
+
+// Ровно один следующий шаг после подбора: план до экзамена. Регистрация —
+// рядом, потому что она и есть способ этот план сохранить, а не вход в продукт.
+function pickContinue() {
+  gtagEvent('campus_pick_next', { found: ((pickState.result || {}).matches || []).length });
+  if (state.account) { loadHome(); return; }
+  if (state.guest || (state.session && state.profile)) {
+    startDiagnostic(state.exam || defaultExam());
+    return;
+  }
+  startFreeDiagnosticLanding();
+}
+
+function pickChipsHtml(rows) {
+  return rows.map((row) => html`<button type="button" class="pick-chip ${row.active ? 'active' : ''}" onclick="${row.onclick}">
+      <span>${row.label}</span>${row.count === null || row.count === undefined ? '' : html`<span class="pick-chip-count">${row.count}</span>`}
+    </button>`).join('');
+}
+
+function renderCampusPick() {
+  const isRu = state.lang === 'ru';
+  const options = pickState.options || { countries: [], cities: [], total: 0 };
+  const step = pickState.step;
+  const oneCountry = pickSkipsCountry();
+  const numbers = oneCountry
+    ? { country: 1, city: 1, level: 2, result: 2 }
+    : { country: 1, city: 2, level: 3, result: 3 };
+  const totalSteps = oneCountry ? 2 : 3;
+  const titles = {
+    country: isRu ? 'Куда вы целитесь?' : 'Where are you aiming?',
+    city: isRu ? 'Какой город?' : 'Which city?',
+    level: isRu ? 'Уровень и требования' : 'Level and requirements',
+    result: isRu ? 'Куда вы можете подавать' : 'Where you can apply',
+  };
+  const subs = {
+    country: isRu
+      ? 'Один вопрос — и мы покажем, где в этой стране есть вузы и сколько в них программ.'
+      : 'One question, and we show where the universities are and how many programmes they run.',
+    city: isRu
+      ? 'Показываем только города, в которых в каталоге реально есть вузы.'
+      : 'Only cities that really have universities in the catalogue.',
+    level: isRu
+      ? 'Уровень китайского и что вам важно — этого хватит, чтобы подобрать вуз.'
+      : 'Chinese level and what matters to you — enough to match.',
+    result: '',
+  };
+  let body = '';
+  if (step === 'country') {
+    body = pickChipsHtml((options.countries || []).map((item) => ({
+      label: item.name,
+      count: item.count,
+      active: item.code === pickState.country,
+      onclick: `pickCountry('${item.code}')`,
+    })));
+  } else if (step === 'city') {
+    const cities = (options.cities || []).slice(0, 14);
+    const rows = [{ label: isRu ? 'Любой город' : 'Any city', count: null, active: pickState.city === '', onclick: "pickCity('')" }];
+    cities.forEach((item) => {
+      rows.push({
+        label: item.name,
+        count: item.count,
+        active: item.name === pickState.city,
+        onclick: `pickCity('${item.name}')`,
+      });
+    });
+    body = pickChipsHtml(rows);
+  } else if (step === 'level') {
+    const levels = [
+      { value: 0, label: isRu ? 'HSK нет / не знаю' : 'No HSK / not sure' },
+      { value: 3, label: 'HSK 3' },
+      { value: 4, label: 'HSK 4' },
+      { value: 5, label: 'HSK 5+' },
+    ];
+    body = pickChipsHtml(levels.map((item) => ({
+      label: item.label,
+      count: null,
+      active: pickState.hsk === item.value,
+      onclick: `pickLevel(${item.value})`,
+    })));
+    body += html`
+      <label class="pick-toggle"><input type="checkbox" ${pickState.english ? 'checked' : ''} onchange="pickToggle('english')"> ${isRu ? 'Хочу учиться на английском' : 'I want to study in English'}</label>
+      <label class="pick-toggle"><input type="checkbox" ${pickState.tight ? 'checked' : ''} onchange="pickToggle('tight')"> ${isRu ? 'Бюджет ограничен' : 'Budget is tight'}</label>
+      <div class="pick-actions">
+        <button class="dash-cta-btn" onclick="runCampusPick()" ${pickState.busy ? 'disabled' : ''}>
+          ${pickState.busy ? (isRu ? 'Подбираем…' : 'Matching…') : (isRu ? 'Показать вузы →' : 'Show universities →')}
+        </button>
+      </div>`;
+  } else if (step === 'result') {
+    const data = pickState.result || { matches: [], scope: {} };
+    const scope = data.scope || {};
+    const rows = data.matches || [];
+    body = html`<div class="pick-fact">
+        <span>${isRu ? `${pickState.countryName}: вузов в каталоге — ${scope.universities || 0}` : `${pickState.countryName}: ${scope.universities || 0} universities in the catalogue`}</span>
+        ${scope.in_city
+          ? html`<span>${isRu ? `${pickState.city}: ${scope.in_city} вузов и ${scope.programs_in_city} программ` : `${pickState.city}: ${scope.in_city} universities, ${scope.programs_in_city} programmes`}</span>`
+          : ''}
+      </div>`;
+    if (!rows.length) {
+      body += html`<p class="pick-sub">${isRu
+        ? 'Под этот выбор в каталоге пока пусто. Откройте весь каталог — там все вузы Китая и Запада.'
+        : 'Nothing matches this choice yet. Open the full catalogue instead.'}</p>`;
+    }
+    rows.forEach((row) => {
+      const name = row.name_ru || row.name_en || row.name_cn || '';
+      // Страна и город уже в шапке карточки — второй раз они ничего не сообщают.
+      const reasons = (row.reasons || [])
+        .filter((item) => !/^(страна|город):/.test(String(item)))
+        .slice(0, 2);
+      body += html`<div class="pick-card">
+        <div class="pick-card-head">
+          <span class="pick-card-name">${name}</span>
+          <span class="pick-card-city">${row.city || ''}</span>
+        </div>
+        ${row.cost_per_year ? html`<div class="pick-card-cost">${row.cost_per_year}</div>` : ''}
+        <ul class="pick-reasons">${reasons.map((item) => html`<li>${item}</li>`).join('')}</ul>
+        ${row.next ? html`<div class="pick-next">${row.next}</div>` : ''}
+      </div>`;
+    });
+    body += html`<div class="pick-actions">
+        <button class="dash-cta-btn" onclick="pickContinue()">
+          ${isRu ? 'Собрать план до экзамена →' : 'Build the plan to your exam →'}
+        </button>
+        <button class="ghost" onclick="showAuth('signup')">${isRu ? 'Зарегистрироваться и сохранить подбор' : 'Sign up and keep this shortlist'}</button>
+        <a onclick="showAdmissions()" style="cursor:pointer; font-size:13.5px; color:var(--muted);">${isRu ? 'Открыть весь каталог вузов →' : 'Open the full catalogue →'}</a>
+      </div>`;
+  }
+
+  app.innerHTML = html`
+    <div class="pick-wrap">
+      <div class="pick-head">
+        <button class="ghost" style="width:auto; margin:0; padding:8px 14px; min-height:44px;" onclick="pickBack()">← ${isRu ? 'Назад' : 'Back'}</button>
+        <span class="pick-progress">${isRu ? `Шаг ${numbers[step] || 1} из ${totalSteps}` : `Step ${numbers[step] || 1} of ${totalSteps}`}</span>
+      </div>
+      <h2 class="pick-title">${titles[step] || ''}</h2>
+      ${subs[step] ? html`<p class="pick-sub">${subs[step]}</p>` : ''}
+      ${pickState.error ? html`<p class="pick-error">${pickState.error}</p>` : ''}
+      ${step === 'country' && !pickState.options ? html`<p class="pick-sub">${isRu ? 'Загружаем каталог…' : 'Loading the catalogue…'}</p>` : ''}
+      ${body}
+    </div>`;
+  window.scrollTo(0, 0);
+}
+
 async function showLanding() {
   state.currentView = 'landing';
   setActiveNav('landing');
@@ -2764,18 +3111,21 @@ async function showLanding() {
           : (trackKey() === 'west' ? 'Free preparation · IELTS, TOEFL iBT, SAT · no signup' : 'Free CSCA preparation · no signup needed')}</div>
         <h1>${isRu ? 'Не думай, что учить дальше. Просто открой следующее задание.' : 'Never wonder what to study next.'}</h1>
         <p>${isRu
-          ? 'Диагностика показывает, где вы сейчас. Дальше — план до дня экзамена по вашей дате и целевому баллу: что учить сегодня, какое задание следующее и почему именно оно. Каждая ошибка даёт разбор, микроурок и похожую задачу, а каталог вузов говорит, куда реально подаваться.'
-          : 'The diagnostic shows where you stand. After it — a plan up to your exam date built around your target score: what to study today, which task comes next and why that one. Every mistake gives a review, a micro-lesson and a twin question, and the university catalogue says where you realistically apply.'}</p>
+          ? 'Диагностика показывает, где вы сейчас. Дальше — план до дня экзамена по вашей дате и целевому баллу.<span class="lead-more"> Что учить сегодня, какое задание следующее и почему именно оно. Каждая ошибка даёт разбор, микроурок и похожую задачу, а каталог вузов говорит, куда реально подаваться.</span>'
+          : 'The diagnostic shows where you stand. After it — a plan up to your exam date built around your target score.<span class="lead-more"> What to study today, which task comes next and why that one. Every mistake gives a review, a micro-lesson and a twin question, and the university catalogue says where you realistically apply.</span>'}</p>
 
+        <!-- Два главных действия первого экрана: ответить на первый вопрос или
+             узнать свой город и вуз. Практика без диагностики и спринт остаются
+             тихой строкой ниже: гость всё так же может начать с любого места
+             (PRD §22, ТЗ §4), но выбор ему не вываливают. -->
         <div class="landing-hero-ctas">
           <button class="dash-cta-btn" onclick="startFreeDiagnosticLanding()">
-            ${isRu ? `Пройти диагностику (${diagnosticQuestions()} вопросов) — это шаг 1 из 3 →` : `Take the diagnostic (${diagnosticQuestions()} questions) — step 1 of 3 →`}
+            ${isRu ? 'Ответить на первый вопрос →' : 'Answer the first question →'}
+          </button>
+          <button class="dash-cta-btn cta-second" onclick="startCampusPick()">
+            ${isRu ? 'Подобрать город и вуз →' : 'Pick your city and university →'}
           </button>
         </div>
-
-        <!-- Один главный шаг в первом экране. Практика без диагностики, спринт и
-             подача в вуз остаются в одном такте ниже: гость всё так же может
-             начать с любого места (PRD §22), но выбор ему не вываливают. -->
         <div class="landing-hero-quiet">
           <a onclick="startFreePracticeLanding(firstTopicOfTrack('Sets and Inequalities'))">
             ${isRu ? (trackKey() === 'west' ? 'Или сразу практика: IELTS / TOEFL / SAT →' : 'Или сразу практика без диагностики →') : (trackKey() === 'west' ? 'Or straight to practice: IELTS / TOEFL / SAT →' : 'Or straight to practice, no diagnostic →')}
@@ -3136,8 +3486,9 @@ async function showOnboarding(error, prefill) {
       ${error ? `<p class="muted note-error">${error}</p>` : ''}
       <div class="label">${isRu ? 'Предмет' : 'Subject'}</div>
       <select id="f-subject" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)">
-        ${examChoices().map((item) => `<option value="${item.exam}"${item.exam === chosenExam ? ' selected' : ''}>${item.label}</option>`).join('')}
+        ${examChoices().map((item) => `<option value="${item.exam}"${item.exam === chosenExam ? ' selected' : ''}>${item.label}${item.depth ? ` — ${examDepthHint(item)}` : ''}</option>`).join('')}
       </select>
+      <p class="muted" id="f-subject-hint" style="margin:6px 0 0; font-size:12px;"></p>
       <div class="label" style="margin-top:12px;">${isRu ? 'Дата экзамена' : 'Exam date'}</div>
       <input id="f-date" type="date" value="${dateValue}" min="${todayValue}"
         style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line)" />
@@ -3156,6 +3507,21 @@ async function showOnboarding(error, prefill) {
         <p class="muted">${isRu ? 'Вы вошли как гость: план и история тестов сохраняются в этом браузере.' : 'You are browsing as a guest: the plan and the mock history stay in this browser.'}
           <button class="chip" id="to-signup">${isRu ? 'Создать аккаунт' : 'Create an account'}</button></p>
       </div>` : ''}`;
+
+  const paintSubjectHint = () => {
+    const box = document.getElementById('f-subject-hint');
+    const select = document.getElementById('f-subject');
+    if (!box || !select) return;
+    const row = examChoices().filter((item) => item.exam === select.value)[0];
+    const text = examDepthHint(row);
+    box.textContent = row && row.depth === 'starter'
+      ? (state.lang === 'ru'
+        ? `⚠ ${text}: этого хватит на диагностику и первые шаги, полного курса по предмету пока нет.`
+        : `⚠ ${text}: enough for the diagnostic and first steps; there is no full course for this subject yet.`)
+      : text;
+  };
+  paintSubjectHint();
+  document.getElementById('f-subject').addEventListener('change', paintSubjectHint);
 
   const readEntry = () => ({
     exam: document.getElementById('f-subject').value,
@@ -3833,6 +4199,11 @@ function showResults(data, note = '') {
   const shareScore = result.estimatedScore;
   const shareMax = 100;
   const shareUrl = getAppShareUrl('diagnostic_result');
+  // Ошибки считаем до отрисовки: разбор — не ссылка «где-то в подвале», а
+  // первый шаг после балла (PRD §13). За 28 дней экран разбора не открыли ни
+  // разу: он был второй кнопкой футера, а футер — не то, что читают первым.
+  const answers = result.answers || [];
+  const mistakes = answers.filter((entry) => !entry.correct);
   app.innerHTML = html`
     <div class="card">
       <div class="row">
@@ -3842,6 +4213,22 @@ function showResults(data, note = '') {
       <p class="muted">${isRu ? 'Отставание от цели:' : 'Gap to target:'} <b>${result.gap > 0 ? result.gap : (isRu ? 'в графике' : 'on target')}</b> ·
         ${tLevelDescription(result.level, result.levelDescription, isRu)}</p>
     </div>
+
+    <!-- РАЗБОР ОШИБОК — сразу под баллом. Петля ошибки (PRD §13) начинается
+         здесь, а не в футере: «разобрать ошибки» была в 28 днях нулём
+         открытий, хотя экран был написан и инструментирован. -->
+    ${mistakes.length ? html`
+    <div class="card" id="resultsMistakes" style="border-color: rgba(245, 158, 11, 0.35);">
+      <h2>${isRu
+        ? `Разобрать ${mistakes.length} ${ruPlural(mistakes.length, 'ошибку', 'ошибки', 'ошибок')}`
+        : `Review your ${mistakes.length} missed question${mistakes.length === 1 ? '' : 's'}`}</h2>
+      <p class="muted" style="margin:0 0 12px;">${isRu
+        ? 'Разбор показывает ваш ответ, правильный ответ и объяснение — с этого начинается рост балла, а не с новой порции задач.'
+        : 'The review shows the answer you picked, the right one and why — that is where the score starts moving, not with more questions.'}</p>
+      <button class="primary" style="width:auto; margin:0;" onclick="showDiagnosticReview(state.lastResults)">
+        ${isRu ? 'Разобрать ошибки →' : 'Review mistakes →'}
+      </button>
+    </div>` : ''}
 
     <!-- SHARE RESULT CARD -->
     <div class="share-card">
@@ -3949,7 +4336,10 @@ function showResults(data, note = '') {
       <button class="primary" style="width:auto; margin:0;" onclick="showAuth('signup')">${isRu ? 'Создать аккаунт' : 'Create an account'}</button>
     </div>`}`;
   setActions([
-    { label: isRu ? 'Разобрать ошибки' : 'Review Mistakes', variant: 'secondary', onClick: () => showDiagnosticReview(data) },
+    { label: mistakes.length
+        ? (isRu ? `Разобрать ошибки (${mistakes.length})` : `Review mistakes (${mistakes.length})`)
+        : (isRu ? 'Разобрать ошибки' : 'Review Mistakes'),
+      variant: 'secondary', onClick: () => showDiagnosticReview(data) },
     data.plan
       ? { label: isRu ? 'Начать план на сегодня' : 'Start today’s plan', variant: 'primary', onClick: loadHome }
       : { label: isRu ? 'Тренироваться без аккаунта' : 'Practise without an account', variant: 'primary', onClick: showTopics }
@@ -4015,7 +4405,17 @@ function showDiagnosticReview(data) {
   
   const answers = data.result.answers || [];
   const mistakes = answers.filter(a => !a.correct);
-  
+  // Петля ошибки получила своё событие: до этого её не было видно вообще —
+  // ни один gtagEvent не говорил «разбор открыли». screen_view ловил только
+  // факт открытия экрана, а вопрос «из каких ошибок пришли и сколько их» был
+  // без ответа.
+  gtagEvent('mistake_review_opened', {
+    source: 'diagnostic',
+    mistakes: mistakes.length,
+    total: answers.length,
+    ...gtagNumber('mistakes_num', mistakes.length),
+  });
+
   app.innerHTML = html`
     <div class="card">
       <h2>${isRu ? 'Ошибки диагностики' : 'Diagnostic Mistakes'}</h2>
@@ -4464,6 +4864,24 @@ async function loadHome() {
       </div>
     </div>
 
+    <!-- ПРОПУЩЕННЫЙ ДЕНЬ (PRD §28). Ссылка жила только в «Быстрых действиях»
+         в самом низу экрана — за 28 дней экран не открыли ни разу, хотя план
+         пересчитывается именно здесь. Когда пропуск уже объявлен, строка
+         говорит, сколько дней пропущено, а не спрашивает заново. -->
+    <div class="card" id="missedDayCard" style="margin-bottom:14px; padding:12px 14px;">
+      <div class="row" style="gap:10px;">
+        <b style="font-size:14px;">${plan.missedDays
+          ? (isRu ? `Пропущено дней: ${plan.missedDays}` : `Days missed: ${plan.missedDays}`)
+          : (isRu ? 'Пропустили день?' : 'Missed a day?')}</b>
+        <button class="ghost" style="width:auto; margin:0; padding:6px 12px; font-size:12.5px;" onclick="missedDay()">
+          ${isRu ? 'Пересчитать план' : 'Recalculate'}
+        </button>
+      </div>
+      <p class="muted" style="margin:6px 0 0; font-size:12.5px;">${isRu
+        ? 'План пересчитается от сегодняшнего дня: слабые темы и разбор ошибок останутся, лишний повтор уйдёт.'
+        : 'The plan is rebuilt from today: weak-topic practice and mistake fixes stay, extra review is dropped.'}</p>
+    </div>
+
     <!-- MAIN TASK LIST -->
     <div class="task-list">
       ${isAllCompleted ? html`
@@ -4600,7 +5018,6 @@ async function loadHome() {
         <button class="quick-link-btn" onclick="showTopics()">${isRu ? 'Тренировки' : 'Topic drills'}</button>
         <button class="quick-link-btn" onclick="showMocks()">${isRu ? 'Пробные тесты' : 'Mock tests'}</button>
         <button class="quick-link-btn" onclick="showAccount()">${isRu ? 'Аккаунт' : 'Account'}</button>
-        <button class="quick-link-btn" onclick="missedDay()">${isRu ? 'Пропустили день?' : 'Missed a day?'}</button>
       </div>
     </div>`;
 
@@ -5033,9 +5450,19 @@ function renderTutor() {
 }
 
 /* Одна карточка урока на все входы: и после ошибки, и из библиотеки. */
-function renderLessonCard(rawLesson, { primary = null, secondary = null } = {}) {
+function renderLessonCard(rawLesson, { primary = null, secondary = null, source = 'mistake' } = {}) {
   const isRu = state.lang === 'ru';
   const lesson = tLesson(rawLesson);
+  // Микроурок — шаг петли ошибки (PRD §13), а не отдельная страница. Событие
+  // отвечает на вопрос, который `screen_view` не различал: урок открыли из
+  // разбора ошибки или из библиотеки — то есть доводит ли ошибка до
+  // объяснения, или уроки читают сами по себе.
+  gtagEvent('micro_lesson_opened', {
+    lesson_id: rawLesson.id || '',
+    topic: rawLesson.topic || 'unknown',
+    skill: rawLesson.skill || 'unknown',
+    source,
+  });
   app.innerHTML = html`
     <div class="card">
       <div class="row">
@@ -5135,6 +5562,10 @@ async function hydrateLessonVideo(lessonId) {
 async function requestLessonVideo(lessonId) {
   const slot = document.getElementById('lessonVideoSlot');
   const isRu = state.lang === 'ru';
+  // Нажатие на «Сделать видеоурок» до этого не попадало в данные вообще: заявки
+  // жили только в журнале воркера на Mac, и вопрос «кнопку не видно или её не
+  // жмут» не имел ответа. Событие отвечает ровно на него.
+  gtagEvent('video_lesson_requested', { lesson_id: lessonId });
   if (slot) slot.innerHTML = `<p class="muted">${isRu ? 'Ставим ролик в очередь…' : 'Queuing the video…'}</p>`;
   try {
     const status = await api(`/api/lesson-video/${encodeURIComponent(lessonId)}`, { method: 'POST' });
@@ -5214,6 +5645,7 @@ function showLessonEntry(lessonId) {
   const isRu = state.lang === 'ru';
   headerMeta.textContent = isRu ? 'Микроурок' : 'Micro-lesson';
   return renderLessonCard(lesson, {
+    source: 'library',
     primary: {
       label: isRu ? 'Тренировать этот навык →' : 'Drill this skill →',
       variant: 'primary',
@@ -5577,14 +6009,47 @@ async function startDrill(topic, size, difficulty = 'any', skill = '') {
   if (size) url.searchParams.set('count', size);
   if (difficulty && difficulty !== 'any') url.searchParams.set('difficulty', difficulty);
   if (skill) url.searchParams.set('skill', skill);
-  
-  const data = await api(url.pathname + url.search);
+
+  const isRu = state.lang === 'ru';
+  // Раньше здесь не было ни ожидания, ни обработки отказа: api() бросает
+  // исключение на любой не-2xx и на обрыве сети, а ловить его было некому —
+  // «Начать практику» молча ничего не делала, и человек оставался на настройке
+  // дрилла без объяснения. В GA4 это ровно тот обрыв, который виден как
+  // topicSetup → practiceQuestion (31 → 18 пользователей). Теперь запрос виден
+  // как «собираем», а отказ получает баннер с повтором, как остальные экраны
+  // (PRD §30): экран настройки дрилла не должен быть тупиком.
+  const restoreActions = () => setActions([
+    {
+      label: isRu ? `Начать практику · ${size} вопросов →` : `Start practice · ${size} questions →`,
+      variant: 'primary',
+      onClick: () => startDrill(topic, size, difficulty, skill),
+    },
+    { label: isRu ? 'К выбору тем' : 'Back to topics', onClick: showTopics },
+  ]);
+  setActions([
+    { label: isRu ? 'Собираем вопросы…' : 'Building your drill…', variant: 'primary', disabled: true },
+  ]);
+
+  let data;
+  try {
+    data = await api(url.pathname + url.search);
+  } catch (error) {
+    restoreActions();
+    showBanner(
+      isRu ? `Не удалось собрать тренировку: ${error.message}` : `Could not build the drill: ${error.message}`,
+      () => startDrill(topic, size, difficulty, skill),
+      isRu ? 'Повторить' : 'Try again',
+    );
+    return;
+  }
+
   if (!data.questions || !data.questions.length) {
-    const isRu = state.lang === 'ru';
+    restoreActions();
     window.alert(isRu ? 'Не найдено вопросов для этой тренировки.' : 'No questions found for this drill.');
     return;
   }
-  
+
+  hideBanner();
   state.session = {
     questions: data.questions,
     results: [],
@@ -5595,7 +6060,7 @@ async function startDrill(topic, size, difficulty = 'any', skill = '') {
     difficulty,
     skill
   };
-  
+
   renderSessionQuestion();
 }
 
@@ -6151,6 +6616,19 @@ async function showMockResult(data) {
       console.warn('Could not load mock review data', e);
     }
   }
+  // Разбор пробника рисуется внутри этого же экрана, поэтому `mockReview`
+  // (отдельный экран) за 28 дней не открыли ни разу. Событие петли ошибки
+  // помечает сам факт разбора и число ошибок — независимо от того, какой из
+  // двух экранов студент увидел.
+  if (reviewData) {
+    const missed = (reviewData.mistakes || []).length;
+    gtagEvent('mistake_review_opened', {
+      source: 'mock',
+      mistakes: missed,
+      total: (reviewData.questions || []).length || result.total || 0,
+      ...gtagNumber('mistakes_num', missed),
+    });
+  }
 
   renderMockResultView(data, reviewData, 'all');
 }
@@ -6302,7 +6780,18 @@ function renderMockResultView(data, reviewData, filter = 'all') {
       <p class="muted">${isRu ? 'Каждая ошибка из пробного теста уже проанализирована и добавлена в план занятий на сегодня.' : "Every mock mistake is already classified and waiting in today's plan."}</p>
     </div>`;
 
+  // «Разобрать ошибки» ведёт на отдельный экран разбора — тот самый
+  // `mockReview`, который до сих пор открывался только из списка прошлых
+  // попыток (то есть почти никогда).
+  const reviewActions = [];
+  if (reviewData && result.attemptId && mistakes.length) {
+    reviewActions.push({
+      label: isRu ? `Разобрать ошибки (${mistakes.length})` : `Review mistakes (${mistakes.length})`,
+      onClick: () => showMockReview(result.attemptId, true),
+    });
+  }
   setActions([
+    ...reviewActions,
     { label: isRu ? 'Все пробные экзамены' : 'All mock tests', onClick: showMocks },
     { label: isRu ? 'Назад к плану' : 'Back to plan', variant: 'primary', onClick: loadHome },
   ]);
@@ -6317,6 +6806,12 @@ async function showMockReview(attemptId, onlyMistakes = false) {
   const isRu = state.lang === 'ru';
   const data = await api(`/api/mocks/attempts/${attemptId}`);
   const entries = onlyMistakes ? data.mistakes : data.questions;
+  gtagEvent('mistake_review_opened', {
+    source: onlyMistakes ? 'mock_mistakes' : 'mock_attempt',
+    mistakes: (data.mistakes || []).length,
+    total: data.total || (data.questions || []).length || 0,
+    ...gtagNumber('mistakes_num', (data.mistakes || []).length),
+  });
   headerMeta.textContent = `${data.score} / ${data.maxScore}`;
   app.innerHTML = html`
     <div class="card">

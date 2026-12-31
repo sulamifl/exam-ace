@@ -141,6 +141,20 @@ EXAM_BANKS: Dict[str, str] = {
     "csca-chemistry": "csca-chemistry",
 }
 
+#: Порог «полноценной подготовки». Нужен не для красоты списка, а потому что
+#: физика, химия и HSK пока стартовые наборы (десяток вопросов и пара уроков)
+#: против 194 вопросов и 71 урока CSCA. Если этого не сказать на экране, меню
+#: предметов выглядит как выбор равноценных курсов — и ученик узнаёт правду
+#: после первого же захода в практику.
+STARTER_QUESTIONS = 40
+
+#: Подписи глубины предмета: «полный курс» / «стартовый набор» / пусто.
+DEPTH_LABELS: Dict[str, Dict[str, str]] = {
+    "full": {"ru": "полный курс", "en": "full course"},
+    "starter": {"ru": "стартовый набор", "en": "starter set"},
+    "empty": {"ru": "контента пока нет", "en": "no content yet"},
+}
+
 
 def bank_dir_for(exam: Any) -> Optional[str]:
     """Каталог банка этого экзамена (``content/<dir>``) или ``None``."""
@@ -181,13 +195,68 @@ def subject_label(exam: Any, *, lang: str = "ru") -> str:
     return EXAM_SUBJECTS.get(key, {}).get(suffix, key)
 
 
-def exam_choices(*, lang: str = "ru") -> List[Dict[str, str]]:
-    """Пункты списка предметов: код, подпись и направление каждого экзамена."""
+def exam_depth(
+    exam: Any,
+    *,
+    bank: Any = None,
+    banks: Dict[str, Any] | None = None,
+) -> Dict[str, Any]:
+    """Сколько контента реально стоит за предметом — счёт по банку на диске.
+
+    Числа не задаются руками: если физика CSCA — это 9 вопросов и 2 урока,
+    список предметов скажет «стартовый набор», а не сделает вид, что это курс.
+    """
+    code = normalize_exam(exam) or ""
+    track = track_for_exam(code) or DEFAULT_TRACK
+    source = None
+    if banks:
+        # У HSK и предметов CSCA свой банк; Запад делит один банк на три
+        # экзамена и различается темами, поэтому банк берём по треку.
+        source = banks.get(code) or banks.get(track)
+    if source is None:
+        source = bank
+
+    questions = list(getattr(source, "questions", {}).values()) if source is not None else []
+    # Экзамену со своим банком темы не нужны: банк уже его собственный.
+    topics = None if bank_dir_for(code) else topics_of(code, {str(q.topic) for q in questions})
+    allowed = set(topics) if topics is not None else None
+    if allowed is not None:
+        questions = [q for q in questions if str(q.topic) in allowed]
+
+    lessons = list((getattr(source, "lessons", {}) or {}).values()) if source is not None else []
+    if allowed is not None:
+        lessons = [lesson for lesson in lessons if str(getattr(lesson, "topic", "")) in allowed]
+
+    diagnostic: list = []
+    if source is not None:
+        try:
+            diagnostic = source.diagnostic_questions(topics)
+        except Exception:  # диагностика — данные на диске; трек из-за них не падает
+            diagnostic = []
+
+    total = len(questions)
+    depth = "empty" if total == 0 else ("starter" if total < STARTER_QUESTIONS else "full")
+    return {
+        "questions": total,
+        "lessons": len(lessons),
+        "diagnostic": len(diagnostic),
+        "depth": depth,
+    }
+
+
+def exam_choices(
+    *,
+    lang: str = "ru",
+    bank: Any = None,
+    banks: Dict[str, Any] | None = None,
+) -> List[Dict[str, Any]]:
+    """Пункты списка предметов: код, подпись, направление и честная глубина."""
     return [
         {
             "exam": code,
             "label": subject_label(code, lang=lang),
             "track": track_for_exam(code) or DEFAULT_TRACK,
+            **exam_depth(code, bank=bank, banks=banks),
         }
         for code in EXAM_SUBJECTS
     ]
@@ -475,10 +544,12 @@ def codes() -> Iterable[str]:
 
 __all__ = [
     "DEFAULT_TRACK",
+    "DEPTH_LABELS",
     "EXAM_LABELS",
     "EXAM_BANKS",
     "EXAM_SUBJECTS",
     "EXAM_TOPIC_PREFIXES",
+    "STARTER_QUESTIONS",
     "bank_dir_for",
     "TRACKS",
     "TRACK_CHINA",
@@ -489,6 +560,7 @@ __all__ = [
     "country_codes",
     "describe",
     "exam_choices",
+    "exam_depth",
     "exam_for_track",
     "normalize",
     "normalize_exam",

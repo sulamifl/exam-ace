@@ -13,6 +13,7 @@
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
@@ -29,6 +30,21 @@ def _catalog() -> universities.UniversityCatalog:
 
 def _packs() -> exampacks.ExamPacks:
     return exampacks.ExamPacks()
+
+
+def _stub_bank(topics, *, lessons=0, diagnostic=0) -> SimpleNamespace:
+    """Банк-заглушка: только то, что читает `tracks.exam_depth`.
+
+    Настоящие банки меняются вместе с контентом, а порог «стартовый набор /
+    полный курс» проверяется на числах, которые мы задаём сами.
+    """
+    questions = {f"q{i}": SimpleNamespace(topic=topic) for i, topic in enumerate(topics)}
+    lesson_rows = {f"l{i}": SimpleNamespace(topic="Math") for i in range(lessons)}
+    return SimpleNamespace(
+        questions=questions,
+        lessons=lesson_rows,
+        diagnostic_questions=lambda _topics=None: [None] * diagnostic,
+    )
 
 
 class TestTrackHelpers(unittest.TestCase):
@@ -194,12 +210,85 @@ class TestTracksEndpoint(unittest.TestCase):
         self.assertLess(west["total"], china["total"])
         self.assertNotIn("CN", west["facets"]["countries"].keys())
 
+    def test_the_subject_list_tells_the_depth_it_really_has(self):
+        rows = {
+            item["exam"]: item
+            for item in self.client.get("/api/tracks").json()["examChoices"]
+        }
+        # Математика CSCA — курс, а физика, химия и HSK — стартовые наборы.
+        # Список предметов обязан сказать это до выбора, а не после.
+        self.assertEqual(rows["csca"]["depth"], "full")
+        for exam in ("csca-physics", "csca-chemistry", "hsk"):
+            self.assertGreater(rows[exam]["questions"], 0, exam)
+            self.assertLess(rows[exam]["questions"], tracks.STARTER_QUESTIONS, exam)
+            self.assertEqual(rows[exam]["depth"], "starter", exam)
+            self.assertLess(rows[exam]["lessons"], 10, exam)
+
+    def test_every_subject_carries_a_count_and_a_verdict(self):
+        rows = self.client.get("/api/tracks").json()["examChoices"]
+        self.assertEqual(len(rows), len(tracks.EXAM_SUBJECTS))
+        for row in rows:
+            self.assertIn(row["depth"], ("full", "starter", "empty"), row["exam"])
+            self.assertIsInstance(row["questions"], int)
+            self.assertIsInstance(row["lessons"], int)
+            self.assertIsInstance(row["diagnostic"], int)
+
     def test_unknown_track_does_not_break_the_catalogue(self):
         payload = self.client.get(
             "/api/admissions/universities", params={"track": "mars"}
         ).json()
         # Неизвестный трек — не повод отдавать 500: каталог остаётся полным.
         self.assertGreaterEqual(payload["total"], 334)
+
+
+class TestExamDepth(unittest.TestCase):
+    """Глубина предмета считается по банку, а не задаётся подписью."""
+
+    def test_a_small_bank_is_a_starter_set_not_a_course(self):
+        bank = _stub_bank(["Math"] * 9, lessons=2, diagnostic=4)
+        depth = tracks.exam_depth("csca", banks={"china": bank})
+        self.assertEqual(depth["questions"], 9)
+        self.assertEqual(depth["lessons"], 2)
+        self.assertEqual(depth["diagnostic"], 4)
+        self.assertEqual(depth["depth"], "starter")
+
+    def test_the_threshold_itself_is_a_full_course(self):
+        bank = _stub_bank(["Math"] * tracks.STARTER_QUESTIONS, lessons=5, diagnostic=10)
+        self.assertEqual(tracks.exam_depth("csca", banks={"china": bank})["depth"], "full")
+
+    def test_an_empty_bank_says_there_is_no_content(self):
+        depth = tracks.exam_depth("csca", banks={"china": _stub_bank([])})
+        self.assertEqual(depth["questions"], 0)
+        self.assertEqual(depth["depth"], "empty")
+
+    def test_west_subjects_are_split_by_their_topics(self):
+        bank = _stub_bank(["IELTS Reading"] * 5 + ["TOEFL Reading"] * 3)
+        banks = {"west": bank}
+        self.assertEqual(tracks.exam_depth("ielts", banks=banks)["questions"], 5)
+        self.assertEqual(tracks.exam_depth("toefl", banks=banks)["questions"], 3)
+        # SAT в этом банке нет вовсе — «контента пока нет», а не ноль без слов.
+        self.assertEqual(tracks.exam_depth("sat", banks=banks)["depth"], "empty")
+
+    def test_an_exam_with_its_own_bank_counts_all_of_it(self):
+        # У HSK свой банк: его темы — его собственные, делить их не с кем.
+        bank = _stub_bank(["HSK Grammar"] * 12, lessons=2)
+        self.assertEqual(tracks.exam_depth("hsk", banks={"hsk": bank})["questions"], 12)
+
+    def test_a_missing_bank_is_zero_not_an_error(self):
+        depth = tracks.exam_depth("csca-physics", banks={})
+        self.assertEqual(depth["questions"], 0)
+        self.assertEqual(depth["depth"], "empty")
+
+
+class TestSubjectListInTheUi(unittest.TestCase):
+    def test_the_ui_shows_the_depth_beside_the_subject(self):
+        source = (_ROOT / "app" / "web" / "index.html").read_text(encoding="utf-8")
+        # Числа приходят с сервера, подпись строится из них на месте: иначе
+        # список предметов снова превратится в меню равноценных курсов.
+        self.assertIn("function examDepthHint(", source)
+        self.assertIn('id="f-subject-hint"', source)
+        self.assertIn("examDepthHint(item)", source)
+        self.assertIn("стартовый набор", source)
 
 
 if __name__ == "__main__":  # pragma: no cover

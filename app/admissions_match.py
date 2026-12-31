@@ -460,6 +460,7 @@ def matches(
     catalog: Any,
     *,
     limit: int = 3,
+    only_countries: Optional[Iterable[str]] = None,
 ) -> List[Dict[str, Any]]:
     """Ранжировать вузы каталога по профилю допроса.
 
@@ -467,13 +468,17 @@ def matches(
     Пустой профиль (или профиль без единого сигнала) даёт пустой список: врать
     «подобрано» наугад хуже, чем честно не подобрать — но `grill_router`
     в этом случае пишет студенту, чего именно не хватает для подбора.
+
+    `only_countries` сужает каталог до направления (трека): западному
+    абитуриенту нечего сравнивать с 317 китайскими карточками, а медиана
+    стоимости должна считаться по своим вузам, а не по чужим валютам.
     """
     facts = _facts(profile)
     answers = facts["answers"]
     text = facts["text"]
     if not text.strip():
         return []
-    everything = catalog.all()
+    everything = catalog.all(only_countries=only_countries) if only_countries else catalog.all()
     if not everything:
         return []
 
