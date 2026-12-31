@@ -594,6 +594,41 @@ def create_router(
             "not_found": [one for one in payload.ids if one not in by_id],
         }
 
+    def _quick_scope(country: str, track: Optional[str]) -> Dict[str, Any]:
+        """Какие страны видит гость быстрого подбора и что мы поняли из ввода.
+
+        `country` приходит из браузера, и это не всегда код ISO: гость мог
+        прислать имя трека («china»), название словами («Китай», «China») или
+        пустоту. Раньше любое такое значение сужало каталог до нуля — экран
+        честно писал «вузов в каталоге — 0», но подбор выглядел сломанным.
+        Теперь название словами читается как страна, трек-имя в поле страны —
+        как трек, а совсем непонятное значение оставляет гостю его трек.
+        """
+        raw = (country or "").strip()
+        code = countries.normalize_country(raw) if raw else None
+        wanted = tracks.normalize(track) if track else None
+        # `tracks.normalize` понимает и код страны («CN» → китайский трек),
+        # поэтому спрашиваем его только когда страна не опознана.
+        as_track = tracks.normalize(raw) if raw and not code else None
+        effective = as_track or wanted
+        scoped: Optional[List[str]]
+        if code:
+            scoped = [code]
+            understood = "country"
+        elif effective:
+            scoped = list(tracks.country_codes(effective))
+            understood = "track"
+        else:
+            scoped = None
+            understood = "all"
+        return {
+            "asked": raw,
+            "code": code or "",
+            "track": effective,
+            "scoped": scoped,
+            "understood": understood,
+        }
+
     @router.get("/quick-match/options")
     def quick_match_options(
         track: Optional[str] = Query(default=None, max_length=20),
@@ -604,10 +639,10 @@ def create_router(
         Счёт рядом с названием — это и есть обещание экрана: «в Пекине 27
         вузов», а не пустой выпадающий список, в котором наугад тыкают.
         """
-        wanted_track = tracks.normalize(track) if track else None
-        scoped = tracks.country_codes(wanted_track) if wanted_track else None
+        wanted = _quick_scope(country or "", track)
+        scoped = tuple(wanted["scoped"]) if wanted["scoped"] else None
         everything = catalog.all(only_countries=scoped)
-        chosen = (country or "").strip()
+        chosen = wanted["code"]
         pool = [item for item in everything if not chosen or item.get("country") == chosen]
         cities: Dict[str, int] = {}
         for item in pool:
@@ -620,8 +655,10 @@ def create_router(
             if code:
                 by_country[code] = by_country.get(code, 0) + 1
         return {
-            "track": wanted_track,
+            "track": wanted["track"],
             "country": chosen,
+            "asked": wanted["asked"],
+            "understood": wanted["understood"],
             "total": len(pool),
             "countries": [
                 {
@@ -646,9 +683,11 @@ def create_router(
         без десяти вопросов: гость лендинга отвечает на два-три, и сразу видит
         конкретные вузы, стоимость и следующий шаг — «что осталось закрыть».
         """
+        wanted = _quick_scope(payload.country, payload.track)
+        wanted_track = wanted["track"]
         answers: Dict[str, str] = {}
-        if payload.country:
-            answers["countries"] = payload.country
+        if wanted["code"]:
+            answers["countries"] = wanted["code"]
         if payload.city:
             answers["cities"] = payload.city
         if payload.hsk:
@@ -658,14 +697,11 @@ def create_router(
         if payload.budget:
             answers["budget"] = payload.budget
         profile = {"answers": answers}
-        wanted_track = tracks.normalize(payload.track) if payload.track else None
         # Страна важнее трека: гость мог ткнуть «США», оставаясь в китайском
-        # треке, и молча получить пустоту — это не подбор, а обман.
-        picked_country = (payload.country or "").strip()
-        if picked_country:
-            scoped: Optional[Sequence[str]] = (picked_country,)
-        else:
-            scoped = tracks.country_codes(wanted_track) if wanted_track else None
+        # треке, и молча получить пустоту — это не подбор, а обман. Код страны
+        # уже нормализован в `_quick_scope`, поэтому «china» и «Китай» сужают
+        # каталог так же, как «CN», а не отдают ноль вузов.
+        scoped: Optional[Sequence[str]] = tuple(wanted["scoped"]) if wanted["scoped"] else None
         everything = catalog.all(only_countries=scoped)
         found = match.matches(
             profile, catalog, limit=payload.limit, only_countries=scoped
@@ -698,7 +734,9 @@ def create_router(
             "profile": profile,
             "track": wanted_track,
             "picked": {
-                "country": payload.country,
+                "country": wanted["code"],
+                "asked": wanted["asked"],
+                "understood": wanted["understood"],
                 "city": city,
                 "hsk": payload.hsk,
             },
