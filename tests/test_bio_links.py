@@ -1,4 +1,4 @@
-"""Короткие ссылки для шапки профиля: /t, /ig, /in.
+"""Короткие ссылки для шапки профиля: /t, /ig, /in, /th.
 
 Зачем они нужны. В TikTok и Instagram ссылка из описания ролика не кликабельна,
 поэтому единственный путь со страницы ролика на сайт — ссылка в шапке профиля.
@@ -35,7 +35,7 @@ def _query(location: str) -> dict[str, str]:
 
 @pytest.mark.parametrize(
     ("path", "source"),
-    [("/t", "tiktok"), ("/ig", "instagram"), ("/in", "linkedin")],
+    [("/t", "tiktok"), ("/ig", "instagram"), ("/th", "threads"), ("/in", "linkedin")],
 )
 def test_a_short_link_marks_its_platform(client, path, source):
     resp = client.get(path, follow_redirects=False)
@@ -47,7 +47,7 @@ def test_a_short_link_marks_its_platform(client, path, source):
     assert query["utm_campaign"] == "bio"
 
 
-@pytest.mark.parametrize("path", ["/t", "/ig", "/in"])
+@pytest.mark.parametrize("path", ["/t", "/ig", "/th", "/in"])
 def test_the_short_link_lands_on_the_site_not_on_a_missing_page(client, path):
     resp = client.get(path, follow_redirects=False)
     landing = urlparse(resp.headers["location"]).path
@@ -104,3 +104,15 @@ def test_the_landing_keeps_the_utm_after_the_redirect(client):
     page = client.get(location)
     assert "utm_source=instagram" in location
     assert page.status_code == 200
+
+
+def test_threads_bio_link_exists_because_aicon_already_posts_it(client):
+    """`aicon` пишет в подписи Threads `…/th` — маршрут обязан отвечать.
+
+    Иначе ссылка из подписи Threads ведёт на 404, и визиты этой сети не
+    попадают ни в GA4, ни в решение «какая платформа работает».
+    """
+    resp = client.get("/th", follow_redirects=False)
+    assert resp.status_code == 302
+    assert _query(resp.headers["location"])["utm_source"] == "threads"
+    assert client.get(resp.headers["location"]).status_code == 200

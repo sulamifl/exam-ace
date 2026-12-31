@@ -399,9 +399,14 @@ def translations_ru_file() -> FileResponse:
 # В TikTok и Instagram ссылка из описания не кликабельна, а «ссылка в шапке»
 # без метки падала в GA4 в (direct) вместе с прямыми заходами: 323 сессии из
 # 394 были (direct), и эффект конкретного ролика было нечем измерить.
-# Короткие адреса /t, /ig, /in ведут на главную уже размеченными, поэтому
+# Короткие адреса /t, /ig, /in, /th ведут на главную уже размеченными, поэтому
 # один адрес в шапке профиля даёт видимый в аналитике источник.
-BIO_SOURCES = {"t": "tiktok", "ig": "instagram", "in": "linkedin"}
+BIO_SOURCES = {
+    "t": "tiktok",
+    "ig": "instagram",
+    "th": "threads",
+    "in": "linkedin",
+}
 BIO_CAMPAIGN = "bio"
 #: Экраны, на которые разрешено вести короткой ссылкой (`?to=...`).
 BIO_SCREENS = frozenset(
@@ -461,6 +466,17 @@ def bio_tiktok(request: Request) -> Response:
 def bio_instagram(request: Request) -> Response:
     """Короткая ссылка для шапки профиля Instagram."""
     return RedirectResponse(_bio_target("ig", request), status_code=302)
+
+
+@app.get("/th", include_in_schema=False)
+def bio_threads(request: Request) -> Response:
+    """Короткая ссылка для профиля Threads: та же Meta-лента, своя метка.
+
+    Нужна ровно потому же, зачем остальные: `aicon` уже пишет в подписи
+    `…/th` (publish/common.py → BIO_SHORT_PATH), а без маршрута эта ссылка
+    отдавала 404 и визит из Threads не попадал в отчёт.
+    """
+    return RedirectResponse(_bio_target("th", request), status_code=302)
 
 
 @app.get("/in", include_in_schema=False)
